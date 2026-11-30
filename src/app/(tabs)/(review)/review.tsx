@@ -18,7 +18,7 @@ import { comma, fmtTime, fwd, loc, t, tp } from '@/lib/i18n';
 import { routineName } from '@/components/routines';
 import { vanAlias, vanName } from '@/lib/vans';
 
-type Cat = 'all' | 'pump' | 'review' | 'joins' | 'missing' | 'warn' | 'chk' | 'due' | 'buys' | 'van' | 'done';
+type Cat = 'all' | 'pump' | 'review' | 'joins' | 'missing' | 'tours' | 'warn' | 'chk' | 'due' | 'buys' | 'van' | 'done';
 
 /**
  * The fleet manager's queue, by category: checks to decide, handovers and tours missing their video or photos,
@@ -47,7 +47,7 @@ export default function ReviewQueue() {
   const alias = (vehicleId: string) => vanAlias(s.vehicles.find((v) => v.id === vehicleId));
   const where = (stationId: string | null | undefined) => (showStation ? s.stationName(stationId) : '');
 
-  const color = { pump: c.alert, review: MARKER, joins: c.alert, missing: c.alert, warn: c.warn, chk: c.amber, due: c.amber, buys: c.ink, van: c.ink2, done: c.ok };
+  const color = { pump: c.alert, review: MARKER, joins: c.alert, missing: c.alert, tours: c.amber, warn: c.warn, chk: c.amber, due: c.amber, buys: c.ink, van: c.ink2, done: c.ok };
   type Chip = [Exclude<Cat, 'all'>, string, number];
   // The first six are what the tab's badge counts; the rest is information.
   const cats: Chip[] = [
@@ -55,6 +55,7 @@ export default function ReviewQueue() {
     ['review', t('To review'), counts.review],
     ...(q.joinsLive ? [['joins', t('Sign-ups'), counts.joins] as Chip] : []),
     ['missing', t('Missing proof'), counts.missing], ['warn', t('Warning lights'), counts.warn], ['due', t('Due soon'), counts.due],
+    ...(s.org?.dashScans ? [['tours', t('Dashboard photos'), gaps.length] as Chip] : []),
     ['chk', t('Checks for drivers'), todo.length + problems.length], ['buys', t('Fuel, wash, parts'), buys.length], ['van', t('At the van'), atVan.length], ['done', t('Reviewed'), done.length],
   ];
   const show = (k: Exclude<Cat, 'all'>) => cat === 'all' || cat === k;
@@ -104,13 +105,10 @@ export default function ReviewQueue() {
         </Section>
       ) : null}
 
-      {show('missing') && (missing.length || gaps.length || cat === 'missing') ? (
-        <Section color={c.alert} title={t('Missing proof')} count={counts.missing} note={s.org?.dashScans
-          ? t('Handovers without their video or photos, and tours without the dashboard photo. Open the van to add them or see its history.')
-          : t('Handovers without their video or photos. Open the van to add them or see its history.')}>
-          {!missing.length && !gaps.length ? <Empty text={t('Every handover has its video or photos.')} /> : null}
+      {show('missing') && (missing.length || cat === 'missing') ? (
+        <Section color={c.alert} title={t('Missing proof')} count={counts.missing} note={t('Handovers without their video or photos. Open the van to add them or see its history.')}>
+          {!missing.length ? <Empty text={t('Every handover has its video or photos.')} /> : null}
           {missing.map((m) => <MissingCard key={`${m.a.id}-${m.what}`} m={m} van={s.vanName(m.a)} alias={alias(m.a.vehicleId)} where={where(m.a.stationId)} />)}
-          {gaps.map((g) => <GapCard key={`${g.vehicleId}-${g.driverId}-${g.at}-${g.kind}`} g={g} van={s.vanName(g)} alias={alias(g.vehicleId)} where={where(g.stationId)} />)}
         </Section>
       ) : null}
 
@@ -170,6 +168,13 @@ export default function ReviewQueue() {
               </List>
             </>
           ) : null}
+        </Section>
+      ) : null}
+
+      {show('tours') && s.org?.dashScans && (gaps.length || cat === 'tours') ? (
+        <Section color={c.amber} title={t('Dashboard photos')} count={gaps.length} note={t('Tours without their start or end dashboard photo in the last 7 days. Open the van to see its tours.')}>
+          {!gaps.length ? <Empty text={t('Every tour has its dashboard photos.')} /> : null}
+          {gaps.map((g) => <GapCard key={`${g.vehicleId}-${g.driverId}-${g.at}-${g.kind}`} g={g} van={s.vanName(g)} alias={alias(g.vehicleId)} where={where(g.stationId)} />)}
         </Section>
       ) : null}
 
@@ -332,16 +337,16 @@ function MissingCard({ m, van, alias, where }: { m: Missing; van: string; alias:
   );
 }
 
-/** A tour missing its dashboard photo: the driver first, then the van. */
+/** A tour missing its dashboard photo (information, not counted on the tab): the driver first, then the van. */
 function GapCard({ g, van, alias, where }: { g: TourGap; van: string; alias: string; where: string }) {
   const c = useColors();
   const problem = g.kind === 'no-end' ? t('No end-of-tour photo') : g.kind === 'no-start' ? t('No start-of-tour photo') : t('On tour for {time}', { time: dur(Date.now() - g.at) });
   const detail = g.kind === 'no-end' ? t('Tour started {when}; the kilometres are an estimate, no fuel figure', { when: fmtWhen(g.at) })
     : g.kind === 'no-start' ? t('Had the van since {when}', { when: fmtWhen(g.at) }) : t('Started {when}, no end photo yet', { when: fmtWhen(g.at) });
   return (
-    <ActionCard band={c.alert} alert onPress={() => router.push(`/vehicle/${g.vehicleId}`)} label={`${g.driverName}${comma()}${problem}: ${van}`}>
+    <ActionCard band={c.amber} onPress={() => router.push(`/vehicle/${g.vehicleId}`)} label={`${g.driverName}${comma()}${problem}: ${van}`}>
       <Text style={{ fontFamily: F.condBold, fontSize: hs(21), lineHeight: hs(25), color: c.ink }}>
-        {g.driverName}<Text style={{ color: c.alert }}>{` – ${problem}`}</Text>
+        {g.driverName}<Text style={{ color: c.amber }}>{` – ${problem}`}</Text>
       </Text>
       <Row>
         <T v="h3">{van}</T>

@@ -15,7 +15,8 @@ import type { JoinRequest, Member } from './types';
  *
  * The badge is the sum of what needs the manager: At the pump, To review, Sign-ups, Missing proof, Warning lights and
  * Due soon. Due soon counts what is overdue or due within 7 days (`pressing`); what comes later is listed under
- * "Later" and not counted. Checks for drivers, refuels, checks at the van and reviewed ones are information only.
+ * "Later" and not counted. Tours missing a dashboard photo, checks for drivers, refuels, checks at the van and reviewed
+ * ones are information only.
  */
 export function useReviewQueue() {
   const s = useSession();
@@ -44,7 +45,9 @@ export function useReviewQueue() {
   const assignments = runs(s.assignments);
   // Handovers in the last 7 days without the driver's pick-up or drop-off video or photos, and vans still out after a shift.
   const missing = missingHandovers(assignments, s.videos, s.walks, s.stations, weekAgo);
-  // Tours without their start or end photo (where dashboard photos are on).
+  // Tours without their start or end photo (where dashboard photos are on): information, not missing proof (fix plan
+  // 6.2, blind QA round 1: "Missing proof is only a takeover without a drop-off, a van still out after 14 hours, or
+  // pick-up photos missing after 2 hours").
   const gaps = s.org?.dashScans ? tourGaps(runs(s.tours), assignments, weekAgo, s.org.dashScansAt || 0) : [];
   // Warning lights on the latest dashboard photo of a van, and km typed lower than the van's in the last 7 days.
   const warn = vanWarnings(runs(s.tours));
@@ -69,7 +72,7 @@ export function useReviewQueue() {
     pump: pump.length,
     review: waiting.length,
     joins: joins.length,
-    missing: missing.length + gaps.length,
+    missing: missing.length,
     warn: warn.length + lowKm.length,
     due: appts.length + due.filter((d) => pressing(d.x)).length + pdue.filter((d) => pressing(d.x)).length,
   };

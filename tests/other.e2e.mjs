@@ -3,7 +3,8 @@
 //   6.1 the version line in Account: "1.0.0 (abc1234), built …, web app", never "[object Object]";
 //   6.2 Review: drivers waiting for approval in their own "Sign-ups" part; the tab's badge is the sum of At the pump, To
 //       review, Sign-ups, Missing proof, Warning lights and Due soon; Due soon counts what is overdue or due within 7
-//       days (later ones under "Later"); a fleet manager making a van free adds no "Missing proof";
+//       days (later ones under "Later"); a fleet manager making a van free adds no "Missing proof", nor do tours
+//       without their dashboard photo (their own part, not counted);
 //   6.4 a driver who joined by the link doesn't see the "Demo account" card (a demo login does);
 //   6.7 a rejected driver who opens the app reads that they weren't approved and when they can ask again;
 //   and the wording: "The password is wrong." on Delete account; a driver's Account says they scan their own van.
@@ -56,7 +57,9 @@ before(async () => {
   for (const p of [MGR, D1, D2, WAITS, REJECT, REAL, DLOGIN]) p.uid = (await auth.createUser({ email: p.email, password: p.password, displayName: p.name })).uid;
   const day = (d) => new Date(now + d * 86400_000).toISOString().slice(0, 10);
   const b = db.batch();
-  b.set(db.doc(`orgs/${ORG}`), { name: 'Other DSP', createdBy: MGR.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+  // Dashboard photos on: the two handovers without a tour (H-OT 2, H-OT 3) are tours missing their start photo, which
+  // are information under "Dashboard photos", not Missing proof (blind QA of 6.2, round 1, F01).
+  b.set(db.doc(`orgs/${ORG}`), { name: 'Other DSP', createdBy: MGR.uid, createdAt: now, stationsReady: true, aiTier: 'quick', dashScans: true, dashScansAt: now - 30 * 86400_000 });
   b.set(db.doc(`orgs/${ORG}/stations/${ST}`), { name: 'Hamburg', code: 'DOT1', createdAt: now, selfAssign: true, selfAssignBy: MGR.uid, selfAssignAt: now - 86400_000 });
   for (const [p, role] of [[MGR, 'manager'], [D1, 'driver'], [D2, 'driver']]) {
     b.set(db.doc(`orgs/${ORG}/members/${p.uid}`), { role, stationIds: [ST], email: p.email, name: p.name, joinedAt: now });
@@ -164,7 +167,9 @@ test('6.2: Review lists sign-ups, and its badge is the sum of what needs the fle
     // Both sign-ups still wait here (Rita is rejected later, in 6.7).
     assert.equal(chips['Sign-ups'], 2, `a "Sign-ups" chip with 2: ${JSON.stringify(chips)}`);
     assert.equal(chips['To review'], 1, JSON.stringify(chips));
-    assert.equal(chips['Missing proof'], 1, `only the takeover, not the van made free: ${JSON.stringify(chips)}`);
+    assert.equal(chips['Missing proof'], 1, `only the takeover, not the van made free nor the tours: ${JSON.stringify(chips)}`);
+    // Tours missing their dashboard photo: their own chip, not counted on the tab.
+    assert.equal(chips['Dashboard photos'], 2, `the two handovers without a tour: ${JSON.stringify(chips)}`);
     assert.equal(chips['Warning lights'], 1, `the odometer typed lower: ${JSON.stringify(chips)}`);
     assert.equal(chips['Due soon'], 1, `only what is due within 7 days: ${JSON.stringify(chips)}`);
     assert.equal(badge, sum, `badge ${badge}, chips ${JSON.stringify(chips)}`);
@@ -182,6 +187,8 @@ test('6.2: Review lists sign-ups, and its badge is the sum of what needs the fle
     const missing = text.slice(from).split(/Warning lights|Odometer lower/)[0];
     assert.ok(!missing.includes('H-OT 2'), `nothing about the van made free: ${missing}`);
     assert.ok(missing.includes('H-OT 3'), `the van taken over: ${missing}`);
+    assert.ok(!/tour photo/.test(missing), `no tours under Missing proof: ${missing}`);
+    assert.ok(/No start-of-tour photo/.test(text), 'the tours are listed under Dashboard photos');
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });

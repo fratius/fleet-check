@@ -479,3 +479,6 @@ a decision about what the app must do, so it goes in a pull request of its own t
   approved" and from when they can ask again (24 hours later). An expired request says so too.
 - MUST 14.30 (30 Nov 2026, wording) Delete account with a wrong password: "The password is wrong."; a driver's Account:
   "You scan your own van; your fleet manager reviews the damage checks." All 31 languages; all existing tests pass.
+- MUST 14.31 (30 Nov 2026, 6.2, blind QA round 1) Where dashboard photos are on, tours without their start or end
+  dashboard photo are listed in Review under their own "Dashboard photos" part, not under Missing proof, and aren't
+  counted on the Review tab.
