@@ -10,7 +10,7 @@ import { flash } from '@/lib/flash';
 import { newId, prepare, upload } from '@/lib/images';
 import { retrying } from '@/lib/net';
 import { lastReadingText } from '@/lib/says';
-import { useWhoDid } from '@/lib/names';
+import { useWhoDidHere } from '@/lib/names';
 import { useSession } from '@/lib/session';
 import { STALE_TOUR, isOpen } from '@/lib/stats';
 import { AiError, ai, failText, type DashRead } from '@/lib/store';
@@ -290,7 +290,8 @@ export function gaugeText(pct: number) {
 export function VanNow({ v }: { v: Vehicle }) {
   const s = useSession();
   const c = useColors();
-  const whoDid = useWhoDid();
+  // The photo may be from before the van came to this station: a fleet manager sees only their stations' people.
+  const whoDid = useWhoDidHere();
   const d = v.dash;
   const det = s.runs(v.stationId) ? s.details.find((x) => x.id === v.id) : undefined;
   const stat = (value: string, label: string) => (
@@ -309,7 +310,7 @@ export function VanNow({ v }: { v: Vehicle }) {
   }
   const ev = v.fuel === 'electric';
   const level = ev ? d.batteryPct : d.fuelPct;
-  // Who took it: drivers see only their own (lib/names.ts).
+  // Who took it: drivers see only their own, fleet managers only their stations' people (lib/names.ts).
   const by = whoDid(d.by, d.byName);
   const where = by
     ? { tour: N_('From the dashboard photo {when}, {name}.'), fuel: N_('From the dashboard photo at a refuel {when}, {name}.'),

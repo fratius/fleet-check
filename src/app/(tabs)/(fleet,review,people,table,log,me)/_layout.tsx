@@ -78,7 +78,9 @@ export default function TabStack({ segment }: { segment: string }) {
       <Stack.Screen name="check/[id]" options={{ title: t('Damage check') }} />
       <Stack.Screen name="person/[uid]" options={{ title: t('Person') }} />
       <Stack.Screen name="video/[id]" options={{ title: t('Video') }} />
-      <Stack.Screen name="buy/[id]" options={{ title: t('Refuel') }} />
+      {/* Until the page knows what it is (a refuel, a wash, parts, or nothing this person may see): never "Refuel"
+          over a parts page or a refusal (blind QA of cause 5, round 2). */}
+      <Stack.Screen name="buy/[id]" options={{ title: t('Fuel, wash and parts') }} />
       <Stack.Screen name="checks" options={{ title: t('Checks for drivers') }} />
       <Stack.Screen name="uploads" options={{ title: t('Waiting to send') }} />
     </Stack>
