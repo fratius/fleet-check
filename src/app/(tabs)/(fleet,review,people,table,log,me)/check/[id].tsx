@@ -14,6 +14,7 @@ import { newId, prepare, upload } from '@/lib/images';
 import { retrying } from '@/lib/net';
 import { day, deleteFrom } from '@/lib/media';
 import { watchCheck } from '@/lib/people';
+import { Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
 import { AiError, ai, failText } from '@/lib/store';
@@ -83,14 +84,16 @@ function CheckView({ id }: { id: string }) {
   const whoDid = useWhoDid();
   const c = useColors();
   const gone = useMediaGone();
-  // Older checks (opened from a van's damage record) aren't among the ones the app keeps loaded: watch them.
+  // Older checks (opened from a van's damage record) and any opened by a link aren't among the ones the app keeps
+  // loaded: watched at once, so a refusal shows within seconds (blind test, cause 5).
   const loadedK = s.checks.find((x) => x.id === id);
   const [older, setOlder] = useState<Check | null | undefined>(undefined);
+  const offline = useOffline();
   const orgId = s.org?.id;
   useEffect(() => {
-    if (loadedK || !s.loaded.checks || !orgId || s.mode !== 'firebase') return;
+    if (loadedK || !orgId || s.mode !== 'firebase') return;
     return watchCheck(orgId, id, setOlder);
-  }, [loadedK, s.loaded.checks, orgId, id, s.mode]);
+  }, [loadedK, orgId, id, s.mode]);
   const k = loadedK || older || undefined;
   // The van's damage record, to tell new damage from damage it already has.
   const van = k ? s.vehicles.find((x) => x.id === k.vehicleId) : undefined;
@@ -107,7 +110,7 @@ function CheckView({ id }: { id: string }) {
   const waiting = useWaitingFor('submitCheck', (d) => d.checkId === id);
   useTicker(phase === 'running');
 
-  if (!k) return <Screen edges={[]}><Card dashed><T v="hint">{s.loaded.checks && older === null ? t('This check isn\'t available.') : t('Loading…')}</T></Card></Screen>;
+  if (!k) return older === null || (s.mode !== 'firebase' && s.loaded.checks) ? <Unavailable /> : offline ? <Unavailable offline /> : <Opening />;
   const walkOfK = recs.walks.find((w) => w.id === k.walkId) || s.walks.find((w) => w.id === k.walkId) || null;
   const n = k.spots.length;
   const checked = k.spots.some((p) => p.verdict);

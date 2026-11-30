@@ -198,7 +198,8 @@ export interface DashRead {
   endsOther?: boolean;
   /** It ends the person's own tour with this photo (so the refuelling question applies). */
   endsMine: boolean;
-  last: { km: number; at: number; byName: string } | null;
+  /** mine: the reader took it ("(you)", never their own name: blind test, cause 5.4). */
+  last: { km: number; at: number; byName: string; mine?: boolean } | null;
   usage?: Usage;
 }
 

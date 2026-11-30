@@ -1422,7 +1422,8 @@ export const assignVan = onCallOnce('assignVan', { timeoutSeconds: 30, secrets: 
     if (van.assignedTo?.assignmentId) tx.update(aCol.doc(van.assignedTo.assignmentId), closeWith(who, driverId ? 'reassigned' : 'ended'));
     for (const d of personOpen) {
       if (d.id === van.assignedTo?.assignmentId) continue;
-      tx.update(d.ref, closeWith(who, 'reassigned'));
+      // Their other van: a swap for this one, not "given to someone else" (blind test, cause 5.5).
+      tx.update(d.ref, closeWith(who, 'switched van'));
       tx.update(org.collection('vehicles').doc((d.data() as Assignment).vehicleId), { assignedTo: null });
       touched.push((d.data() as Assignment).vehicleId);
     }
@@ -2269,7 +2270,8 @@ async function readingContext(org: R, who: Who, vehicleId: string, getQ: (q: Q) 
     : [];
   const l = (await getQ(org.collection('readings').where('vehicleId', '==', vehicleId).orderBy('at', 'desc').limit(1))).docs[0]?.data();
   // Who took it: owners and the station's managers only (drivers don't see other drivers' names, names.ts).
-  const last = l ? { km: Number(l.odometerKm), at: Number(l.at), byName: staffAt(who, van.stationId) || l.by === who.uid ? String(l.byName || '') : '' } : null;
+  // mine: the reader took it, so the app says "(you)" rather than their own name (blind test, cause 5.4).
+  const last = l ? { km: Number(l.odometerKm), at: Number(l.at), byName: staffAt(who, van.stationId) || l.by === who.uid ? String(l.byName || '') : '', mine: l.by === who.uid } : null;
   return { van, open, plan, elsewhere, last };
 }
 

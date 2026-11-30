@@ -13,6 +13,7 @@ import { awake, nap, netKind, retrying } from './net';
 import { Outbox, staleRecord, type Change, type Job, type Live, type OutFile, type Then } from './outboxcore';
 import { AiError, ai, callServer, newRid, setWriter, whyFailed } from './store';
 import type { Photo, Vehicle } from './types';
+import { vanName } from './vans';
 import type { Recorded } from './videos';
 import type { LocalShot } from './walks';
 
@@ -290,10 +291,10 @@ export async function queueWalk(o: {
   }
   const v = o.v, now = Date.now();
   await outbox.add({
-    id, type: 'walk', what: o.what, orgId: o.orgId, uid: o.uid, vehicleId: v.id, vehicleName: v.name, assignmentId: o.assignmentId || null,
+    id, type: 'walk', what: o.what, orgId: o.orgId, uid: o.uid, vehicleId: v.id, vehicleName: vanName(v), assignmentId: o.assignmentId || null,
     then: thenFor(o.what, o.assignmentId || null, false, o.pick), createdAt: now, files, status: 'queued', rid: newRid(),
     walk: {
-      vehicleId: v.id, vehicleName: v.name, cls: v.cls, stationId: v.stationId, source: o.meta.source, createdAt: now, createdBy: o.uid,
+      vehicleId: v.id, vehicleName: vanName(v), cls: v.cls, stationId: v.stationId, source: o.meta.source, createdAt: now, createdBy: o.uid,
       totalMs: o.meta.totalMs, frames: o.meta.frames, taken: o.shots.length, skipped: o.meta.skipped, retakes: o.meta.retakes, photos,
       ...(o.meta.overlay ? { overlay: o.meta.overlay } : {}),
       // Says the pick-up or drop-off step follows, so the AI comparison waits for it (functions/src/index.ts
@@ -312,7 +313,7 @@ export async function queueVideo(o: { orgId: string; uid: string; v: Vehicle; re
   // The phone app's recording is a temporary file: moved. The web app's is a file object.
   const key = await keepFile(id, name, o.rec.file ? { blob: o.rec.file } : { uri: o.rec.uri, move: Platform.OS !== 'web' });
   await outbox.add({
-    id, type: 'video', what: o.what, orgId: o.orgId, uid: o.uid, vehicleId: o.v.id, vehicleName: o.v.name, assignmentId: o.assignmentId || null,
+    id, type: 'video', what: o.what, orgId: o.orgId, uid: o.uid, vehicleId: o.v.id, vehicleName: vanName(o.v), assignmentId: o.assignmentId || null,
     then: thenFor(o.what, o.assignmentId || null, true, o.pick), createdAt: Date.now(), status: 'queued', rid: newRid(),
     files: [{ key, path: `orgs/${o.orgId}/videos/${o.uid}/${id}/${name}`, mime: o.rec.mime, size: o.rec.size ?? (await keptSize(key)) }],
   });

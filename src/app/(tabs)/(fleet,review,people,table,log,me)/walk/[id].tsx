@@ -7,7 +7,8 @@ import { KeepCard, useMediaGone } from '@/components/keep';
 import { Button, Card, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors } from '@/components/ui';
 import { comma, t, tp } from '@/lib/i18n';
 import { useWhoDid } from '@/lib/names';
-import { fetchWalk } from '@/lib/people';
+import { watchWalk } from '@/lib/people';
+import { Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { useSession } from '@/lib/session';
 import type { Walkaround } from '@/lib/types';
 
@@ -19,17 +20,17 @@ export default function WalkScreen() {
   const gone = useMediaGone();
   const { width } = useWindowDimensions();
   const loadedW = s.walks.find((x) => x.id === id);
-  // Older walk-arounds (linked from a van's history) aren't among the ones the app keeps loaded: fetch them.
+  // Older walk-arounds (linked from a van's history) and any opened by a link aren't among the ones the app keeps
+  // loaded: asked for at once, so a refusal shows within seconds (blind test, cause 5).
   const [older, setOlder] = useState<Walkaround | null | undefined>(undefined);
+  const offline = useOffline();
   const orgId = s.org?.id;
   useEffect(() => {
-    if (loadedW || !s.loaded.walks || !orgId || s.mode !== 'firebase') return;
-    let live = true;
-    fetchWalk(orgId, id).then((r) => { if (live) setOlder(r); });
-    return () => { live = false; };
-  }, [loadedW, s.loaded.walks, orgId, id, s.mode]);
+    if (loadedW || !orgId || s.mode !== 'firebase') return;
+    return watchWalk(orgId, id, setOlder);
+  }, [loadedW, orgId, id, s.mode]);
   const w = loadedW || older;
-  if (!w) return <Screen edges={[]}><Card dashed><T v="hint">{s.loaded.walks && older === null ? t('This walk-around isn\'t available.') : t('Loading…')}</T></Card></Screen>;
+  if (!w) return older === null || (s.mode !== 'firebase' && s.loaded.walks) ? <Unavailable /> : offline ? <Unavailable offline /> : <Opening />;
   const checks = s.checks.filter((k) => k.walkId === w.id);
   const tile = (Math.min(width, 760) - 32 - 20) / 3;
   return (

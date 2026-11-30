@@ -78,6 +78,14 @@ export const comma = () => (isRtl() ? '، ' : ', ');
 /** A phone number or other left-to-right text kept in its order inside right-to-left text ("+49 151 …", not "… 151 49+"). */
 export const ltr = (x: string) => (isRtl() && x ? `\u2066${x}\u2069` : x);
 /**
+ * Short sentences on one line ("Given by Jana Becker. Made free by Jana Becker"): the empty ones left out, each
+ * starting with a capital in the screen's language (a reason like "made free" is lower case on its own: blind test,
+ * cause 5.5).
+ */
+export const sentences = (parts: (string | null | undefined | false)[]) => parts.filter((x): x is string => !!x).map(capital).join('. ');
+/** A line that may start with a lower-case word ("you – 30 Nov"), with its capital. */
+export const capital = (x: string) => x.charAt(0).toLocaleUpperCase(loc()) + x.slice(1);
+/**
  * For dates and numbers (toLocaleString). Serbian is translated in the Latin script. English is the European kind
  * (25/10/2026, 15:30), never the US one (10/25/2026): the app is for companies in Europe (blind test, cause 4.4).
  */

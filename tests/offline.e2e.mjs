@@ -1035,6 +1035,8 @@ test('A3, A4 (guard): walk-around, pick-up and drop-off from a link, pressed twi
       if (kind === 'dropoff') {
         await until(async () => (await db.doc(`orgs/${CAM_ORG}/vehicles/${van}`).get()).data().assignedTo == null || null, 60_000, 'the drop-off');
         assert.equal((await db.doc(`orgs/${CAM_ORG}/assignments/camA1`).get()).data().endReason, 'dropped off');
+        // Said with the van's plate (the van has no name of its own: it read "You dropped off ." in the blind test, cause 5.5).
+        await visible(page, 'You dropped off QUIET 3.').waitFor({ timeout: 60_000 });
       }
       if (kind === 'walkaround') assert.equal(v.assignedTo?.driverId, who.uid, 'a walk-around doesn\'t change who has the van');
       assert.deepEqual(errors, []);
@@ -1111,7 +1113,9 @@ test('cause 3a (1a, 1b, 1d): a driver sees only the van they have, picks one up 
     await page.goto(`${URL0}/`);
     await button(page, 'Pick up a van').waitFor({ timeout: 60_000 });
     await page.waitForTimeout(2000);
-    for (const p of ['QUIET 1', 'QUIET 2', 'QUIET 3']) assert.equal(await visible(page, p).count(), 0, `${p} isn't listed`);
+    // No van to open (their own drop-off's AI result may name the van they had: it's their record, and it's named by
+    // its plate since cause 5).
+    for (const p of ['QUIET 1', 'QUIET 2', 'QUIET 3']) assert.equal(await page.locator(`[role=button][aria-label^="${p},"] >> visible=true`).count(), 0, `${p} isn't listed`);
     // A plate that isn't the company's: said so.
     await button(page, 'Pick up a van').click();
     await page.getByPlaceholder('B-XY 123').first().fill('QUIET 9');
@@ -1227,14 +1231,15 @@ test('cause 2 (A1), 3a (1a): another driver gets nothing of a damage check of so
   try {
     // Ada's walk-around: not available to Ben, so no "Check for damage" either.
     await ben.page.goto(`${URL0}/walk/${RW_W1}`);
-    await visible(ben.page, 'This walk-around isn\'t available.').waitFor({ timeout: 60_000 });
+    // The one page for what can't be shown (blind test, cause 5; tests/links.e2e.mjs).
+    await visible(ben.page, 'Drivers see only their own van and their own records.').waitFor({ timeout: 60_000 });
     for (const label of ['Check for damage', 'Check for damage again']) assert.equal(await button(ben.page, label).count(), 0, `no ${label}`);
     // The check's own link starts nothing.
     await ben.page.goto(`${URL0}/check/new?walk=${RW_W1}`);
     await visible(ben.page, 'Only the driver who took these photos, or a fleet manager, can do this.').waitFor({ timeout: 60_000 });
     // Ada's check: not available, without close-ups or sending.
     await ben.page.goto(`${URL0}/check/${RW_K1}`);
-    await visible(ben.page, 'This check isn\'t available.').waitFor({ timeout: 60_000 });
+    await visible(ben.page, 'Drivers see only their own van and their own records.').waitFor({ timeout: 60_000 });
     assert.equal(await button(ben.page, 'Take close-ups of 1 spot').count(), 0, 'no close-ups');
     assert.equal(await button(ben.page, 'Send to the fleet manager').count(), 0, 'no sending');
     assert.equal((await db.doc(`orgs/${RW_ORG}/checks/${RW_K1}`).get()).data().status, 'checking');
@@ -1282,7 +1287,7 @@ test('cause 2 (A4): drivers without a van see no Refuel or Wash, and Add vehicle
   try {
     // Another van of the station by its link: not his (blind test, cause 3a), and no buttons.
     await ben.page.goto(`${URL0}/vehicle/${RW_V2}`);
-    await visible(ben.page, 'You don\'t have this van.').waitFor({ timeout: 60_000 });
+    await visible(ben.page, 'Drivers see only their own van and their own records.').waitFor({ timeout: 60_000 });
     await ben.page.waitForTimeout(1500);
     assert.equal(await visible(ben.page, 'RW 2').count(), 0, 'nothing of the van');
     assert.equal(await button(ben.page, 'Refuel').count(), 0, 'no Refuel');

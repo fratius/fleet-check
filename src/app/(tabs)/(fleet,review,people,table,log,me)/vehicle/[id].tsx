@@ -19,6 +19,7 @@ import { useHolder, useWhoDid } from '@/lib/names';
 import { HandoverWaiting, PendingChanges, useWaitingFor, Waiting } from '@/components/uploads';
 import { VIDEO_HOW, VideoHandover, VideoRow } from '@/components/video';
 import { ScanChoice } from '@/components/scanchoice';
+import { Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { buildDamages } from '@/lib/damage';
 import { CLASSES, CLS, REAR_PILL, SLIDE_BODIES, attrPills, buildFrames, makeSpec, type RearKind } from '@/lib/frames';
 import { watchDamageNotes } from '@/lib/people';
@@ -28,7 +29,7 @@ import { useSession } from '@/lib/session';
 import { AiError, ai, failText } from '@/lib/store';
 import { approvedDamage, newDamage, type DamageNote, type Vehicle } from '@/lib/types';
 import { saveWalk } from '@/lib/walks';
-import { comma, fwd, loc, t, tp } from '@/lib/i18n';
+import { capital, comma, fwd, loc, t, tp } from '@/lib/i18n';
 import { plateKey, vanAlias, vanName } from '@/lib/vans';
 
 export default function VehicleScreen() {
@@ -36,6 +37,7 @@ export default function VehicleScreen() {
   const s = useSession();
   const c = useColors();
   const v = s.vehicles.find((x) => x.id === id);
+  const offline = useOffline();
   const history = useHistory({ vehicleId: id });
   // Given to someone, made free, retired or moved from this phone and not sent yet (or stopped): not offered again
   // (blind test, cause 3b; tests/waiting.test.mjs).
@@ -91,8 +93,11 @@ export default function VehicleScreen() {
   };
 
   if (!v || !CLS[v.cls]) {
-    // Drivers have only their own van in the app (blind test, cause 3a): any other one isn't theirs, not gone.
-    return <Screen edges={[]}><Card dashed><T v="hint">{!s.loaded.vehicles ? t('Loading…') : s.role === 'driver' ? t('You don\'t have this van.') : t('This vehicle isn\'t in the fleet any more.')}</T></Card></Screen>;
+    // The app has every van this person may see (drivers only their own: cause 3a), retired ones too: one it doesn't
+    // have is another station's, another company's or no van at all, and reads the same (blind test, cause 5). Without
+    // a connection it isn't called gone: this phone may just not have it.
+    // Just dropped off from this phone: "You dropped off …" rather than a refusal (blind test, cause 5.5).
+    return offline ? <Unavailable offline /> : !s.loaded.vehicles ? <Opening /> : <Unavailable note={done} />;
   }
   const sp = makeSpec(v.cls, v);
   const frames = buildFrames(sp);
@@ -304,7 +309,7 @@ export default function VehicleScreen() {
                     : tp(k.spots.length, '{n} spot, {dmg} damage by the AI', '{n} spots, {dmg} damage by the AI', { dmg })}</T>
                 <Pill v={k.status === 'reviewed' ? 'solid' : k.status === 'submitted' ? 'amber' : 'muted'} text={k.status === 'reviewed' ? t('Reviewed') : k.status === 'submitted' ? t('Waiting for review') : t('Close-ups pending')} />
               </Row>
-              <T v="hint">{[(k.auto ? whoDid(k.walkBy) : whoDid(k.createdBy, k.createdByName)) || '', tp(k.photos, '{n} photo', '{n} photos'), s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma())}</T>
+              <T v="hint">{capital([(k.auto ? whoDid(k.walkBy) : whoDid(k.createdBy, k.createdByName)) || '', tp(k.photos, '{n} photo', '{n} photos'), s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma()))}</T>
             </Pressable>
           );
         })}
@@ -322,7 +327,8 @@ export default function VehicleScreen() {
         {!walks.length ? <T v="hint">{t('No walk-around yet. Start one above.')}</T> : null}
         {walks.slice(0, 8).map((w) => (
           <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
-            <T v="h3">{[whoDid(w.createdBy), fmtWhen(w.createdAt)].filter(Boolean).join(' – ')}</T>
+            {/* "You – 30 Nov", never a lower-case "you" starting the line (blind QA of cause 5, round 1). */}
+            <T v="h3">{capital([whoDid(w.createdBy), fmtWhen(w.createdAt)].filter(Boolean).join(' – '))}</T>
             <T v="hint">{[tp(w.frames, '{taken} of {n} photo', '{taken} of {n} photos', { taken: w.taken }), w.totalMs ? mmss(w.totalMs) : '',
               w.source === 'library' ? t('from library') : tp(w.retakes, '{n} retake', '{n} retakes'),
               // The automatic comparison, for the station's staff (drivers scan; the fleet manager decides).
@@ -355,7 +361,7 @@ export default function VehicleScreen() {
         <View style={{ gap: 8 }}>
           <T v="h2">{t('Drivers of this van')}</T>
           <T v="hint">{s.role === 'driver' ? t('The times you had this van.') : t('Everyone who had this van, newest first. This history is kept for good.')}</T>
-          <Card><HistoryList rows={history.rows} error={history.error} show="driver" empty={s.role === 'driver' ? t('You haven\'t had this van yet.') : t('Nobody has had this van yet.')} /></Card>
+          <Card><HistoryList rows={history.rows} error={history.error} show="driver" empty={s.role === 'driver' ? t('You haven\'t had this van yet.') : s.role === 'owner' ? t('Nobody has had this van yet.') : t('Nobody has had this van at your station yet.')} /></Card>
         </View>
       ) : <Card dashed><T v="hint">{t('The drivers of each van need the Firebase backend.')}</T></Card>) : null}
 

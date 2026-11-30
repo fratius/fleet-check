@@ -18,7 +18,7 @@ import { ai, failText, type DocRead } from '@/lib/store';
 import { sendCall } from '@/lib/outbox';
 import { useWaitingFor, Waiting } from '@/components/uploads';
 import type { Member, Vehicle } from '@/lib/types';
-import { comma, N_, t, tp } from '@/lib/i18n';
+import { comma, N_, sentences, t, tp } from '@/lib/i18n';
 
 /**
  * Filling in a van's or a driver's record from a photo of a document. The AI says what the document is and reads
@@ -292,8 +292,8 @@ function FoundRow({ r, onToggle, onInput }: { r: Row; onToggle: () => void; onIn
             style={{ fontFamily: r.key === 'vin' ? F.cond : F.medium, fontSize: r.key === 'vin' ? 19 : 17, color: c.ink, borderBottomWidth: 1.5, borderColor: unsure ? c.amber : c.rule, paddingVertical: 4 }} />
         ) : <Text style={{ fontFamily: F.medium, fontSize: 17, color: c.ink }}>{show(r.f, r.value)}</Text>}
         <T v="small" color={unsure ? c.amber : undefined}>
-          {[unchanged ? t('Same as saved') : nowText ? t('Now: {value}', { value: nowText }) : t('Not filled in yet'), r.older ? t('Older than the saved reading') : '', unsure ? t('Not sure: check it') : '',
-            r.evidence ? t('On the document: "{text}"', { text: r.evidence }) : ''].filter(Boolean).join('. ')}
+          {sentences([unchanged ? t('Same as saved') : nowText ? t('Now: {value}', { value: nowText }) : t('Not filled in yet'), r.older ? t('Older than the saved reading') : '', unsure ? t('Not sure: check it') : '',
+            r.evidence ? t('On the document: "{text}"', { text: r.evidence }) : ''])}
         </T>
       </View>
     </View>

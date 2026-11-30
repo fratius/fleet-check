@@ -1,8 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
-import { doc, onSnapshot } from 'firebase/firestore';
 import { Platform } from 'react-native';
 
-import { fb } from './firebase';
+import { watchOne } from './people';
 import type { Assignment, Station, Video, Walkaround } from './types';
 
 export interface Recorded { uri: string; mime: string; ext: string; size: number | null; file?: File }
@@ -25,7 +24,7 @@ export async function recordVideo(): Promise<Recorded | null> {
 
 /** One video record, live; null when it isn't there or can't be read. */
 export function watchVideo(orgId: string, id: string, cb: (v: Video | null) => void) {
-  return onSnapshot(doc(fb()!.db, 'orgs', orgId, 'videos', id), (d) => cb(d.exists() ? ({ id: d.id, ...(d.data() as Omit<Video, 'id'>) }) : null), () => cb(null));
+  return watchOne<Video>(['orgs', orgId, 'videos', id], cb);
 }
 
 export const mb = (bytes: number | null | undefined) => (bytes ? `${(bytes / 1048576).toFixed(bytes > 10 * 1048576 ? 0 : 1)} MB` : '');
@@ -59,8 +58,11 @@ export const PICKUP_GRACE_MS = 2 * 3600_000;
 
 /** How long a driver can have a van at a pick-up-yourself station before the missing drop-off is flagged. */
 export const OVERDUE_MS = 14 * 3600_000;
-/** Ends that are the driver's job to film: they didn't drop it off (someone took over, or the manager ended it). */
-const DRIVER_MISSED = new Set(['taken over', 'ended', 'reassigned']);
+/**
+ * Ends that are the driver's job to film: they didn't drop it off (someone took over, or the manager ended it, gave it
+ * away or gave the driver another van instead).
+ */
+const DRIVER_MISSED = new Set(['taken over', 'ended', 'reassigned', 'switched van']);
 
 /** Is this ended handover missing the driver's drop-off video or photos (at a pick-up-yourself station)? */
 export function noDropoff(a: Assignment, videos: Video[], walks: Walkaround[], stations: Station[]) {

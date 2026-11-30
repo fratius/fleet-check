@@ -10,6 +10,7 @@ import { useSession } from '@/lib/session';
 import { ai } from '@/lib/store';
 import { VIDEO_TITLE, type Video } from '@/lib/types';
 import { mb, watchVideo } from '@/lib/videos';
+import { Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { comma, t, tp } from '@/lib/i18n';
 
 /** One video of a van (pick-up, drop-off or walk-around): the player and what's known about it. */
@@ -19,6 +20,7 @@ export default function VideoScreen() {
   const gone = useMediaGone();
   const loaded = s.videos.find((v) => v.id === id);
   const [older, setOlder] = useState<Video | null | undefined>(undefined);
+  const offline = useOffline();
   const orgId = s.org?.id;
   useEffect(() => {
     if (loaded || !orgId || s.mode !== 'firebase') return;
@@ -34,7 +36,8 @@ export default function VideoScreen() {
     ai.processVideo({ orgId, videoId: v.id }).catch(() => {});
   }, [v, orgId, stuck]);
 
-  if (!v) return <Screen edges={[]}><Card dashed><T v="hint">{older === null ? t('This video isn\'t available.') : t('Loading…')}</T></Card></Screen>;
+  // Not there or not theirs: the same page as every other link (blind test, cause 5).
+  if (!v) return older === null || s.mode !== 'firebase' ? <Unavailable /> : offline ? <Unavailable offline /> : <Opening />;
   const ready = v.status === 'ready' && v.playPath;
   const aspect = v.width && v.height ? v.width / v.height : 9 / 16;
   const title = VIDEO_TITLE[v.kind] ? t(VIDEO_TITLE[v.kind]) : t('Video');

@@ -13,7 +13,8 @@ import { VideoHandover } from '@/components/video';
 import { flash } from '@/lib/flash';
 import { comma, fwd, t, tp } from '@/lib/i18n';
 import { AiError, ai, failText } from '@/lib/store';
-import { END_REASON, ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member, type Vehicle } from '@/lib/types';
+import { handoverText } from '@/lib/says';
+import { ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member, type Vehicle } from '@/lib/types';
 import { vanName, vanAlias } from '@/lib/vans';
 
 /** "3 days", "5 h", "40 min". */
@@ -81,7 +82,9 @@ export function HistoryRow({ a, show, first }: { a: Assignment; show: 'driver' |
   const checks = s.checks.filter((k) => k.vehicleId === a.vehicleId && inside(k.createdAt));
   const damage = checks.reduce((n, k) => n + approvedDamage(k).length, 0);
   const canOpen = show === 'driver' ? s.staff || a.driverId === s.user?.uid : s.vehicles.some((v) => v.id === a.vehicleId);
-  const title = show === 'driver' ? a.driverName : s.vanName(a);
+  // The reader's own time with the van says "You", never their own name (blind test, cause 5.4; MUST 14.7).
+  const mine = a.driverId === s.user?.uid;
+  const title = show === 'driver' ? (mine ? t('You') : a.driverName) : s.vanName(a);
   // The proof at each end (photos or video, also videos added later), and whether the drop-off is missing.
   const m = handoverMedia(a, s.videos, s.walks);
   const missing = noDropoff(a, s.videos, s.walks, s.stations);
@@ -102,11 +105,8 @@ export function HistoryRow({ a, show, first }: { a: Assignment; show: 'driver' |
       </Row>
       <T v="small">{open ? t('{from} to now, {time}', { from: fmtWhen(a.start), time: dur(end - a.start) }) : t('{from} to {to}, {time}', { from: fmtWhen(a.start), to: fmtWhen(a.end), time: dur(end - a.start) })}</T>
       {kmLine(a) ? <T v="small" style={{ fontFamily: F.semi }} color={c.ink}>{kmLine(a)}</T> : null}
-      <T v="small">
-        {[a.startedBy === a.driverId && !a.pickupRequested ? t('Picked up by the driver') : t('Given by {name}', { name: a.startedByName }),
-          !open && a.endReason ? (endedName ? t('{reason} by {name}', { reason: t(END_REASON[a.endReason] || a.endReason), name: endedName }) : t(END_REASON[a.endReason] || a.endReason)) : '',
-          s.stations.length > 1 && s.staff ? s.stationName(a.stationId) : ''].filter(Boolean).join('. ')}
-      </T>
+      {/* "Given by Jana Becker. Made free by Jana Becker": each sentence with its capital (cause 5.5; lib/says.ts). */}
+      <T v="small">{handoverText(a, { endedName, station: s.stations.length > 1 && s.staff ? s.stationName(a.stationId) : null })}</T>
       {m.start.walkId || m.end.walkId || m.start.videoId || m.end.videoId ? (
         <Row gap={6}>
           {m.start.walkId ? <Button small v="link" title={m.start.late ? t('Pick-up photos (added later)') : t('Pick-up photos')} onPress={() => router.push(`/walk/${m.start.walkId}`)} /> : null}
@@ -116,8 +116,10 @@ export function HistoryRow({ a, show, first }: { a: Assignment; show: 'driver' |
         </Row>
       ) : null}
       {missing ? <T v="small" color={c.alert}>{a.endReason === 'taken over'
-        ? (endedName ? t('No drop-off video or photos: {driver} didn\'t drop it off, {next} took it over.', { driver: a.driverName, next: endedName })
-          : t('No drop-off video or photos: {driver} didn\'t drop it off, the next driver took it over.', { driver: a.driverName }))
+        ? (mine ? (endedName ? t('No drop-off video or photos: you didn\'t drop it off, {next} took it over.', { next: endedName })
+          : t('No drop-off video or photos: you didn\'t drop it off, the next driver took it over.'))
+          : endedName ? t('No drop-off video or photos: {driver} didn\'t drop it off, {next} took it over.', { driver: a.driverName, next: endedName })
+            : t('No drop-off video or photos: {driver} didn\'t drop it off, the next driver took it over.', { driver: a.driverName }))
         : t('No drop-off video or photos.')}</T> : null}
       {out ? <T v="small" color={c.alert}>{t('Not dropped off after {time}.', { time: dur(Date.now() - a.start) })}</T> : null}
       {noPickup ? <T v="small" color={c.alert}>{t('No pick-up video or photos yet.')}</T> : null}

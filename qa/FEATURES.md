@@ -442,3 +442,22 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 14.16 (27 Nov 2026, product owner: "fix the buttons, not wait longer") A button that asks for a second tap
   ("Tap again to retire", "Tap again: the van becomes free", "Tap again to remove", …) stays that way, with Cancel
   beside it, until one of the two is tapped. It never goes back by itself, so a slow second tap still does it.
+- MUST 14.17 (30 Nov 2026, blind test cause 5) **A page you can't open**: a person, van, check, walk-around or refuel /
+  parts page opened by link that you may not see, that doesn't exist, or that can't load offline shows one clear page
+  within 5 seconds, never a bare spinner. The same message whether you're not allowed or it doesn't exist ("Not
+  available: this isn't in your company or at your station"; drivers: only their own van and records). Offline it says
+  it opens once you're back online, unless the phone already has the page saved. No name, plate or other details of
+  what you can't see appear. "Left the company" appears only for someone who really left: never for another company's
+  person, a made-up link, or an active driver after an offline reload.
+- MUST 14.18 (30 Nov 2026, cause 5) Honest refusals: another station's van shows the "Not available" page, not "isn't
+  in the fleet any more"; a refused parts or wash page isn't headed "Refuel"; after a van moves stations, the new
+  manager reads "Nobody has had this van at your station yet" (earlier drivers at the other station stay hidden).
+- MUST 14.19 (30 Nov 2026, cause 5) A driver sees "You", not their own name, in van history, tours, refuels and the
+  odometer message.
+- MUST 14.20 (30 Nov 2026, cause 5) Messages name the van by its plate, never with an empty name ("You picked up .");
+  "Made free by" starts with a capital letter; a swap says what happened instead of "given to someone else".
+- MUST 14.21 (30 Nov 2026, cause 5) Account never says "Not at a station yet" while it loads; on Delete account each
+  try gets its own message, and an old "wrong password" goes away when you type again.
+- MUST 14.22 (30 Nov 2026, cause 5) Guard: an automatic test opens every kind of page by link as every role, as
+  another company, with a made-up link and offline: the right message within 5 seconds, no details leak, "Left the
+  company" only for someone who left. All 31 languages; all existing tests pass.
