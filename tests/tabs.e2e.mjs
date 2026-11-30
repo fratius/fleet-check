@@ -111,6 +111,7 @@ async function tab(page, name, log) {
   await bar(page, name).click();
   const snap = await page.locator('body').ariaSnapshot();
   const both = /What needs your attention/.test(snap) && /With a driver \(\d+\)/.test(snap);
+  await page.waitForFunction((n) => [...document.querySelectorAll('[role=tablist]')].pop()?.querySelector('[role=tab][aria-selected=true]')?.innerText.trim() === n, name, { timeout: 5000 });
   const p = await oneShown(page, `switch to ${name}`);
   log.push(`${name}: ${Date.now() - t0} ms${both ? ' (snapshot at once had both pages)' : ''} → ${p.url} [${p.scenes.map((x) => `${x.label}${x.shown ? '*' : ''}`).join(', ')}]`);
   return p;
