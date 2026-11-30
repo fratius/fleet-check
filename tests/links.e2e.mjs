@@ -55,6 +55,9 @@ const D1 = { email: 'dario.links@example.com', password: 'links-pass-3', name: '
 const D2 = { email: 'petra.links@example.com', password: 'links-pass-4', name: 'Petra Potsdam' };
 const RIVAL = { email: 'rita.links@example.com', password: 'links-pass-5', name: 'Rita Rival' };
 const GONE = { uid: 'lkLeft1', name: 'Lars Left' };
+// Blind QA of cause 5, round 1 (F01): someone who drove in Potsdam and left read as "Left the company" to Berlin's
+// fleet manager, who may know nothing of Potsdam's people.
+const GONE2 = { uid: 'lkLeft2', name: 'Paula Gone' };
 const VAN1 = 'lkVan1', VAN2 = 'lkVan2', VAN3 = 'lkVan3';
 const PLATE = { [VAN1]: 'B-LN 1', [VAN2]: 'P-LN 2', [VAN3]: 'B-LN 3' };
 let browser;
@@ -74,6 +77,7 @@ before(async () => {
   }
   // Lars drove van 1 in Berlin, then left: only his name stays (src/lib/names.ts).
   b.set(db.doc(`orgs/${ORG}/names/${GONE.uid}`), { name: GONE.name, at: now - 30 * 86400_000 });
+  b.set(db.doc(`orgs/${ORG}/names/${GONE2.uid}`), { name: GONE2.name, at: now - 30 * 86400_000 });
   b.set(db.doc(`orgs/${ORG2}`), { name: 'Rival DSP', createdBy: RIVAL.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
   b.set(db.doc(`orgs/${ORG2}/stations/${ST9}`), { name: 'Rival station', code: 'DRV1', createdAt: now });
   b.set(db.doc(`orgs/${ORG2}/members/${RIVAL.uid}`), { role: 'owner', stationIds: [], email: RIVAL.email, name: RIVAL.name, joinedAt: now });
@@ -91,6 +95,7 @@ before(async () => {
   });
   asg('lkA0', VAN1, GONE, ST1, now - 20 * 86400_000, now - 19 * 86400_000, 'ended');
   asg('lkA1', VAN1, D1, ST1, now - 3600_000, null, null);
+  asg('lkA4', VAN2, GONE2, ST2, now - 25 * 86400_000, now - 24 * 86400_000, 'driver removed');
   asg('lkA2', VAN2, D2, ST2, now - 3600_000, null, null);
   // Van 3 was Petra's in Potsdam, then moved to Berlin: Berlin's fleet manager doesn't see Potsdam's history.
   asg('lkA3', VAN3, D2, ST2, now - 10 * 86400_000, now - 9 * 86400_000, 'van moved');
@@ -191,8 +196,8 @@ async function guard(who, cases, naText) {
         const r = await opened(page, pg.path, pg.shows, [NA, LEFT, OFFLINE]);
         if (!r.ok || r.bad.length) problems.push(`${what} ${pg.path}: should open (${r.bad.join(', ') || 'not shown within 5 s'})`);
       } else if (expect === 'left') {
-        const r = await opened(page, pg.path, [GONE.name, LEFT], [NA]);
-        if (!r.ok || r.bad.length) problems.push(`${what} ${pg.path}: should say ${GONE.name} left (${r.bad.join(', ') || 'not shown within 5 s'})`);
+        const r = await opened(page, pg.path, [...pg.shows, LEFT], [NA]);
+        if (!r.ok || r.bad.length) problems.push(`${what} ${pg.path}: should say ${pg.shows[0]} left (${r.bad.join(', ') || 'not shown within 5 s'})`);
       } else {
         const r = await opened(page, pg.path, [NA, naText], [LEFT, OFFLINE, 'Loading…', ...pg.secret]);
         if (!r.ok || r.bad.length) problems.push(`${what} ${pg.path}: should be "${NA}" (${r.bad.length ? `shows ${r.bad.join(', ')}` : 'not within 5 s'}): ${r.text.slice(0, 160).replace(/\s+/g, ' ')}`);
@@ -208,6 +213,7 @@ const made = (expect) => MADE_UP.map(([what, pg]) => [`made-up ${what}`, pg, exp
 test('cause 5 guard: the owner opens everything of the company; a made-up link is "Not available"', async () => {
   await guard(OWNER, [
     ['person', PAGES.person(D1), 'open'], ['person', PAGES.person(D2), 'open'], ['person who left', PAGES.person(GONE), 'left'],
+    ['person who left Potsdam', PAGES.person(GONE2), 'left'],
     ['van', PAGES.van(VAN1), 'open'], ['van', PAGES.van(VAN2), 'open'],
     ['check', PAGES.check('lkK2', VAN2), 'open'], ['walk', PAGES.walk('lkW2', VAN2), 'open'], ['buy', PAGES.buy('lkP2', VAN2), 'open'],
     ...made('na'),
@@ -219,6 +225,7 @@ test('cause 5 guard: a fleet manager opens their station\'s; another station\'s 
     ['person', PAGES.person(D1), 'open'], ['person who left', PAGES.person(GONE), 'left'],
     ['van', PAGES.van(VAN1), 'open'], ['check', PAGES.check('lkK1', VAN1), 'open'], ['walk', PAGES.walk('lkW1', VAN1), 'open'], ['buy', PAGES.buy('lkP1', VAN1), 'open'],
     ['another station\'s person', PAGES.person(D2), 'na'], ['another station\'s van', PAGES.van(VAN2), 'na'],
+    ['someone who left another station', PAGES.person(GONE2), 'na'],
     ['another station\'s check', PAGES.check('lkK2', VAN2), 'na'], ['another station\'s walk-around', PAGES.walk('lkW2', VAN2), 'na'],
     ['another station\'s refuel', PAGES.buy('lkP2', VAN2), 'na'],
     ...made('na'),
@@ -292,6 +299,12 @@ test('cause 5.4: a driver reads "You" on their van\'s page, never their own name
     assert.ok(!text.includes(D1.name), `no "${D1.name}" on their van's page: ${text.replace(/\s+/g, ' ').slice(0, 400)}`);
     assert.ok(text.includes('Tours') && text.includes('Fuel, wash and parts'), 'the tour and the refuel are shown');
     assert.ok(/\bYou\b/.test(text), '"You" instead');
+    // At the start of a line too, never "you – 30 Nov" (blind QA of cause 5, round 1: the walk-arounds list).
+    await page.goto(`${URL0}/vehicle/${VAN1}`);
+    await page.locator('text=Walk-arounds >> visible=true').first().waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(2000);
+    const damage = await bodyText(page);
+    assert.doesNotMatch(damage, /(^|\n)\s*you\b/, `no line starting with "you": ${damage.replace(/\s+/g, ' ').slice(0, 400)}`);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
