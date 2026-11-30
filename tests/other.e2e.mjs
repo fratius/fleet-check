@@ -45,6 +45,8 @@ const D1 = { email: 'dora.other@example.com', password: 'other-pass-2', name: 'D
 const D2 = { email: 'dan.other@example.com', password: 'other-pass-3', name: 'Dan Driver' };
 const WAITS = { email: 'jonas.other@example.com', password: 'other-pass-4', name: 'Jonas Join' };
 const REJECT = { email: 'rita.other@example.com', password: 'other-pass-5', name: 'Rita Reject' };
+// A sign-up nobody decided in 14 days: the nightly run kept that on the profile (history.test.mjs checks the server).
+const EXPIRED = { email: 'eli.other@example.com', password: 'other-pass-8', name: 'Eli Expired' };
 // The demo company: someone who joined by its link, and one of its demo logins.
 const REAL = { email: 'rob.other@example.com', password: 'other-pass-6', name: 'Rob Real' };
 const DLOGIN = { email: 'demo.driver.other@example.com', password: 'other-pass-7', name: 'Demo Driver' };
@@ -54,7 +56,7 @@ let browser;
 before(async () => {
   await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
   const now = Date.now();
-  for (const p of [MGR, D1, D2, WAITS, REJECT, REAL, DLOGIN]) p.uid = (await auth.createUser({ email: p.email, password: p.password, displayName: p.name })).uid;
+  for (const p of [MGR, D1, D2, WAITS, REJECT, EXPIRED, REAL, DLOGIN]) p.uid = (await auth.createUser({ email: p.email, password: p.password, displayName: p.name })).uid;
   const day = (d) => new Date(now + d * 86400_000).toISOString().slice(0, 10);
   const b = db.batch();
   // Dashboard photos on: the two handovers without a tour (H-OT 2, H-OT 3) are tours missing their start photo, which
@@ -73,6 +75,8 @@ before(async () => {
     b.set(db.doc(`orgs/${ORG}/joinRequests/${p.uid}`), ask(p));
     b.set(db.doc(`users/${p.uid}`), { orgIds: [], email: p.email, name: p.name, lang: 'en', signedUpAs: 'driver', pendingJoin: { orgId: ORG, orgName: 'Other DSP', stationName: 'Hamburg', at: now - 3600_000 } });
   }
+  b.set(db.doc(`users/${EXPIRED.uid}`), { orgIds: [], email: EXPIRED.email, name: EXPIRED.name, lang: 'en', signedUpAs: 'driver',
+    joinDecided: { orgId: ORG, orgName: 'Other DSP', status: 'expired', at: now - 3600_000, againAt: now - 3600_000 } });
   const van = (id, plate, extra = {}) => b.set(db.doc(`orgs/${ORG}/vehicles/${id}`), { name: '', plate, cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', fuel: 'diesel', stationId: ST, createdAt: now, createdBy: MGR.uid, scanId: null, ...extra });
   van(...V.v1, { assignedTo: { assignmentId: 'otA1', driverId: D1.uid, since: now - 3600_000, kmStart: null, kmEnd: null } });
   van(...V.v2);
@@ -211,6 +215,14 @@ test('6.7: a rejected driver who opens the app reads that they weren\'t approved
   try {
     await visible(page, 'Your request to join Other DSP wasn\'t approved.').first().waitFor({ timeout: 30_000 });
     assert.match(await bodyText(page), /You can ask again from .+ with the driver link/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('6.7: a driver whose sign-up nobody decided in 14 days reads that when they open the app', async () => {
+  const { ctx, page, errors } = await signIn(EXPIRED, { company: false });
+  try {
+    await visible(page, 'Nobody approved your request to join Other DSP in 14 days.').first().waitFor({ timeout: 30_000 });
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });

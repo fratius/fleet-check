@@ -2090,6 +2090,14 @@ test('drivers sign up with the company\'s link, pick a station, and wait for an 
   await jonas.call('requestToJoin', { token: link.token, stationId: S.s1, details: details('Jonas', 'Late') });
   await adminDb().doc(`orgs/${S.org}/joinRequests/${jonas.uid}`).update({ expiresAt: Date.now() - 1000 });
   await fails(S.mgr.call('decideJoinRequest', { orgId: S.org, uid: jonas.uid, approve: true }), 'deadline-exceeded');
+  // The nightly run marks it expired, and his profile keeps that, so the app tells him when he opens it (fix plan 6.7).
+  await fails(S.own.call('joinSweepNow', {}), 'permission-denied');
+  await (await appCreator('Jo Joinsweep')).call('joinSweepNow', {});
+  assert.equal((await adminDb().doc(`orgs/${S.org}/joinRequests/${jonas.uid}`).get()).data().status, 'expired');
+  const jp = (await adminDb().doc(`users/${jonas.uid}`).get()).data();
+  assert.equal(jp.pendingJoin, undefined);
+  assert.equal(jp.joinDecided.status, 'expired');
+  assert.equal(jp.joinDecided.orgId, S.org);
 
   // The owner makes a new link: the old one stops working.
   const fresh = await S.own.call('driverLink', { orgId: S.org, reset: true });

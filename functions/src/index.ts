@@ -3997,6 +3997,13 @@ export const cleanMediaDaily = onSchedule({ schedule: '30 3 * * *', timeZone: 'E
 });
 
 /** The app creator runs the clean-up for one company now. On the emulators the tests pass a day in the future. */
+/** The nightly expiry of driver sign-ups, now (app creator; the emulator tests give the time). Tests fix plan 6.7. */
+export const joinSweepNow = onCall({ timeoutSeconds: 120 }, async (req) => {
+  if (req.auth?.token?.creator !== true) throw fail('permission-denied', 'Only the app creator can do this.');
+  const at = process.env.FUNCTIONS_EMULATOR === 'true' && typeof req.data?.now === 'number' ? req.data.now : Date.now();
+  return { expired: await expireJoinRequests(at) };
+});
+
 export const cleanMediaNow = onCall({ timeoutSeconds: 540, memory: '512MiB' }, async (req) => {
   if (req.auth?.token?.creator !== true) throw fail('permission-denied', 'Only the app creator can do this.');
   const orgId = String(req.data?.orgId || '');
