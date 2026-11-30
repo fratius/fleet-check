@@ -148,6 +148,45 @@ jobs:
           grep -E "^Layout problems" -A 400 layout.log | head -400 > layout-problems.txt || true
           head -60 layout-problems.txt | while read -r l; do echo "::warning title=Layout::$l"; done || true
 
+
+  links:
+    name: Pages opened by link
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci && npm ci --prefix tests && bash scripts/ci-functions.sh && npm --prefix functions run build
+      - name: The test browser
+        run: |
+          cd tests
+          npx playwright install --with-deps chromium || {
+            echo "::warning title=Test browser::Ubuntu's package servers didn't answer; using the system packages already on the runner."
+            npx playwright install chromium
+          }
+      - name: The web app for the emulators
+        run: FLEET_EMULATORS=1 npx expo export -p web --output-dir dist-e2e
+      # Blind test, 26 Nov 2026, cause 5: a person, a van, a check, a walk-around and a refuel opened by their link as
+      # every role, another company, with a made-up link and offline (tests/links.e2e.mjs).
+      - name: Pages opened by link, as every role (a real browser, the emulators)
+        shell: bash
+        run: |
+          echo "ANTHROPIC_API_KEY=not-used-in-tests" > functions/.secret.local
+          echo "WEBPUSH_KEYS='$(node -e "process.stdout.write(JSON.stringify(require('./functions/node_modules/web-push').generateVAPIDKeys()))")'" >> functions/.secret.local
+          echo "SMTP_URL=none" >> functions/.secret.local
+          echo "STRIPE_SECRET_KEY=not-used-in-tests" >> functions/.secret.local
+          echo "STRIPE_WEBHOOK_SECRET=whsec_not_used_in_tests" >> functions/.secret.local
+          APP_DIR="$PWD/dist-e2e" npx -y "$FIREBASE_TOOLS" emulators:exec --only auth,firestore,functions,storage --project demo-fleet-check "npm --prefix tests run links" 2>&1 | tee links.log
+      - name: Show failures
+        if: always()
+        run: |
+          grep -E "^not ok|# (pass|fail)" links.log | while read -r l; do echo "::notice title=Links::$l"; done || true
+
   # The blind tester's brief and setup can't change in the same branch as the app, and the map of what the app must
   # do (qa/FEATURES.md) may only gain lines there (qa/guard.mjs; the Claude Code team's rule that checks can't edit
   # themselves).

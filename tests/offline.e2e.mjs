@@ -1035,6 +1035,8 @@ test('A3, A4 (guard): walk-around, pick-up and drop-off from a link, pressed twi
       if (kind === 'dropoff') {
         await until(async () => (await db.doc(`orgs/${CAM_ORG}/vehicles/${van}`).get()).data().assignedTo == null || null, 60_000, 'the drop-off');
         assert.equal((await db.doc(`orgs/${CAM_ORG}/assignments/camA1`).get()).data().endReason, 'dropped off');
+        // Said with the van's plate (the van has no name of its own: it read "You dropped off ." in the blind test, cause 5.5).
+        await visible(page, 'You dropped off QUIET 3.').waitFor({ timeout: 60_000 });
       }
       if (kind === 'walkaround') assert.equal(v.assignedTo?.driverId, who.uid, 'a walk-around doesn\'t change who has the van');
       assert.deepEqual(errors, []);

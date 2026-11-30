@@ -182,6 +182,9 @@ test('managers assign vans of their station; one van per driver, one driver per 
   const v1h = await history(S.own, [where('vehicleId', '==', v1.id), orderBy('start', 'desc')]);
   assert.deepEqual(v1h.map((a) => a.driverName), ['Dana Driver', 'Erik Driver', 'Dana Driver']);
   assert.deepEqual(v1h.map((a) => a.endReason), [null, 'reassigned', 'reassigned']);
+  // Dana's van 2 ended because she was given van 1: a swap, not "given to someone else" (blind test, cause 5.5).
+  const v2h = await history(S.own, [where('vehicleId', '==', v2.id), orderBy('start', 'desc')]);
+  assert.deepEqual(v2h.map((a) => [a.driverName, a.endReason]), [['Dana Driver', 'switched van']]);
   // The history calls the van by its number plate, not its name or model (lib/vans.ts).
   assert.deepEqual(v1h.map((a) => a.vehicleName), ['V1', 'V1', 'V1']);
 });

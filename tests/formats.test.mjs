@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { LANG_CODES, TIME, again, applyDict, fmtTime, loc, source, t, tp } from '../src/lib/i18n.ts';
+import * as I18N from '../src/lib/i18n.ts';
 import { NAME_MAX, initials, nameTooLong, personMatches } from '../src/lib/vans.ts';
 
 const LANGS = LANG_CODES.length ? LANG_CODES : [];
@@ -96,4 +97,39 @@ test('every search box matches the way names are matched (ı and i, accents), no
 
 test('lists shown on screen are joined with the language\'s own comma ("،" in Arabic and Persian), not a Latin ", "', () => {
   assert.deepEqual(where(/\.join\(', '\)|\}, \$\{|`, \$\{|', ' \+|\+ ', '/, /system-ui/), []);
+});
+
+// Blind test, 26 Nov 2026, cause 5.4 and 5.5: messages say "You" to the person they're about, a line of sentences starts
+// each one with a capital ("Given by Jana Becker. made free by Jana Becker"), and a van is named by its plate.
+const says = () => import('../src/lib/says.ts');
+
+test('sentences of a line are joined with sentences(), each starting with a capital', () => {
+  applyDict('en', {});
+  assert.equal(typeof I18N.sentences, 'function', 'sentences() in src/lib/i18n.ts');
+  assert.equal(I18N.sentences(['Given by Jana Becker', 'made free by Jana Becker', '']), 'Given by Jana Becker. Made free by Jana Becker');
+  assert.deepEqual(where(/\.join\('\. '\)/), []);
+});
+
+test('a van\'s history line: "Given by …. Made free by …", and a swap says it was a swap', async () => {
+  applyDict('en', {});
+  const { handoverText } = await says();
+  const a = { driverId: 'd1', startedBy: 'm1', startedByName: 'Jana Becker', pickupRequested: true, end: 2, endReason: 'ended', stationId: 's1' };
+  assert.equal(handoverText(a, { endedName: 'Jana Becker' }), 'Given by Jana Becker. Made free by Jana Becker');
+  assert.equal(handoverText({ ...a, endReason: 'switched van' }, { endedName: 'Jana Becker' }), 'Given by Jana Becker. Swapped for another van by Jana Becker');
+  assert.equal(handoverText({ ...a, endReason: 'reassigned' }, { endedName: null }), 'Given by Jana Becker. Given to someone else');
+  assert.equal(handoverText({ ...a, end: null, endReason: null }, { station: 'Berlin' }), 'Given by Jana Becker. Berlin');
+  assert.equal(handoverText({ ...a, startedBy: 'd1', pickupRequested: false }, {}), 'Picked up by the driver. Made free');
+});
+
+test('the last odometer reading says "you" to whoever took it, never their own name', async () => {
+  applyDict('en', {});
+  const { lastReadingText } = await says();
+  const last = { km: '48,213 km', when: '27 Nov, 10:00' };
+  assert.equal(lastReadingText({ ...last, name: 'Alex Demo', mine: true }), 'Last reading: 48,213 km, 27 Nov, 10:00 (you).');
+  assert.equal(lastReadingText({ ...last, name: 'Alex Demo', mine: false }), 'Last reading: 48,213 km, 27 Nov, 10:00 (Alex Demo).');
+  assert.equal(lastReadingText({ ...last, name: '', mine: false }), 'Last reading: 48,213 km, 27 Nov, 10:00.');
+});
+
+test('photos and videos waiting on the phone name their van by its plate, never an empty name ("You picked up .")', () => {
+  assert.deepEqual(where(/vehicleName: (o\.)?v\.name\b/), []);
 });
