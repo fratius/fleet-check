@@ -253,21 +253,25 @@ test('cause 5 guard: without a connection, a page this phone doesn\'t have says 
     await page.waitForTimeout(3000);
     await ctx.setOffline(true);
     const problems = [];
-    for (const path of [`/person/${D1.uid}`, `/person/${D2.uid}`, `/vehicle/${VAN2}`, '/check/lkK1', '/walk/lkW1', '/buy/lkP1', '/vehicle/noVanLk9']) {
+    // What this phone saw (Berlin's lists) may open from its copy, showing what it is; the rest (Potsdam's, a made-up
+    // link) says it opens once back online.
+    for (const [path, saved] of [[`/person/${D1.uid}`, D1.name], [`/person/${D2.uid}`, null], [`/vehicle/${VAN2}`, null], ['/check/lkK1', 'Damage check'],
+      ['/walk/lkW1', 'Walk-around, B-LN 1'], ['/buy/lkP1', 'Refuel: B-LN 1'], ['/vehicle/noVanLk9', null]]) {
       await page.goto(URL0 + path).catch(() => {});
       await page.locator('[role=tablist] >> visible=true').last().waitFor({ timeout: 60_000 });
       const t0 = Date.now();
       let text = '';
-      // Either the page from this phone's copy, or "opens once you're back online": within 5 seconds, and never
-      // "Not available", "Left the company" or "isn't in the fleet any more" (nobody asked the server).
+      const clear = (x) => x.includes(OFFLINE) || (!!saved && x.includes(saved) && !x.includes('Loading…'));
+      // Within 5 seconds, and never "Not available", "Left the company" or "isn't in the fleet any more" (nobody
+      // asked the server).
       while (Date.now() - t0 < 5000) {
         text = await bodyText(page);
-        if (text.includes(OFFLINE) || (path === `/person/${D1.uid}` && text.includes(D1.name) && !text.includes('Loading…'))) break;
+        if (clear(text)) break;
         await page.waitForTimeout(100);
       }
       await page.waitForTimeout(1000);
       text = await bodyText(page);
-      const settled = text.includes(OFFLINE) || (path === `/person/${D1.uid}` && text.includes(D1.name));
+      const settled = clear(text);
       const wrong = [NA, LEFT, 'isn\'t in the fleet any more', 'isn\'t available'].filter((w) => text.includes(w));
       if (!settled || wrong.length) problems.push(`${path}: ${wrong.length ? `says ${wrong.join(', ')}` : 'no clear page within 5 s'}: ${text.slice(0, 160).replace(/\s+/g, ' ')}`);
     }
@@ -306,7 +310,7 @@ test('cause 5.6: Account never says "Not at a station yet" while it loads; Delet
   const { ctx, page, errors } = await signedIn(MGR);
   try {
     // Opened by its link: watched from the first moment the page is drawn.
-    await page.goto(`${URL0}/me`);
+    await page.goto(`${URL0}/account`);
     let seen = false;
     const t0 = Date.now();
     while (Date.now() - t0 < 8000) {
