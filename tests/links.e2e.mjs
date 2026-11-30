@@ -87,7 +87,8 @@ before(async () => {
   const held = (a, driver) => ({ assignedTo: { assignmentId: a, driverId: driver.uid, since: now - 3600_000, kmStart: null, kmEnd: null } });
   b.set(db.doc(`orgs/${ORG}/vehicles/${VAN1}`), van(VAN1, ST1, held('lkA1', D1)));
   b.set(db.doc(`orgs/${ORG}/vehicles/${VAN2}`), van(VAN2, ST2, held('lkA2', D2)));
-  b.set(db.doc(`orgs/${ORG}/vehicles/${VAN3}`), van(VAN3, ST1));
+  // Its last dashboard photo is Petra's, from Potsdam (blind QA of cause 5, round 2, F04: Berlin's manager read her name).
+  b.set(db.doc(`orgs/${ORG}/vehicles/${VAN3}`), van(VAN3, ST1, { dash: { km: 51234, fuelPct: 62, batteryPct: null, rangeKm: null, warnings: [], at: now - 9.5 * 86400_000, by: D2.uid, from: 'tour' } }));
   const asg = (id, vehicleId, driver, st, start, end, endReason) => b.set(db.doc(`orgs/${ORG}/assignments/${id}`), {
     vehicleId, vehicleName: PLATE[vehicleId], plate: PLATE[vehicleId], driverId: driver.uid, driverName: driver.name, stationId: st, start, end,
     startedBy: OWNER.uid, startedByName: OWNER.name, endedBy: end ? OWNER.uid : null, endedByName: end ? OWNER.name : null, endReason, createdAt: start,
@@ -129,6 +130,10 @@ before(async () => {
 });
 
 after(async () => {
+  if (boots.length) {
+    const xs = boots.slice().sort((a, b) => a - b);
+    console.log(`App drawn after opening a link: median ${xs[Math.floor(xs.length / 2)]} ms, slowest ${xs[xs.length - 1]} ms (${xs.length} opens)`);
+  }
   await browser?.close();
   server.close();
 });
@@ -155,20 +160,28 @@ const bodyText = (page) => page.evaluate(() => document.getElementById('root')?.
  * Opens a page by its link and waits until the app is drawn; from then on what it shows must be clear within 5
  * seconds: `want` (all of these texts) and none of `not`. Returns what it showed.
  */
+// How long the app takes to open by a link (until it's drawn), to tell the app's start from the page's answer.
+const boots = [];
 async function opened(page, path, want, not = []) {
+  const b0 = Date.now();
   await page.goto(URL0 + path);
   await page.locator('[role=tablist] >> visible=true').last().waitFor({ timeout: 60_000 });
+  boots.push(Date.now() - b0);
   const t0 = Date.now();
   let text = '';
+  // What must never show, also for a moment while it loads ("Refuel" over a parts page: blind QA of cause 5, round 2).
+  const never = not.filter((w) => w !== 'Loading…');
+  const flashed = new Set();
   while (Date.now() - t0 < 5000) {
-    text = await bodyText(page);
+    text = await bodyText(page) + '\n' + await page.title();
+    for (const w of never) if (text.includes(w)) flashed.add(w);
     if (want.every((w) => text.includes(w))) break;
     await page.waitForTimeout(100);
   }
   // Settled: what it shows a moment later too (a refusal that only comes late, a name that shows after all).
   await page.waitForTimeout(1500);
   text = await bodyText(page);
-  return { ok: want.every((w) => text.includes(w)), bad: not.filter((w) => text.includes(w)), text };
+  return { ok: want.every((w) => text.includes(w)), bad: [...new Set([...flashed, ...not.filter((w) => text.includes(w))])], text };
 }
 
 // What each page shows when it opens, and what of it must never show to someone who may not see it.
@@ -228,6 +241,7 @@ test('cause 5 guard: a fleet manager opens their station\'s; another station\'s 
     ['someone who left another station', PAGES.person(GONE2), 'na'],
     ['another station\'s check', PAGES.check('lkK2', VAN2), 'na'], ['another station\'s walk-around', PAGES.walk('lkW2', VAN2), 'na'],
     ['another station\'s refuel', PAGES.buy('lkP2', VAN2), 'na'],
+    ['parts for another station\'s van', { path: `/buy/new?van=${VAN2}&kind=parts`, secret: [PLATE[VAN2], 'Refuel'] }, 'na'],
     ...made('na'),
   ], NA_STAFF);
 });
@@ -314,7 +328,14 @@ test('cause 5.3: after a van moved stations, its new fleet manager reads "Nobody
   try {
     await page.goto(`${URL0}/vehicle/${VAN3}?tab=history`);
     await page.locator('text=Nobody has had this van at your station yet. >> visible=true').first().waitFor({ timeout: 30_000 });
-    assert.equal(await page.locator(`text=${D2.name} >> visible=true`).count(), 0, 'nothing of Potsdam\'s history');
+    await page.waitForTimeout(2000);
+    // Not in the Drivers part, and not on its last dashboard photo either (round 2, F04).
+    assert.ok(!(await bodyText(page)).includes(D2.name), 'nothing of Potsdam\'s history');
+    await page.goto(`${URL0}/vehicle/${VAN3}`);
+    await page.locator('text=Odometer >> visible=true').first().waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(2000);
+    const top = await bodyText(page);
+    assert.ok(!top.includes(D2.name), `no Potsdam driver's name on the van: ${top.replace(/\s+/g, ' ').slice(0, 300)}`);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
