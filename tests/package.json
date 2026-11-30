@@ -7,7 +7,7 @@
     "history": "node --test --test-concurrency=1 --test-timeout=600000 history.test.mjs",
     "offline": "node --test --test-timeout=600000 offline.e2e.mjs",
     "layout": "node --test --test-timeout=1800000 layout.e2e.mjs",
-    "links": "node --test --test-concurrency=1 --test-timeout=900000 links.e2e.mjs other.e2e.mjs"
+    "links": "node --test --test-concurrency=1 --test-timeout=900000 tabs.e2e.mjs links.e2e.mjs other.e2e.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
