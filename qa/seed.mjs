@@ -7,6 +7,8 @@
 //   Potsdam, and a fleet owner who isn't the app creator.
 // - A second company ("Rival DSP") with its own owner, station, van and driver, to try what must stay apart.
 // - The app's public address (config/web) set to the local web app, so invite and driver links open it.
+// - Payments on with the emulators' stand-in for Stripe (platform/stripe mode 'fake', as the tests use; no real
+//   Stripe), so the sign-up page shows the plans, and a sign-up link without a card for making a company end to end.
 // - Van-like photos in $QA_DIR/photos for screens that let you choose photos.
 //
 // These accounts exist only on the emulators and are thrown away after the run (no sign-in is made in the live
@@ -101,6 +103,17 @@ await member(rival, rivalDriver, 'driver', [rivalSt]);
 // 4. Invite and driver links open the local web app.
 await db.doc('config/web').set({ url: APP_URL, updatedAt: now });
 
+// 4a. Payments with the stand-in for Stripe (functions/src/payments.ts: mode 'fake' never calls Stripe), so
+// /start shows the plans and sign-up can be tried. Companies without a Stripe subscription (the ones above) aren't
+// affected: only companies that signed up through it are held to their plan (lib/billing.ts, blocked()).
+await db.doc('platform/stripe').set({ mode: 'fake', publishableKey: 'pk_test_fake', tax: { mode: 'rate', rateId: 'txr_fake' } });
+// A sign-up link that asks for no card (like the ones the app creator makes): the whole sign-up works without Stripe.
+const NOCARD = 'QANOCARD';
+await db.doc(`offers/${NOCARD}`).set({
+  code: NOCARD, note: 'blind QA', plan: 'pro', interval: 'month', trialDays: 30, percentOff: null, amountOff: null, months: null, validUntil: null,
+  maxUses: 20, uses: 0, ended: false, requireCard: false, createdAt: now, createdBy: creator.uid,
+});
+
 // Probe addresses: things some sign-ins must not be able to open.
 const vansAt = async (st) => (await db.collection(`orgs/${demo}/vehicles`).where('stationId', '==', st).limit(1).get()).docs[0];
 const vanA = await vansAt(stA.id), vanB = await vansAt(stB.id);
@@ -152,6 +165,13 @@ ${row('Driver (other company)', 'Rival DSP, Hamburg Nord', rivalDriver)}
 Demo DSP has two stations, ${stA.name} and ${stB.name}, with vans, drivers, a month of history, tours, refuels
 and damage already in it. Drivers pick up and drop off vans themselves at ${stA.name} (switched on); at ${stB.name}
 it's off until an owner or that station's manager switches it on.
+
+## Signing up a new company
+
+${APP_URL}/start shows the plans and the sign-up form. Payments run on a stand-in for Stripe here (no real Stripe):
+the plans and prices are real, but Stripe's card fields may not load or take a card, so a sign-up that needs a card
+can't be finished. To make a new company from start to end, use the sign-up link that asks for no card:
+${APP_URL}/start?offer=${NOCARD} (30 free days; use a new email address).
 
 ## Probes: addresses some sign-ins must not open
 
