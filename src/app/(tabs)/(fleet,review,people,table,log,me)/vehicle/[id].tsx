@@ -19,6 +19,7 @@ import { useHolder, useWhoDid } from '@/lib/names';
 import { HandoverWaiting, PendingChanges, useWaitingFor, Waiting } from '@/components/uploads';
 import { VIDEO_HOW, VideoHandover, VideoRow } from '@/components/video';
 import { ScanChoice } from '@/components/scanchoice';
+import { Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { buildDamages } from '@/lib/damage';
 import { CLASSES, CLS, REAR_PILL, SLIDE_BODIES, attrPills, buildFrames, makeSpec, type RearKind } from '@/lib/frames';
 import { watchDamageNotes } from '@/lib/people';
@@ -36,6 +37,7 @@ export default function VehicleScreen() {
   const s = useSession();
   const c = useColors();
   const v = s.vehicles.find((x) => x.id === id);
+  const offline = useOffline();
   const history = useHistory({ vehicleId: id });
   // Given to someone, made free, retired or moved from this phone and not sent yet (or stopped): not offered again
   // (blind test, cause 3b; tests/waiting.test.mjs).
@@ -91,8 +93,10 @@ export default function VehicleScreen() {
   };
 
   if (!v || !CLS[v.cls]) {
-    // Drivers have only their own van in the app (blind test, cause 3a): any other one isn't theirs, not gone.
-    return <Screen edges={[]}><Card dashed><T v="hint">{!s.loaded.vehicles ? t('Loading…') : s.role === 'driver' ? t('You don\'t have this van.') : t('This vehicle isn\'t in the fleet any more.')}</T></Card></Screen>;
+    // The app has every van this person may see (drivers only their own: cause 3a), retired ones too: one it doesn't
+    // have is another station's, another company's or no van at all, and reads the same (blind test, cause 5). Without
+    // a connection it isn't called gone: this phone may just not have it.
+    return offline ? <Unavailable offline /> : !s.loaded.vehicles ? <Opening /> : <Unavailable />;
   }
   const sp = makeSpec(v.cls, v);
   const frames = buildFrames(sp);
@@ -355,7 +359,7 @@ export default function VehicleScreen() {
         <View style={{ gap: 8 }}>
           <T v="h2">{t('Drivers of this van')}</T>
           <T v="hint">{s.role === 'driver' ? t('The times you had this van.') : t('Everyone who had this van, newest first. This history is kept for good.')}</T>
-          <Card><HistoryList rows={history.rows} error={history.error} show="driver" empty={s.role === 'driver' ? t('You haven\'t had this van yet.') : t('Nobody has had this van yet.')} /></Card>
+          <Card><HistoryList rows={history.rows} error={history.error} show="driver" empty={s.role === 'driver' ? t('You haven\'t had this van yet.') : s.role === 'owner' ? t('Nobody has had this van yet.') : t('Nobody has had this van at your station yet.')} /></Card>
         </View>
       ) : <Card dashed><T v="hint">{t('The drivers of each van need the Firebase backend.')}</T></Card>) : null}
 

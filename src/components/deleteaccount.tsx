@@ -52,7 +52,8 @@ export function DeleteAccount() {
       ) : err ? null : <T v="small">{t('Loading…')}</T>}
       {plan && !blocked.length ? (
         <>
-          <Field label={t('Password')} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" />
+          {/* Typing again clears the last try's message, so each try is answered on its own (blind test, cause 5.6). */}
+          <Field label={t('Password')} value={password} onChangeText={(x) => { setPassword(x); setErr(null); }} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" />
           <ConfirmButton v="danger" wide title={t('Delete my account')} armedTitle={t('Tap again to delete your account for good')} loading={busy} onConfirm={go} />
         </>
       ) : null}

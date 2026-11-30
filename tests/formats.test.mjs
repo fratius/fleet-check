@@ -107,7 +107,7 @@ test('sentences of a line are joined with sentences(), each starting with a capi
   applyDict('en', {});
   assert.equal(typeof I18N.sentences, 'function', 'sentences() in src/lib/i18n.ts');
   assert.equal(I18N.sentences(['Given by Jana Becker', 'made free by Jana Becker', '']), 'Given by Jana Becker. Made free by Jana Becker');
-  assert.deepEqual(where(/\.join\('\. '\)/), []);
+  assert.deepEqual(where(/\.join\('\. '\)/, /toLocaleUpperCase/), []);
 });
 
 test('a van\'s history line: "Given by …. Made free by …", and a swap says it was a swap', async () => {

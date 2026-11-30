@@ -12,6 +12,8 @@ import { sendCall } from '@/lib/outbox';
 import { useNameOf } from '@/lib/names';
 import { useSession } from '@/lib/session';
 import { useWaitingFor, Waiting } from '@/components/uploads';
+import { Opening, Unavailable, useOffline } from '@/components/unavailable';
+import { watchOne } from '@/lib/people';
 import { ai, failText, type Contact } from '@/lib/store';
 import type { BuyKind, Purchase, ReceiptRead, Vehicle } from '@/lib/types';
 import { comma, loc, N_, t } from '@/lib/i18n';
@@ -43,21 +45,24 @@ export default function BuyPage() {
   const c = useColors();
   const q = useLocalSearchParams<{ id: string; van?: string; kind?: string }>();
   const [pid, setPid] = useState<string | null>(q.id && q.id !== 'new' ? q.id : null);
-  const p = pid ? s.purchases.find((x) => x.id === pid) || null : null;
+  // One the app doesn't keep loaded (older, or opened by a link): asked for at once, so a refusal shows within seconds
+  // (blind test, cause 5).
+  const listed = pid ? s.purchases.find((x) => x.id === pid) : undefined;
+  const [older, setOlder] = useState<Purchase | null | undefined>(undefined);
+  const offline = useOffline();
+  const orgId = s.org?.id;
+  useEffect(() => {
+    if (!pid || listed || !orgId || s.mode !== 'firebase') return;
+    return watchOne<Purchase>(['orgs', orgId, 'purchases', pid], setOlder);
+  }, [pid, listed, orgId, s.mode]);
+  const p = pid ? listed || older || null : null;
   const kind: BuyKind = p?.kind || (KINDS.includes(q.kind as BuyKind) ? (q.kind as BuyKind) : 'fuel');
   const van = s.vehicles.find((v) => v.id === (p?.vehicleId || q.van)) || null;
-  const [waited, setWaited] = useState(false);
-  useEffect(() => { const timer = setTimeout(() => setWaited(true), 6000); return () => clearTimeout(timer); }, []);
   const title = <Stack.Screen options={{ title: t(BUY_NAME[kind]) }} />;
 
   if (s.mode !== 'firebase') return <Screen edges={[]}>{title}<Card dashed><T v="hint">{t('Refuelling, washing and parts need the Firebase backend.')}</T></Card></Screen>;
-  if (pid && !p) {
-    return (
-      <Screen edges={[]}>{title}
-        {waited ? <Card dashed><T v="hint">{t('Not found. It may belong to another station.')}</T></Card> : <ActivityIndicator color={c.ink} style={{ marginTop: 24 }} />}
-      </Screen>
-    );
-  }
+  // Not there or not theirs: the same page as every other link, headed "Not available", not "Refuel" (cause 5).
+  if (pid && !p) return older === null ? <Unavailable /> : offline ? <Unavailable offline /> : <Opening />;
   const mine = !p || p.by === s.user?.uid;
   // The app creator trying both sides from one sign-in (session.tryOut): their own stopped one opens the way the
   // fleet manager sees it, to allow or refuse it. Once decided it's their own again, to carry on or cancel.
@@ -70,7 +75,7 @@ export default function BuyPage() {
   // happened, and closing it.
   if (p && mine && !van && s.loaded.vehicles) return <Screen edges={[]}>{title}<Notice text={t('You don\'t have this van.')} /><Summary p={p} /></Screen>;
   if (!p && kind !== 'parts' && s.loaded.vehicles && !mayBuy(s)) return <Screen edges={[]}>{title}<Card dashed><T v="hint">{t('You don\'t have a van. Refuelling and washing are for drivers with a van: ask your fleet manager.')}</T></Card></Screen>;
-  if (!van) return <Screen edges={[]}>{title}<Card dashed><T v="hint">{!s.loaded.vehicles ? t('Loading…') : s.role === 'driver' ? t('You don\'t have this van.') : t('This van isn\'t in the fleet any more.')}</T></Card></Screen>;
+  if (!van) return offline ? <Unavailable offline /> : !s.loaded.vehicles ? <Opening /> : <Unavailable />;
   if (kind === 'parts' && !s.runs(van.stationId)) return <Screen edges={[]}>{title}<Card dashed><T v="hint">{t('Owners and the station\'s fleet managers buy parts.')}</T></Card></Screen>;
   if (kind === 'fuel' && van.fuel === 'electric') return <Screen edges={[]}>{title}<Card dashed><T v="hint">{t('Electric vans are charged, not refuelled.')}</T></Card></Screen>;
   if (!p && kind !== 'parts' && !mayBuy(s)) return <Screen edges={[]}>{title}<Card dashed><T v="hint">{t('You don\'t have a van. Refuelling and washing are for drivers with a van: ask your fleet manager.')}</T></Card></Screen>;

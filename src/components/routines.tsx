@@ -8,7 +8,7 @@ import { Button, Card, Chip, ConfirmButton, Field, Pill, Row, T, fmtWhen, useCol
 import { UploadRow, useWaitingFor } from '@/components/uploads';
 import { newId, prepare } from '@/lib/images';
 import { sendCall } from '@/lib/outbox';
-import { comma, N_, t, tp } from '@/lib/i18n';
+import { comma, N_, sentences, t, tp } from '@/lib/i18n';
 import { useHolder, useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
 import { failText } from '@/lib/store';
@@ -212,7 +212,7 @@ export function RoutineList() {
       {adding ? <UploadRow j={adding} /> : null}
       {!mine.length && edit !== 'new' ? <Card dashed><T v="hint">{t('No checks yet. Add one: the suggestions make it a few taps.')}</T></Card> : null}
       {mine.map((r) => (edit !== 'new' && edit?.id === r.id ? <RoutineEditor key={r.id} r={r} onDone={() => setEdit(null)} /> : (
-        <RoutineRow key={r.id} r={r} may={may(r)} text={[howText(r), vansText(r)].join('. ')} onOpen={() => setEdit(r)} />
+        <RoutineRow key={r.id} r={r} may={may(r)} text={sentences([howText(r), vansText(r)])} onOpen={() => setEdit(r)} />
       )))}
     </View>
   );

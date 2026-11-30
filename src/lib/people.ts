@@ -45,18 +45,31 @@ export function watchMembers(orgId: string, stationIds: string[] | null, cb: (ro
 export const peopleScope = (s: { role: string | null; myStations: { id: string }[] }): string[] | null =>
   s.role === 'owner' ? null : s.myStations.map((st) => st.id);
 
-/** One walk-around by id, for history links to photos older than the ones the app keeps loaded. */
-export async function fetchWalk(orgId: string, id: string): Promise<Walkaround | null> {
-  try {
-    const d = await getDoc(doc(db(), 'orgs', orgId, 'walkarounds', id));
-    return d.exists() ? ({ id: d.id, ...(d.data() as Omit<Walkaround, 'id'>) }) : null;
-  } catch { return null; }
+/**
+ * One record by its id, live, for a page opened by link (blind test, 26 Nov 2026, cause 5): the record, or null once
+ * the server says it isn't there or this person may not read it (the same answer for both, so a link can't tell what
+ * exists). Nothing while it can't be asked: without a connection a record this phone doesn't have is unknown, not gone.
+ */
+export function watchOne<T extends { id: string }>(path: string[], cb: (x: T | null) => void) {
+  return onSnapshot(doc(db(), path.join('/')), (d) => {
+    if (!d.exists()) { if (!d.metadata.fromCache) cb(null); return; }
+    cb({ id: d.id, ...d.data() } as T);
+  }, (e) => {
+    if ((e as { code?: string })?.code === 'permission-denied') cb(null);
+    else console.warn(`${path.slice(2).join('/')} couldn't be read:`, e);
+  });
 }
+
+/** One walk-around by id, for history links to photos older than the ones the app keeps loaded. */
+export const watchWalk = (orgId: string, id: string, cb: (w: Walkaround | null) => void) => watchOne<Walkaround>(['orgs', orgId, 'walkarounds', id], cb);
 
 /** One damage check by id, live; null when it isn't there or can't be read. */
 export function watchCheck(orgId: string, id: string, cb: (k: Check | null) => void) {
-  return onSnapshot(doc(db(), 'orgs', orgId, 'checks', id), (d) => cb(d.exists() ? ({ id: d.id, ...(d.data() as Omit<Check, 'id'>) }) : null), () => cb(null));
+  return watchOne<Check>(['orgs', orgId, 'checks', id], cb);
 }
+
+/** Whether someone was ever in the company (their name stays when they leave: lib/names.ts). */
+export const watchName = (orgId: string, uid: string, cb: (n: { id: string; name: string } | null) => void) => watchOne(['orgs', orgId, 'names', uid], cb);
 
 /** One person's membership; null once they've left the company. */
 export function watchMember(orgId: string, uid: string, cb: (m: Member | null) => void, onError?: () => void) {

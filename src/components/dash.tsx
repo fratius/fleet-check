@@ -9,6 +9,7 @@ import { fmtDay } from '@/lib/fleet';
 import { flash } from '@/lib/flash';
 import { newId, prepare, upload } from '@/lib/images';
 import { retrying } from '@/lib/net';
+import { lastReadingText } from '@/lib/says';
 import { useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
 import { STALE_TOUR, isOpen } from '@/lib/stats';
@@ -210,8 +211,7 @@ export function DashReading({ v, onDone }: { v: Vehicle; onDone: () => void }) {
       {/* Typed lower than the van's km: said before saving, and after (blind tester, round 2 on #54). */}
       {read.vanKm != null && num(form.odo) != null && num(form.odo)! > 0 && num(form.odo)! < read.vanKm
         ? <T v="small" color={c.alert}>{t('Lower than the van\'s {km} km: the van keeps {km} km and your fleet manager is told.', { km: read.vanKm.toLocaleString(loc()) })}</T> : null}
-      {read.last ? <T v="small">{read.last.byName ? t('Last reading: {km}, {when} ({name}).', { km: kmText(read.last.km), when: fmtWhen(read.last.at), name: read.last.byName })
-        : t('Last reading: {km}, {when}.', { km: kmText(read.last.km), when: fmtWhen(read.last.at) })}</T> : null}
+      {read.last ? <T v="small">{lastReadingText({ km: kmText(read.last.km), when: fmtWhen(read.last.at), name: read.last.byName, mine: read.last.mine })}</T> : null}
       {ev ? (
         <Field label={t('Battery (%)')} value={form.battery} onChangeText={(x) => setForm((f) => ({ ...f, battery: x }))} keyboardType="number-pad" />
       ) : (
@@ -342,7 +342,7 @@ export function TourLine({ t: tour, show: who }: { t: Tour; show: 'driver' | 'va
   return (
     <View style={{ gap: 2 }}>
       <Row>
-        <T v="medium" style={{ flex: 1 }} numberOfLines={1}>{who === 'driver' ? tour.driverName : s.vanName(tour)}</T>
+        <T v="medium" style={{ flex: 1 }} numberOfLines={1}>{who === 'driver' ? (tour.driverId === s.user?.uid ? t('You') : tour.driverName) : s.vanName(tour)}</T>
         <Text style={{ fontFamily: F.condBold, fontSize: hs(17), color: c.ink, fontVariant: ['tabular-nums'] }}>{open ? t('On tour') : kmText(tour.km)}</Text>
       </Row>
       <T v="small">{[when,

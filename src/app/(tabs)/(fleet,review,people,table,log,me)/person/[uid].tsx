@@ -12,7 +12,8 @@ import { PendingChanges, useWaitingFor } from '@/components/uploads';
 import { useDriverData } from '@/lib/data';
 import { CHECK_MONTHS, driverDeadlines } from '@/lib/fleet';
 import { useFlash } from '@/lib/flash';
-import { watchMember } from '@/lib/people';
+import { watchMember, watchName } from '@/lib/people';
+import { Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { useSession } from '@/lib/session';
 import { driverRows } from '@/lib/stats';
 import { ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member } from '@/lib/types';
@@ -54,14 +55,29 @@ export default function PersonScreen() {
     setHidden(false);
     return watchMember(orgId, uid, setMember, () => { setMember(null); setHidden(true); });
   }, [orgId, uid, allowed, me, s.member, s.mode]);
+  // Not a member: someone who left keeps their name in the company (lib/names.ts); anyone else never was in it (a
+  // made-up link, another company's person), and that isn't "Left the company" (blind test, cause 5).
+  const [wasIn, setWasIn] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (!orgId || !uid || member !== null || hidden || !s.staff || s.mode !== 'firebase') return;
+    return watchName(orgId, uid, (n) => setWasIn(!!n));
+  }, [orgId, uid, member, hidden, s.staff, s.mode]);
+  const offline = useOffline();
   const history = useHistory({ driverId: uid });
   const data = useDriverData(allowed ? uid : undefined);
 
-  if (!allowed) return <Screen edges={[]}><Card dashed><T v="hint">{t('Only fleet managers and owners see other people.')}</T></Card></Screen>;
+  // Someone this person may not see, or nobody (blind test, cause 5): one page for both, with nothing of them.
+  if (!allowed) return <Unavailable />;
   if (s.mode !== 'firebase') return <Screen edges={[]}><Card dashed><T v="hint">{t('People and van history need the Firebase backend.')}</T></Card></Screen>;
 
   const rows = history.rows || [];
-  if (hidden && !rows.length) return <Screen edges={[]}><Card dashed><T v="hint">{t('This person isn\'t at your station, or isn\'t in the company.')}</T></Card></Screen>;
+  // A manager still sees their station's history of someone now at another station (the rules let them): then the
+  // page shows that, without the person's details.
+  if (hidden && !rows.length) return <Unavailable />;
+  if (member === null && wasIn === false && !rows.length) return <Unavailable />;
+  // Not yet known: still asking, or no connection and not on this phone (never "Left the company").
+  if (member === undefined && !rows.length) return offline ? <Unavailable offline /> : <Opening />;
+  if (member === null && wasIn === undefined && !rows.length) return <Opening />;
   const name = member?.name || rows[0]?.driverName || (me ? s.user?.name : '') || t('Unknown person');
   const r = member ? roleOf(member) : null;
   const van = s.vehicles.find((v) => !v.retired && v.assignedTo?.driverId === uid);

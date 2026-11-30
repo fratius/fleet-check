@@ -57,7 +57,8 @@ export default function Account() {
         </Row>
         <T v="hint">
           {s.role === 'owner' ? (s.stations.length === 1 ? t('You see and manage all of {station}.', { station: s.stations[0].name }) : tp(s.stations.length, 'You see and manage all {n} station.', 'You see and manage all {n} stations.'))
-            : s.myStations.length ? t('Station: {stations}.', { stations: s.myStations.map((st) => st.name).join(comma()) }) : t('Not at a station yet. Ask your fleet manager.')}
+            // Only once the stations are in: while they load it isn't "not at a station" (blind test, cause 5.6).
+            : s.myStations.length ? t('Station: {stations}.', { stations: s.myStations.map((st) => st.name).join(comma()) }) : s.loaded.stations ? t('Not at a station yet. Ask your fleet manager.') : ''}
           {s.role === 'manager' ? ' ' + t('You approve or reject damage found at your station.') : ''}
           {s.role === 'driver' ? ' ' + t('You scan the vans of your station; your fleet manager reviews the damage checks.') : ''}
         </T>

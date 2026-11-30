@@ -425,7 +425,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAccount = useCallback(async (password: string) => {
     const f2 = fb(), u = f2?.auth.currentUser;
-    if (!f2 || !u?.email) return;
+    // Never no answer at all (blind test, cause 5.6): signed out meanwhile, or an account without an email.
+    if (!f2 || !u?.email) throw new Error('Something went wrong. Try again.');
     // A fresh sign-in, so the server knows the password was entered just now.
     await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password));
     await ai.deleteAccount({});

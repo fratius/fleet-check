@@ -73,7 +73,7 @@ export function BuyRow({ p, show, first }: { p: Purchase; show: 'driver' | 'van'
     <Pressable accessibilityRole="button" onPress={() => router.push(`/buy/${p.id}`)}
       style={({ pressed }) => ({ gap: 3, paddingVertical: 10, borderTopWidth: first ? 0 : 1, borderColor: c.rule, opacity: pressed ? 0.7 : 1 })}>
       <Row>
-        <T v="medium" style={{ flex: 1 }} numberOfLines={1}>{buyTitle(p.kind, show === 'driver' ? p.byName : s.vanName(p))}</T>
+        <T v="medium" style={{ flex: 1 }} numberOfLines={1}>{buyTitle(p.kind, show === 'driver' ? (p.by === s.user?.uid ? t('You') : p.byName) : s.vanName(p))}</T>
         {amount ? <Text style={{ fontFamily: F.condBold, fontSize: hs(17), color: c.ink, fontVariant: ['tabular-nums'] }}>{amount}</Text> : null}
       </Row>
       <Row gap={6}>
