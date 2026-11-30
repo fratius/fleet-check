@@ -2069,6 +2069,12 @@ test('drivers sign up with the company\'s link, pick a station, and wait for an 
   assert.equal(hr.phone, '');
   assert.equal(hr.email, '');
   assert.equal((await getDoc(doc(hugo.db, 'orgs', S.org, 'members', hugo.uid))).exists(), false);
+  // His profile keeps that it ended, and from when he can ask again: the app says so when he opens it (fix plan 6.7).
+  const hp = (await getDoc(doc(hugo.db, 'users', hugo.uid))).data();
+  assert.equal(hp.pendingJoin, undefined);
+  assert.equal(hp.joinDecided.status, 'rejected');
+  assert.equal(hp.joinDecided.orgId, S.org);
+  assert.ok(hp.joinDecided.againAt - hp.joinDecided.at === 24 * 3600_000, JSON.stringify(hp.joinDecided));
   await fails(hugo.call('requestToJoin', { token: link.token, stationId: S.s2, details: details('Hugo', 'Otherstation') }), 'failed-precondition');
 
   // Ines asked by mistake and takes it back; then nobody can approve it.

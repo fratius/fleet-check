@@ -72,7 +72,7 @@ test('6.5: the demo company\'s vans have 17-character VINs', async () => {
 test('6.6: the video hint gives what the server takes, 8 seconds to 5 minutes', () => {
   const server = read('functions/src/index.ts');
   assert.match(server, /const VIDEO_MIN_MS = 8_000, VIDEO_MAX_MS = 5 \* 60_000;/);
-  const hint = read('src/components/video.tsx');
-  assert.match(hint, /8 seconds to 5 minutes/);
+  const hint = read('src/lib/videos.ts');
+  assert.match(hint, /VIDEO_HOW = N_\('[^']*8 seconds to 5 minutes/);
   for (const f of ['src/components/video.tsx', 'src/components/recorder.tsx']) assert.doesNotMatch(read(f), /20 to 60 seconds/, f);
 });

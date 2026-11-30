@@ -88,4 +88,4 @@ export function VideoHandover({ v, kind, assignmentId, title, primary, wide, onD
 }
 
 /** How to film the van (English; show it with t(VIDEO_HOW)). */
-export const VIDEO_HOW = N_('Film once around the van: start at the front, walk slowly round with the whole side in view, end at the front. 20 to 60 seconds.');
+export { VIDEO_HOW } from '@/lib/videos';

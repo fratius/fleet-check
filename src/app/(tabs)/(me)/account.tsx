@@ -23,6 +23,7 @@ import { OffersCard } from '@/components/offers';
 import { AcceptTerms } from '@/components/terms';
 import { useOutbox } from '@/lib/outbox';
 import { isApk } from '@/lib/apk';
+import { versionText } from '@/lib/version';
 
 const unsentText = (n: number) => tp(n, '{n} thing made on this phone isn\'t sent yet. If you sign out, it waits here and goes through when you sign in again on this phone.', '{n} things made on this phone aren\'t sent yet. If you sign out, they wait here and go through when you sign in again on this phone.');
 
@@ -60,7 +61,7 @@ export default function Account() {
             // Only once the stations are in: while they load it isn't "not at a station" (blind test, cause 5.6).
             : s.myStations.length ? t('Station: {stations}.', { stations: s.myStations.map((st) => st.name).join(comma()) }) : s.loaded.stations ? t('Not at a station yet. Ask your fleet manager.') : ''}
           {s.role === 'manager' ? ' ' + t('You approve or reject damage found at your station.') : ''}
-          {s.role === 'driver' ? ' ' + t('You scan the vans of your station; your fleet manager reviews the damage checks.') : ''}
+          {s.role === 'driver' ? ' ' + t('You scan your own van; your fleet manager reviews the damage checks.') : ''}
         </T>
       </Card>
 
@@ -275,6 +276,8 @@ function Demo() {
   const logins = s.org?.demoLogins || [];
   const go = async (fn: () => Promise<void>) => { setBusy(true); setErr(null); try { await fn(); } catch (e) { setErr(authMessage(e)); } finally { setBusy(false); } };
   if (inDemo && !mine) {
+    // Only the demo's own logins: someone who joined it by its driver link has a real account (fix plan 6.4).
+    if (!logins.some((l) => l.uid === s.user?.uid)) return null;
     return (
       <Card dashed>
         <T v="h3">{t('Demo account')}</T>
@@ -361,8 +364,7 @@ function FleetSettings() {
  * changing the store version, so the release number is what tells two phones apart.
  */
 function versionLine() {
-  const b = (Constants.expoConfig?.extra as { build?: { sha?: string; release?: number | null } } | undefined)?.build;
+  const b = (Constants.expoConfig?.extra as { build?: { sha?: string; at?: string; release?: unknown } } | undefined)?.build;
   const where = Platform.OS === 'web' ? t('web app') : Constants.appOwnership === 'expo' ? 'Expo Go' : isApk() ? t('Android test version') : t('phone app');
-  const version = (Constants.expoConfig?.version || '') + (b?.release ? `-r${b.release}` : '');
-  return b?.sha ? t('{version} ({build}), {where}', { version, build: b.sha, where }) : t('{version}, {where}', { version, where });
+  return versionText({ version: Constants.expoConfig?.version || '', release: b?.release, sha: b?.sha, at: b?.at, where });
 }

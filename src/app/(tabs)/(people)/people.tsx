@@ -8,6 +8,7 @@ import { useSession } from '@/lib/session';
 import { AiError, ai, failText } from '@/lib/store';
 import { sendCall } from '@/lib/outbox';
 import { useWaitingFor, Waiting } from '@/components/uploads';
+import { JoinRow } from '@/components/joins';
 import { ROLE_NAME, roleOf, type Assignment, type DriverLink, type Invite, type JoinRequest, type Member, type Station } from '@/lib/types';
 import { CHECK_MONTHS, driverDeadlines } from '@/lib/fleet';
 import { comma, fwd, ltr, t, tp } from '@/lib/i18n';
@@ -279,30 +280,6 @@ function JoinRequests() {
       <T v="small">{t('Drivers who signed up with the driver link. They see nothing until you approve them.')}</T>
       {rows.map((r, i) => <JoinRow key={r.uid} r={r} first={i === 0} showStation={owner && s.stations.length > 1} />)}
     </Card>
-  );
-}
-
-function JoinRow({ r, first, showStation }: { r: JoinRequest; first: boolean; showStation: boolean }) {
-  const s = useSession();
-  const c = useColors();
-  const [busy, setBusy] = useState<'yes' | 'no' | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const decide = async (approve: boolean) => {
-    setBusy(approve ? 'yes' : 'no'); setErr(null);
-    try { await ai.decideJoinRequest({ orgId: s.org!.id, uid: r.uid, approve }); }
-    catch (e) { setErr(e instanceof AiError ? e.message : t('Couldn\'t save that.')); setBusy(null); }
-  };
-  return (
-    <View style={{ gap: 6, borderTopWidth: first ? 0 : 1, borderColor: c.rule, paddingTop: first ? 0 : 10 }}>
-      <T v="medium">{r.name}</T>
-      <T v="small" selectable>{[r.email, r.phone && ltr(r.phone), r.transporterId ? `Transporter ID ${r.transporterId}` : null, showStation ? r.stationName : null, t('asked {when}', { when: fmtWhen(r.createdAt) })].filter(Boolean).join(' · ')}</T>
-      {r.sameTransporterId ? <T v="small" color={c.amber}>{t('{name} in your company already has this Transporter ID.', { name: r.sameTransporterId })}</T> : null}
-      <Row>
-        <Button small v="primary" title={t('Approve')} loading={busy === 'yes'} disabled={!!busy} onPress={() => decide(true)} />
-        <ConfirmButton small v="danger" title={t('Reject')} armedTitle={t('Tap again')} loading={busy === 'no'} disabled={!!busy} onConfirm={() => decide(false)} />
-      </Row>
-      {err ? <T v="hint" color={c.alert}>{err}</T> : null}
-    </View>
   );
 }
 

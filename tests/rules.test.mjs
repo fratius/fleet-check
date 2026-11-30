@@ -413,6 +413,9 @@ describe('the company driver link and drivers waiting for approval', () => {
   test('the person cannot add themselves while waiting', () => assertFails(setDoc(doc(as('wait1'), `orgs/${O}/members/wait1`), { role: 'driver', stationIds: [S1], name: 'W', email: 'w@x' })));
   test('the person cannot change their waiting note', () => assertFails(updateDoc(doc(as('wait1'), 'users/wait1'), { pendingJoin: { orgId: O2 } })));
   test('the person cannot write a waiting note on a new profile', () => assertFails(setDoc(doc(as('new2'), 'users/new2'), { pendingJoin: { orgId: O } })));
+  // A request that ended without joining (rejected, expired) is kept on the profile by the server only (fix plan 6.7).
+  test('the person cannot write or change a decided request', () => assertFails(updateDoc(doc(as('wait1'), 'users/wait1'), { joinDecided: { orgId: O, status: 'rejected', againAt: 0 } })));
+  test('the person cannot write a decided request on a new profile', () => assertFails(setDoc(doc(as('new3'), 'users/new3'), { joinDecided: { orgId: O } })));
   test('the person still keeps the rest of their profile', () => assertSucceeds(updateDoc(doc(as('wait1'), 'users/wait1'), { lang: 'ro' })));
   // A1 (driver sign-up, 2026-11-24): the mark that hides "Create a company" from drivers is the server's to write.
   test('A1: a driver cannot remove the driver sign-up mark from their profile', () => assertFails(updateDoc(doc(as('wait1'), 'users/wait1'), { signedUpAs: null })));

@@ -7,9 +7,9 @@ import { LegalLinks } from '@/components/legal';
 import { AllCompanies } from '@/components/companies';
 import { LanguageLink } from '@/components/language';
 import { AcceptTerms } from '@/components/terms';
-import { Button, Card, Field, Notice, Row, Screen, Segmented, T, useColors } from '@/components/ui';
+import { Button, Card, Field, Notice, Row, Screen, Segmented, T, fmtWhen, useColors } from '@/components/ui';
 import { TERMS_VERSION, TRIAL_DAYS, payMode, signupIntent, type PayMode } from '@/lib/billing';
-import { tokenFrom, useSignedUpAsDriver, watchMyJoinRequest, watchMyProfile } from '@/lib/people';
+import { tokenFrom, useSignedUpAsDriver, watchMyJoinRequest, watchMyProfile, type MyProfile } from '@/lib/people';
 import { t } from '@/lib/i18n';
 import { authMessage, useSession } from '@/lib/session';
 import { AiError, ai } from '@/lib/store';
@@ -147,12 +147,15 @@ function Waiting() {
   const [wait, setWait] = useState<{ orgId: string; orgName: string; stationName: string; at: number } | null>(null);
   const [orgName, setOrgName] = useState('');
   const [req, setReq] = useState<JoinRequest | null>(null);
+  // A request that ended without them joining, kept on their profile by the server (fix plan 6.7).
+  const [decided, setDecided] = useState<MyProfile['joinDecided']>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const waitedFor = useRef<string | null>(null);
   useEffect(() => {
     if (!uid || s.mode !== 'firebase') return;
     return watchMyProfile(uid, (p) => {
+      setDecided(p.pendingJoin ? null : p.joinDecided);
       if (p.pendingJoin) { setWait(p.pendingJoin); setOrgName(p.pendingJoin.orgName); waitedFor.current = p.pendingJoin.orgId; }
       // Approved while this screen is open: the server swapped the waiting note for the company. Open it.
       const was = waitedFor.current;
@@ -161,6 +164,12 @@ function Waiting() {
   }, [uid, s.mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const orgId = wait?.orgId;
   useEffect(() => (orgId && uid ? watchMyJoinRequest(orgId, uid, setReq) : undefined), [orgId, uid]);
+  // Rejected or expired, the app opened later (not the link): what happened, and when they can ask again.
+  if (!wait && !req && decided) {
+    return <Notice tone="bad" text={decided.status === 'rejected'
+      ? t('Your request to join {company} wasn\'t approved. You can ask again from {when} with the driver link, or talk to your fleet manager.', { company: decided.orgName, when: fmtWhen(decided.againAt) })
+      : t('Nobody approved your request to join {company} in 14 days. Open the link from your fleet manager again.', { company: decided.orgName })} />;
+  }
   if (!wait && !req) return null;
   if (req && req.status !== 'pending') {
     if (req.status === 'approved' || req.status === 'withdrawn') return null;

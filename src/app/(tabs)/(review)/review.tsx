@@ -1,23 +1,24 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { dur } from '@/components/history';
 import { Card, F, MARKER, Pill, Row, Screen, T, fmtWhen, useColors, hs } from '@/components/ui';
 import { useNameOf, useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
-import { approvedDamage, type Check, type Member, type Tour, type Vehicle } from '@/lib/types';
-import { missingHandovers, type Missing } from '@/lib/videos';
-import { CHECK_MONTHS, fleetDue, fmtDay, peopleDue } from '@/lib/fleet';
-import { apptState, apptWhen, openAppointments, serviceName } from '@/lib/service';
-import { watchMembers, peopleScope } from '@/lib/people';
-import { tourGaps, vanWarnings, type TourGap } from '@/lib/stats';
+import { approvedDamage, type Check, type Tour, type Vehicle } from '@/lib/types';
+import { type Missing } from '@/lib/videos';
+import { fleetDue, fmtDay, peopleDue, pressing } from '@/lib/fleet';
+import { apptState, apptWhen, serviceName } from '@/lib/service';
+import { type TourGap } from '@/lib/stats';
+import { useReviewQueue } from '@/lib/reviewqueue';
+import { JoinRow } from '@/components/joins';
 import { BuyRow, WaitingCard } from '@/components/buy';
 import { comma, fmtTime, fwd, loc, t, tp } from '@/lib/i18n';
-import { dueOn, routineName } from '@/components/routines';
+import { routineName } from '@/components/routines';
 import { vanAlias, vanName } from '@/lib/vans';
 
-type Cat = 'all' | 'pump' | 'review' | 'missing' | 'warn' | 'chk' | 'due' | 'buys' | 'van' | 'done';
+type Cat = 'all' | 'pump' | 'review' | 'joins' | 'missing' | 'warn' | 'chk' | 'due' | 'buys' | 'van' | 'done';
 
 /**
  * The fleet manager's queue, by category: checks to decide, handovers and tours missing their video or photos,
@@ -27,58 +28,34 @@ type Cat = 'all' | 'pump' | 'review' | 'missing' | 'warn' | 'chk' | 'due' | 'buy
  */
 export default function ReviewQueue() {
   const s = useSession();
-  const scopeKey = (peopleScope(s) || ['*']).join(',');
   const c = useColors();
   const [cat, setCat] = useState<Cat>('all');
   const [allDone, setAllDone] = useState(false);
-  const [members, setMembers] = useState<Member[] | null>(null);
-  const orgId = s.org?.id;
   // Names by account id: vans and checks keep only who, since drivers read them (lib/names.ts).
   const nameOf = useNameOf();
   // The automatic comparison: whose photos they were (nobody ran it); at a pick-up or drop-off they take the close-ups.
   const byOf = (k: Check) => (k.auto === 'compare' ? nameOf(k.walkBy) || null : nameOf(k.createdBy) || k.createdByName || null);
-  useEffect(() => {
-    if (!orgId || s.mode !== 'firebase' || !s.staff) return;
-    return watchMembers(orgId, peopleScope(s), setMembers);
-  }, [orgId, s.mode, s.staff, scopeKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The same lists and counts as the tab's badge (lib/reviewqueue.ts).
+  const q = useReviewQueue();
   if (!s.staff) return <Screen><T v="h1">{t('Review')}</T><Card dashed><T v="hint">{t('Fleet managers and owners review damage checks.')}</T></Card></Screen>;
-  const mine = s.checks.filter((k) => s.runs(k.stationId));
-  const waiting = mine.filter((k) => k.status === 'submitted').sort((a, b) => (a.submittedAt || a.createdAt) - (b.submittedAt || b.createdAt));
-  const atVan = mine.filter((k) => k.status === 'checking');
-  const done = mine.filter((k) => k.status === 'reviewed');
-  // Handovers in the last 7 days without the driver's pick-up or drop-off video or photos, and vans still out after a shift.
-  const missing = missingHandovers(s.assignments.filter((a) => s.runs(a.stationId)), s.videos, s.walks, s.stations, Date.now() - 7 * 86400_000);
-  // Tours without their start or end photo (where dashboard photos are on).
-  const gaps = s.org?.dashScans ? tourGaps(s.tours.filter((t) => s.runs(t.stationId)), s.assignments.filter((a) => s.runs(a.stationId)), Date.now() - 7 * 86400_000, s.org.dashScansAt || 0) : [];
-  // Warning lights on the latest dashboard photo of a van.
-  const warn = vanWarnings(s.tours.filter((t) => s.runs(t.stationId)));
-  // Km typed lower than the van's in the last 7 days: the van kept its km (blind test, cause 2b).
-  const lowKm = s.vehicles.filter((v) => v.kmLower && !v.retired && s.runs(v.stationId) && Date.now() - v.kmLower.at < 7 * 86400_000);
-  // Inspections, service, tax, insurance and contract ends that are overdue or due soon, and the drivers' licence
-  // checks, licences and safety briefings.
-  const due = fleetDue(s.vehicles.filter((v) => s.runs(v.stationId)), s.details);
-  // Service appointments in the next week, and the ones whose time has come and the service isn't filled in yet.
-  const appts = openAppointments(s.appointments).filter((a) => s.runs(a.stationId) && apptState(a).days <= 7);
-  const known = new Map([...s.assignments.map((a) => [a.driverId, a.driverName] as const), ...s.tours.map((t) => [t.driverId, t.driverName] as const)]);
-  const pdue = peopleDue(s.records.filter((r) => s.runs(r.stationId)), members, s.org?.licenceCheckMonths || CHECK_MONTHS, Date.now(), known);
-  // Drivers stopped at the pump (not the van's fuel card, or none), oldest first; and the last week's refuels,
-  // washes and parts, the ones to check first.
-  const pump = s.purchases.filter((p) => p.status === 'waiting' && s.runs(p.stationId) && (p.by !== s.user?.uid || s.tryOut)).sort((a, b) => (a.card.at || a.createdAt) - (b.card.at || b.createdAt));
-  const weekAgo = Date.now() - 7 * 86400_000;
-  const buys = s.purchases.filter((p) => p.status !== 'waiting' && s.runs(p.stationId) && p.createdAt > weekAgo && (p.status !== 'open' || Date.now() - p.createdAt > 6 * 3600_000))
-    .sort((a, b) => (b.flags?.length ? 1 : 0) - (a.flags?.length ? 1 : 0) || b.createdAt - a.createdAt);
-  // Checks for drivers due now (oldest first), and the problems drivers found in the last week.
-  const todo = s.vehicles.filter((v) => s.runs(v.stationId)).flatMap((v) => dueOn(v).map((x) => ({ v, x }))).sort((a, b) => a.x.since - b.x.since);
-  const problems = s.routineDone.filter((d) => !d.ok && s.runs(d.stationId) && d.at > Date.now() - 7 * 86400_000).sort((a, b) => b.at - a.at);
+  const { waiting, atVan, done, missing, gaps, warn, lowKm, appts, pump, buys, todo, problems, joins, counts } = q;
+  // Due soon: overdue or within 7 days (counted); what comes later is listed under "Later" (fix plan 6.2).
+  const dueNow = q.due.filter((d) => pressing(d.x)), dueLater = q.due.filter((d) => !pressing(d.x));
+  const pdueNow = q.pdue.filter((d) => pressing(d.x)), pdueLater = q.pdue.filter((d) => !pressing(d.x));
+  const anyDue = appts.length + q.due.length + q.pdue.length;
   const showStation = s.stations.length > 1;
   const alias = (vehicleId: string) => vanAlias(s.vehicles.find((v) => v.id === vehicleId));
   const where = (stationId: string | null | undefined) => (showStation ? s.stationName(stationId) : '');
 
-  const color = { pump: c.alert, review: MARKER, missing: c.alert, warn: c.warn, chk: c.amber, due: c.amber, buys: c.ink, van: c.ink2, done: c.ok };
-  const cats: [Exclude<Cat, 'all'>, string, number][] = [
-    ...(pump.length ? [['pump', t('At the pump'), pump.length] as [Exclude<Cat, 'all'>, string, number]] : []),
-    ['review', t('To review'), waiting.length], ['missing', t('Missing proof'), missing.length + gaps.length], ['warn', t('Warning lights'), warn.length + lowKm.length],
-    ['chk', t('Checks for drivers'), todo.length + problems.length], ['due', t('Due soon'), appts.length + due.length + pdue.length], ['buys', t('Fuel, wash, parts'), buys.length], ['van', t('At the van'), atVan.length], ['done', t('Reviewed'), done.length],
+  const color = { pump: c.alert, review: MARKER, joins: c.alert, missing: c.alert, warn: c.warn, chk: c.amber, due: c.amber, buys: c.ink, van: c.ink2, done: c.ok };
+  type Chip = [Exclude<Cat, 'all'>, string, number];
+  // The first six are what the tab's badge counts; the rest is information.
+  const cats: Chip[] = [
+    ...(pump.length ? [['pump', t('At the pump'), counts.pump] as Chip] : []),
+    ['review', t('To review'), counts.review],
+    ...(q.joinsLive ? [['joins', t('Sign-ups'), counts.joins] as Chip] : []),
+    ['missing', t('Missing proof'), counts.missing], ['warn', t('Warning lights'), counts.warn], ['due', t('Due soon'), counts.due],
+    ['chk', t('Checks for drivers'), todo.length + problems.length], ['buys', t('Fuel, wash, parts'), buys.length], ['van', t('At the van'), atVan.length], ['done', t('Reviewed'), done.length],
   ];
   const show = (k: Exclude<Cat, 'all'>) => cat === 'all' || cat === k;
   const shownDone = allDone ? done : done.slice(0, 8);
@@ -119,8 +96,16 @@ export default function ReviewQueue() {
         </Section>
       ) : null}
 
+      {show('joins') && (joins.length || cat === 'joins') ? (
+        <Section color={c.alert} title={t('Sign-ups')} count={counts.joins} note={t('Drivers who signed up with the driver link. They see nothing until you approve them.')}>
+          {!joins.length ? <Empty text={t('Nobody is waiting for approval.')} /> : (
+            <List>{joins.map((r, i) => <JoinRow key={r.uid} r={r} first={i === 0} showStation={showStation} />)}</List>
+          )}
+        </Section>
+      ) : null}
+
       {show('missing') && (missing.length || gaps.length || cat === 'missing') ? (
-        <Section color={c.alert} title={t('Missing proof')} count={missing.length + gaps.length} note={s.org?.dashScans
+        <Section color={c.alert} title={t('Missing proof')} count={counts.missing} note={s.org?.dashScans
           ? t('Handovers without their video or photos, and tours without the dashboard photo. Open the van to add them or see its history.')
           : t('Handovers without their video or photos. Open the van to add them or see its history.')}>
           {!missing.length && !gaps.length ? <Empty text={t('Every handover has its video or photos.')} /> : null}
@@ -161,10 +146,10 @@ export default function ReviewQueue() {
         </Section>
       ) : null}
 
-      {show('due') && (appts.length || due.length || pdue.length || cat === 'due') ? (
-        <Section color={c.amber} title={t('Due soon')} count={appts.length + due.length + pdue.length} note={t('Inspections, service, tax, insurance and contract ends; drivers\' licence checks, licences and safety briefings. In the next weeks, or overdue.')}>
+      {show('due') && (anyDue || cat === 'due') ? (
+        <Section color={c.amber} title={t('Due soon')} count={counts.due} note={t('Inspections, service, tax, insurance and contract ends; drivers\' licence checks, licences and safety briefings. Overdue or due within 7 days; what comes later is under Later.')}>
           <List>
-            {!appts.length && !due.length && !pdue.length ? <T v="hint">{t('Nothing due in the next weeks.')}</T> : null}
+            {!anyDue ? <T v="hint">{t('Nothing due in the next weeks.')}</T> : !counts.due ? <T v="hint">{t('Nothing due within 7 days.')}</T> : null}
             {appts.map((a, i) => {
               const st = apptState(a);
               return (
@@ -173,17 +158,18 @@ export default function ReviewQueue() {
                   right={<Pill v={st.v === 'default' ? 'amber' : st.v} text={st.text} />} />
               );
             })}
-            {pdue.map(({ uid, name, stationId, x }, i) => (
-              <ListRow key={`${uid}-${x.key}`} first={i === 0 && !appts.length} onPress={() => router.push({ pathname: '/person/[uid]', params: { uid, tab: 'record' } })}
-                title={`${name} – ${x.label}`} line={[x.day ? fmtDay(x.day) : '', where(stationId)].filter(Boolean).join(comma())}
-                right={<Pill v={x.state === 'overdue' ? 'bad' : 'amber'} text={x.note} />} />
-            ))}
-            {due.map(({ v, x }, i) => (
-              <ListRow key={`${v.id}-${x.key}`} first={i === 0 && !pdue.length && !appts.length} onPress={() => router.push({ pathname: '/vehicle/[id]', params: { id: v.id, tab: ['hu', 'service', 'serviceKm', 'tyres'].includes(x.key) ? 'service' : 'details' } })}
-                title={`${vanName(v)} – ${x.label}`} line={[x.day ? fmtDay(x.day, x.key === 'hu') : '', where(v.stationId)].filter(Boolean).join(comma())}
-                right={<Pill v={x.state === 'overdue' ? 'bad' : 'amber'} text={x.note} />} />
-            ))}
+            {pdueNow.map((d, i) => <PersonDue key={`${d.uid}-${d.x.key}`} d={d} first={i === 0 && !appts.length} where={where} />)}
+            {dueNow.map((d, i) => <VanDue key={`${d.v.id}-${d.x.key}`} d={d} first={i === 0 && !pdueNow.length && !appts.length} where={where} />)}
           </List>
+          {pdueLater.length || dueLater.length ? (
+            <>
+              <T v="h3" style={{ marginTop: 4 }}>{t('Later')}</T>
+              <List>
+                {pdueLater.map((d, i) => <PersonDue key={`${d.uid}-${d.x.key}`} d={d} first={i === 0} where={where} />)}
+                {dueLater.map((d, i) => <VanDue key={`${d.v.id}-${d.x.key}`} d={d} first={i === 0 && !pdueLater.length} where={where} />)}
+              </List>
+            </>
+          ) : null}
         </Section>
       ) : null}
 
@@ -383,6 +369,26 @@ function WarnCard({ tour, van, alias, where }: { tour: Tour; van: string; alias:
     </ActionCard>
   );
 }
+
+/** A driver's licence check, licence or briefing that falls due. */
+function PersonDue({ d, first, where }: { d: PersonDeadline; first: boolean; where: (stationId: string | null | undefined) => string }) {
+  return (
+    <ListRow first={first} onPress={() => router.push({ pathname: '/person/[uid]', params: { uid: d.uid, tab: 'record' } })}
+      title={`${d.name} – ${d.x.label}`} line={[d.x.day ? fmtDay(d.x.day) : '', where(d.stationId)].filter(Boolean).join(comma())}
+      right={<Pill v={d.x.state === 'overdue' ? 'bad' : 'amber'} text={d.x.note} />} />
+  );
+}
+/** A van's inspection, service, tax, insurance or contract end that falls due. */
+function VanDue({ d, first, where }: { d: VanDeadline; first: boolean; where: (stationId: string | null | undefined) => string }) {
+  const { v, x } = d;
+  return (
+    <ListRow first={first} onPress={() => router.push({ pathname: '/vehicle/[id]', params: { id: v.id, tab: ['hu', 'service', 'serviceKm', 'tyres'].includes(x.key) ? 'service' : 'details' } })}
+      title={`${vanName(v)} – ${x.label}`} line={[x.day ? fmtDay(x.day, x.key === 'hu') : '', where(v.stationId)].filter(Boolean).join(comma())}
+      right={<Pill v={x.state === 'overdue' ? 'bad' : 'amber'} text={x.note} />} />
+  );
+}
+type VanDeadline = ReturnType<typeof fleetDue>[number];
+type PersonDeadline = ReturnType<typeof peopleDue>[number];
 
 /** Information only: one card with compact rows. */
 function List({ children }: { children: React.ReactNode }) {

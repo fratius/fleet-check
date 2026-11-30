@@ -461,3 +461,21 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 14.22 (30 Nov 2026, cause 5) Guard: an automatic test opens every kind of page by link as every role, as
   another company, with a made-up link and offline: the right message within 5 seconds, no details leak, "Left the
   company" only for someone who left. All 31 languages; all existing tests pass.
+- MUST 14.23 (30 Nov 2026, blind test "Other" 6.1) **Version**: Account shows "1.0.0-r14 (60a2dc5), built 30 Nov,
+  14:10, web app"; without a release number "1.0.0 (60a2dc5), built …"; never "[object Object]".
+- MUST 14.24 (30 Nov 2026, 6.2) **Review**: a "Sign-ups" section for drivers waiting for approval, counted in the badge.
+  The badge is the sum of the chips At the pump, To review, Sign-ups, Missing proof, Warning lights and Due soon. Due
+  soon counts what is overdue or due within 7 days; later ones are listed under "Later" and not counted. A fleet
+  manager's give, make-free or swap adds no "Missing proof": Missing proof is only a takeover without a drop-off, a van
+  still out after 14 hours, or pick-up photos missing after 2 hours.
+- MUST 14.25 (30 Nov 2026, 6.3) **Payments**: Deploy's payment step works (no "lookup_keys … maximum 10" error); the
+  plans and the card form open on app.fratius.com/start.
+- MUST 14.26 (30 Nov 2026, 6.4) Someone who joined a demo company by its link never sees "Demo account"; only the demo
+  logins do.
+- MUST 14.27 (30 Nov 2026, 6.5) Demo vans have 17-character VINs; existing demos get them when started over.
+- MUST 14.28 (30 Nov 2026, 6.6) The video hint says "8 seconds to 5 minutes" (what the server takes), not "20 to 60
+  seconds".
+- MUST 14.29 (30 Nov 2026, 6.7) A rejected driver who opens the app reads "Your request to join {company} wasn't
+  approved" and from when they can ask again (24 hours later). An expired request says so too.
+- MUST 14.30 (30 Nov 2026, wording) Delete account with a wrong password: "The password is wrong."; a driver's Account:
+  "You scan your own van; your fleet manager reviews the damage checks." All 31 languages; all existing tests pass.

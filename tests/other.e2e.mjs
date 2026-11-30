@@ -160,14 +160,15 @@ test('6.2: Review lists sign-ups, and its badge is the sum of what needs the fle
       const m = tab?.innerText.match(/\b(\d+)\b/);
       return m ? Number(m[1]) : 0;
     });
-    assert.equal(chips['Sign-ups'], 1, `a "Sign-ups" chip with 1: ${JSON.stringify(chips)}`);
+    // Both sign-ups still wait here (Rita is rejected later, in 6.7).
+    assert.equal(chips['Sign-ups'], 2, `a "Sign-ups" chip with 2: ${JSON.stringify(chips)}`);
     assert.equal(chips['To review'], 1, JSON.stringify(chips));
     assert.equal(chips['Missing proof'], 1, `only the takeover, not the van made free: ${JSON.stringify(chips)}`);
     assert.equal(chips['Warning lights'], 1, `the odometer typed lower: ${JSON.stringify(chips)}`);
     assert.equal(chips['Due soon'], 1, `only what is due within 7 days: ${JSON.stringify(chips)}`);
     assert.equal(badge, sum, `badge ${badge}, chips ${JSON.stringify(chips)}`);
     const text = await bodyText(page);
-    assert.ok(text.includes(WAITS.name), 'the waiting driver is listed in Review');
+    assert.ok(text.includes(WAITS.name) && text.includes(REJECT.name), 'the waiting drivers are listed in Review');
     assert.ok(text.includes('Later'), 'the renewal in 20 days is listed under "Later"');
     // The van made free isn't missing anything.
     const missing = await page.evaluate(() => document.getElementById('root').innerText.split('Missing proof')[1]?.split(/Warning lights|Odometer lower/)[0] || '');

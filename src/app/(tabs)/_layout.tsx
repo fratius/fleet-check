@@ -12,9 +12,8 @@ import { ApkStrip } from '@/components/apkstrip';
 import { BillingGate, BillingStrip, useGate } from '@/components/billinggate';
 import { ViewingStrip } from '@/components/viewas';
 import { useSession } from '@/lib/session';
-import { missingHandovers, needsPickup } from '@/lib/videos';
-import { CHECK_MONTHS, fleetDue, peopleDue, pressing } from '@/lib/fleet';
-import { tourGaps, vanWarnings } from '@/lib/stats';
+import { needsPickup } from '@/lib/videos';
+import { useReviewQueue } from '@/lib/reviewqueue';
 
 type IconName = 'fleet' | 'review' | 'people' | 'data' | 'log' | 'account';
 function Icon({ name, color }: { name: IconName; color: ColorValue }) {
@@ -42,18 +41,8 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const gate = useGate();
   const staff = s.staff;
-  // The badge: checks to review plus handovers missing their drop-off video (see the Review tab).
-  const toReview = s.checks.filter((k) => k.status === 'submitted' && s.runs(k.stationId)).length
-    // Drivers stopped at the pump, waiting for an answer.
-    + (staff ? s.purchases.filter((p) => p.status === 'waiting' && s.runs(p.stationId) && (p.by !== s.user?.uid || s.tryOut)).length : 0)
-    + (staff ? missingHandovers(s.assignments.filter((a) => s.runs(a.stationId)), s.videos, s.walks, s.stations, Date.now() - 7 * 86400_000).length : 0)
-    // Deadlines that are overdue or due within a week (inspections, service, tax, insurance, contract end).
-    + (staff ? fleetDue(s.vehicles.filter((v) => s.runs(v.stationId)), s.details).filter((d) => pressing(d.x)).length : 0)
-    // Drivers' licence checks, licences and briefings that are overdue or due within a week.
-    + (staff ? peopleDue(s.records.filter((r) => s.runs(r.stationId)), null, s.org?.licenceCheckMonths || CHECK_MONTHS).filter((d) => pressing(d.x)).length : 0)
-    // Warning lights on the dashboard, and tours missing their photos (where dashboard photos are on).
-    + (staff ? vanWarnings(s.tours.filter((x) => s.runs(x.stationId))).length : 0)
-    + (staff && s.org?.dashScans ? tourGaps(s.tours.filter((x) => s.runs(x.stationId)), s.assignments.filter((a) => s.runs(a.stationId)), Date.now() - 7 * 86400_000, s.org.dashScansAt || 0).length : 0);
+  // The badge: what needs the fleet manager, the sum of the counted chips on the Review tab (lib/reviewqueue.ts).
+  const toReview = useReviewQueue().badge;
   // The driver's badge: a van they were given that still needs its pick-up video or photos.
   const toFilm = s.assignments.filter((a) => a.end == null && a.driverId === s.user?.uid && needsPickup(a, s.videos, s.walks)).length;
   // A company that waits for its owner's card or plan (payments on): that first, instead of the tabs.

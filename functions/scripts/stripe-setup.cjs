@@ -16,6 +16,8 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const Stripe = require('stripe');
 
+const { pricesByKeys } = require('./stripekeys.cjs');
+
 const { ALL_PLANS, PLAN_IDS, PLAN_VANS, ADDON_VANS, PRICE_CENTS, EARLY_CENTS, EARLY_BIRD_END, YEARLY_LAUNCH_OFF } = require('../lib/billing');
 const { STRIPE_API, LAUNCH_COUPON, priceKey, hasEarly } = require('../lib/payments');
 
@@ -91,7 +93,7 @@ const EVENTS = [
   const items = [...ALL_PLANS, 'addon'];
   const tiers = (i) => (hasEarly(i) ? [false, true] : [false]);
   const keys = items.flatMap((i) => ['month', 'year'].flatMap((iv) => tiers(i).map((early) => priceKey(i, iv, early))));
-  const have = (await stripe.prices.list({ lookup_keys: keys, active: true, limit: 100 })).data;
+  const have = await pricesByKeys(stripe, keys);
   const prices = {};
   const made = [];
   for (const item of items) {
