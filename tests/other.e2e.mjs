@@ -176,7 +176,10 @@ test('6.2: Review lists sign-ups, and its badge is the sum of what needs the fle
     assert.ok(later[1].includes('H-OT 2') && !later[1].includes('H-OT 1 –'), `the renewal in 20 days under "Later": ${later[1].slice(0, 300)}`);
     assert.ok(later[0].includes('H-OT 1 –'), 'the renewal in 3 days under Due soon');
     // The van made free isn't missing anything.
-    const missing = await page.evaluate(() => document.getElementById('root').innerText.split('Missing proof')[1]?.split(/Warning lights|Odometer lower/)[0] || '');
+    // (The Missing proof part: from its note to the next part; the chip of the same name at the top is skipped.)
+    const from = text.indexOf('Handovers without their video or photos');
+    assert.ok(from > 0, 'the Missing proof part is shown');
+    const missing = text.slice(from).split(/Warning lights|Odometer lower/)[0];
     assert.ok(!missing.includes('H-OT 2'), `nothing about the van made free: ${missing}`);
     assert.ok(missing.includes('H-OT 3'), `the van taken over: ${missing}`);
     assert.deepEqual(errors, []);
