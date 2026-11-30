@@ -63,10 +63,14 @@ after(async () => {
 
 /** The tab pages: the children of the box next to the tab bar; which is shown (not aria-hidden) and which is on top. */
 const pages = (page) => page.evaluate(() => {
-  const tl = document.querySelector('[role=tablist]');
-  const box = [...document.querySelectorAll('div')].find((el) => tl && !el.contains(tl) && el.parentElement?.contains(tl) && el.children.length
-    && [...el.children].every((ch) => getComputedStyle(ch).position === 'absolute') && el.offsetHeight > innerHeight * 0.5);
-  if (!box) return null;
+  // The app's tab bar is the last tab list (a van page has tabs of its own, inside the page).
+  const tl = [...document.querySelectorAll('[role=tablist]')].pop();
+  let box = null;
+  for (let a = tl; a?.parentElement && !box; a = a.parentElement) {
+    box = [...a.parentElement.children].find((ch) => ch !== a && !ch.contains(tl) && ch.offsetHeight > innerHeight * 0.5
+      && [...ch.children].some((k) => getComputedStyle(k).position === 'absolute')) || null;
+  }
+  if (!box) return { box: null, tablists: document.querySelectorAll('[role=tablist]').length };
   const kids = [...box.children];
   const label = (k) => (k.innerText || '').trim().split('\n')[0].slice(0, 40);
   const r = box.getBoundingClientRect();
@@ -80,7 +84,7 @@ const pages = (page) => page.evaluate(() => {
   return {
     scenes: kids.map((k, i) => ({ i, label: label(k), z: getComputedStyle(k).zIndex, shown: k.firstElementChild?.getAttribute('aria-hidden') !== 'true', display: getComputedStyle(k).display })),
     top,
-    selected: document.querySelector('[role=tab][aria-selected=true]')?.innerText.trim(),
+    selected: tl.querySelector('[role=tab][aria-selected=true]')?.innerText.trim(),
     url: location.pathname,
   };
 });
@@ -99,13 +103,16 @@ async function oneShown(page, what) {
   assert.fail(`${what}: not one page shown and on top after 5 s: ${JSON.stringify(last)}`);
 }
 
+/** A tab of the app's tab bar (the last tab list). */
+const bar = (page, name) => page.locator('[role=tablist]').last().locator('[role=tab]', { hasText: name }).first();
+
 async function tab(page, name, log) {
   const t0 = Date.now();
-  await page.locator('[role=tab]', { hasText: name }).first().click();
+  await bar(page, name).click();
   const snap = await page.locator('body').ariaSnapshot();
   const both = /What needs your attention/.test(snap) && /With a driver \(\d+\)/.test(snap);
   const p = await oneShown(page, `switch to ${name}`);
-  log.push(`${name}: ${Date.now() - t0} ms${both ? ' (snapshot at once had both pages)' : ''} → ${p.url}`);
+  log.push(`${name}: ${Date.now() - t0} ms${both ? ' (snapshot at once had both pages)' : ''} → ${p.url} [${p.scenes.map((x) => `${x.label}${x.shown ? '*' : ''}`).join(', ')}]`);
   return p;
 }
 
@@ -154,8 +161,8 @@ for (const kind of ['desktop browser', 'phone browser made wide']) {
       await openVan(page, log);
       // Quick switches, as fast as clicks go, then Fleet and a van.
       for (let i = 0; i < 4; i++) {
-        await page.locator('[role=tab]', { hasText: 'Review' }).first().click();
-        await page.locator('[role=tab]', { hasText: 'Fleet' }).first().click();
+        await bar(page, 'Review').click();
+        await bar(page, 'Fleet').click();
       }
       await tab(page, 'Fleet', log);
       await openVan(page, log);
