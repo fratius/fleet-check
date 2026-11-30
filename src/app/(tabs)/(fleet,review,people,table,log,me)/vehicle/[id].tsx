@@ -96,7 +96,8 @@ export default function VehicleScreen() {
     // The app has every van this person may see (drivers only their own: cause 3a), retired ones too: one it doesn't
     // have is another station's, another company's or no van at all, and reads the same (blind test, cause 5). Without
     // a connection it isn't called gone: this phone may just not have it.
-    return offline ? <Unavailable offline /> : !s.loaded.vehicles ? <Opening /> : <Unavailable />;
+    // Just dropped off from this phone: "You dropped off …" rather than a refusal (blind test, cause 5.5).
+    return offline ? <Unavailable offline /> : !s.loaded.vehicles ? <Opening /> : <Unavailable note={done} />;
   }
   const sp = makeSpec(v.cls, v);
   const frames = buildFrames(sp);

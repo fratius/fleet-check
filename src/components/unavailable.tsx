@@ -1,7 +1,7 @@
 import { Stack, router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Button, Card, Screen, T } from '@/components/ui';
+import { Button, Card, Notice, Screen, T } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { looksOnline } from '@/lib/net';
 import { useSession } from '@/lib/session';
@@ -14,8 +14,12 @@ import { useSession } from '@/lib/session';
  *   - without a connection, something this phone doesn't have isn't called gone: it opens once back online.
  * tests/links.e2e.mjs opens every kind of page this way as every role, another company, a made-up link and offline.
  */
-export function Unavailable({ offline }: { offline?: boolean }) {
+export function Unavailable({ offline, note }: { offline?: boolean; note?: string | null }) {
   const s = useSession();
+  const home = <Button small title={router.canGoBack() ? t('Back') : s.staff ? t('Fleet') : t('Vans')}
+    onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ alignSelf: 'flex-start' }} />;
+  // What was just done here says it instead ("You dropped off QUIET 3.": the van isn't the driver's any more).
+  if (note && !offline) return <Screen edges={[]}><Notice text={note} />{home}</Screen>;
   const title = offline ? t('No connection') : t('Not available');
   const text = offline ? t('This page opens once you\'re back online.')
     : s.role === 'driver' ? t('Drivers see only their own van and their own records.') : t('This isn\'t in your company or at your station.');
@@ -27,8 +31,7 @@ export function Unavailable({ offline }: { offline?: boolean }) {
           <T v="h3">{title}</T>
           <T v="hint">{text}</T>
         </View>
-        <Button small title={router.canGoBack() ? t('Back') : s.staff ? t('Fleet') : t('Vans')}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ alignSelf: 'flex-start' }} />
+        {home}
       </Card>
     </Screen>
   );
