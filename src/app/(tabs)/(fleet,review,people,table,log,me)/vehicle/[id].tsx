@@ -29,7 +29,7 @@ import { useSession } from '@/lib/session';
 import { AiError, ai, failText } from '@/lib/store';
 import { approvedDamage, newDamage, type DamageNote, type Vehicle } from '@/lib/types';
 import { saveWalk } from '@/lib/walks';
-import { comma, fwd, loc, t, tp } from '@/lib/i18n';
+import { capital, comma, fwd, loc, t, tp } from '@/lib/i18n';
 import { plateKey, vanAlias, vanName } from '@/lib/vans';
 
 export default function VehicleScreen() {
@@ -309,7 +309,7 @@ export default function VehicleScreen() {
                     : tp(k.spots.length, '{n} spot, {dmg} damage by the AI', '{n} spots, {dmg} damage by the AI', { dmg })}</T>
                 <Pill v={k.status === 'reviewed' ? 'solid' : k.status === 'submitted' ? 'amber' : 'muted'} text={k.status === 'reviewed' ? t('Reviewed') : k.status === 'submitted' ? t('Waiting for review') : t('Close-ups pending')} />
               </Row>
-              <T v="hint">{[(k.auto ? whoDid(k.walkBy) : whoDid(k.createdBy, k.createdByName)) || '', tp(k.photos, '{n} photo', '{n} photos'), s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma())}</T>
+              <T v="hint">{capital([(k.auto ? whoDid(k.walkBy) : whoDid(k.createdBy, k.createdByName)) || '', tp(k.photos, '{n} photo', '{n} photos'), s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma()))}</T>
             </Pressable>
           );
         })}
@@ -327,7 +327,8 @@ export default function VehicleScreen() {
         {!walks.length ? <T v="hint">{t('No walk-around yet. Start one above.')}</T> : null}
         {walks.slice(0, 8).map((w) => (
           <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
-            <T v="h3">{[whoDid(w.createdBy), fmtWhen(w.createdAt)].filter(Boolean).join(' – ')}</T>
+            {/* "You – 30 Nov", never a lower-case "you" starting the line (blind QA of cause 5, round 1). */}
+            <T v="h3">{capital([whoDid(w.createdBy), fmtWhen(w.createdAt)].filter(Boolean).join(' – '))}</T>
             <T v="hint">{[tp(w.frames, '{taken} of {n} photo', '{taken} of {n} photos', { taken: w.taken }), w.totalMs ? mmss(w.totalMs) : '',
               w.source === 'library' ? t('from library') : tp(w.retakes, '{n} retake', '{n} retakes'),
               // The automatic comparison, for the station's staff (drivers scan; the fleet manager decides).

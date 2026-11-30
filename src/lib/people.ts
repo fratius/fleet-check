@@ -51,7 +51,9 @@ export const peopleScope = (s: { role: string | null; myStations: { id: string }
  * exists). Nothing while it can't be asked: without a connection a record this phone doesn't have is unknown, not gone.
  */
 export function watchOne<T extends { id: string }>(path: string[], cb: (x: T | null) => void) {
-  return onSnapshot(doc(db(), path.join('/')), (d) => {
+  // With metadata changes: the server confirming "not there" after the phone's copy said nothing comes as a change of
+  // metadata only, and would otherwise never be heard (a page left saying "Loading…").
+  return onSnapshot(doc(db(), path.join('/')), { includeMetadataChanges: true }, (d) => {
     if (!d.exists()) { if (!d.metadata.fromCache) cb(null); return; }
     cb({ id: d.id, ...d.data() } as T);
   }, (e) => {
@@ -73,7 +75,8 @@ export const watchName = (orgId: string, uid: string, cb: (n: { id: string; name
 
 /** One person's membership; null once they've left the company. */
 export function watchMember(orgId: string, uid: string, cb: (m: Member | null) => void, onError?: () => void) {
-  return onSnapshot(doc(db(), 'orgs', orgId, 'members', uid),
+  // With metadata changes, as watchOne: the server's "not a member" after the phone's copy said nothing.
+  return onSnapshot(doc(db(), 'orgs', orgId, 'members', uid), { includeMetadataChanges: true },
     // Not on this phone isn't "left the company": only the server says that (blind test, cause 3b, round 2, F05).
     (d) => { if (!d.exists() && d.metadata.fromCache) return; cb(d.exists() ? ({ uid: d.id, ...(d.data() as Omit<Member, 'uid'>) }) : null); },
     refused('member', onError));
