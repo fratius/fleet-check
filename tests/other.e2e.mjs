@@ -88,8 +88,9 @@ before(async () => {
   b.set(db.doc(`orgs/${ORG}/checks/otK1`), { vehicleId: V.v1[0], vehicleName: V.v1[1], cls: 'large_van', walkId: 'otW1', createdBy: D1.uid, walkBy: D1.uid, stationId: ST,
     tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '', createdAt: now - 1800_000, status: 'submitted', submittedAt: now - 1700_000, review: null, spots: [] });
   // Insurance renewals: one in 3 days (counted), one in 20 days (listed under "Later").
-  b.set(db.doc(`orgs/${ORG}/vehicleDetails/${V.v1[0]}`), { stationId: ST, insuranceRenewal: day(3) });
-  b.set(db.doc(`orgs/${ORG}/vehicleDetails/${V.v2[0]}`), { stationId: ST, insuranceRenewal: day(20) });
+  // (createdAt as the app writes it: the lists are asked in that order, and a record without it isn't listed.)
+  b.set(db.doc(`orgs/${ORG}/vehicleDetails/${V.v1[0]}`), { stationId: ST, insuranceRenewal: day(3), createdAt: now });
+  b.set(db.doc(`orgs/${ORG}/vehicleDetails/${V.v2[0]}`), { stationId: ST, insuranceRenewal: day(20), createdAt: now });
 
   // The demo company (6.4).
   b.set(db.doc(`orgs/${DEMO}`), { name: 'Demo DSP (test data)', createdBy: MGR.uid, createdAt: now, stationsReady: true, demo: true, aiTier: 'quick',
@@ -169,7 +170,11 @@ test('6.2: Review lists sign-ups, and its badge is the sum of what needs the fle
     assert.equal(badge, sum, `badge ${badge}, chips ${JSON.stringify(chips)}`);
     const text = await bodyText(page);
     assert.ok(text.includes(WAITS.name) && text.includes(REJECT.name), 'the waiting drivers are listed in Review');
-    assert.ok(text.includes('Later'), 'the renewal in 20 days is listed under "Later"');
+    // "Later" as a heading of its own, with the renewal in 20 days below it (and not above it, under Due soon).
+    const later = text.split(/\n\s*Later\s*\n/);
+    assert.equal(later.length, 2, 'a "Later" heading');
+    assert.ok(later[1].includes('H-OT 2') && !later[1].includes('H-OT 1 –'), `the renewal in 20 days under "Later": ${later[1].slice(0, 300)}`);
+    assert.ok(later[0].includes('H-OT 1 –'), 'the renewal in 3 days under Due soon');
     // The van made free isn't missing anything.
     const missing = await page.evaluate(() => document.getElementById('root').innerText.split('Missing proof')[1]?.split(/Warning lights|Odometer lower/)[0] || '');
     assert.ok(!missing.includes('H-OT 2'), `nothing about the van made free: ${missing}`);
@@ -185,7 +190,9 @@ test('6.7: a rejected driver who opens the app reads that they weren\'t approved
     const row = m.page.locator(`text=${REJECT.name} >> visible=true`).first();
     await row.waitFor({ timeout: 30_000 });
     // Reject: a button that asks for a second tap.
-    const box = m.page.locator('div', { has: m.page.locator(`text=${REJECT.name}`) }).filter({ has: m.page.locator('text=Reject') }).last();
+    // Her row: the innermost box with her name and the Reject button, "Tap again" once armed (her name has "Reject"
+    // in it too).
+    const box = m.page.locator('div', { has: m.page.locator(`text=${REJECT.name}`) }).filter({ has: m.page.locator('[role=button]', { hasText: /^(Reject|Tap again)$/ }) }).last();
     await box.locator('[role=button] >> text="Reject"').click();
     await box.locator('[role=button] >> text="Tap again"').click();
     await m.page.waitForTimeout(3000);
