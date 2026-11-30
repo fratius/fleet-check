@@ -1113,8 +1113,9 @@ test('cause 3a (1a, 1b, 1d): a driver sees only the van they have, picks one up 
     await page.goto(`${URL0}/`);
     await button(page, 'Pick up a van').waitFor({ timeout: 60_000 });
     await page.waitForTimeout(2000);
-    const listed = await page.evaluate(() => document.getElementById('root')?.innerText || '');
-    for (const p of ['QUIET 1', 'QUIET 2', 'QUIET 3']) assert.equal(await visible(page, p).count(), 0, `${p} isn't listed: ${listed.replace(/\s+/g, ' ').slice(0, 600)}`);
+    // No van to open (their own drop-off's AI result may name the van they had: it's their record, and it's named by
+    // its plate since cause 5).
+    for (const p of ['QUIET 1', 'QUIET 2', 'QUIET 3']) assert.equal(await page.locator(`[role=button][aria-label^="${p},"] >> visible=true`).count(), 0, `${p} isn't listed`);
     // A plate that isn't the company's: said so.
     await button(page, 'Pick up a van').click();
     await page.getByPlaceholder('B-XY 123').first().fill('QUIET 9');
