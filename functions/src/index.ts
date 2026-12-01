@@ -1033,6 +1033,8 @@ export const acceptInvite = onCallOnce('acceptInvite', { timeoutSeconds: 30 }, a
 //   orgs/{org}/links/drivers         the current link, for owners and managers to share
 //   orgs/{org}/joinRequests/{uid}    one request per person: owners and the station's managers, and the person
 //   users/{uid}.pendingJoin          what the person waits for (shown on their "Your company" screen)
+//   users/{uid}.joinDecided          a request that ended without them joining (rejected or expired), so the app can
+//                                    say so when they open it, and when they can ask again (fix plan 6.7)
 const REQUEST_DAYS = 14;
 const REQUEST_AGAIN_HOURS = 24;
 const MAX_PENDING = 200;
@@ -1108,7 +1110,8 @@ export async function expireJoinRequests(now = Date.now()) {
     await db().runTransaction(async (tx) => {
       const u = await tx.get(db().doc(`users/${uid}`));
       tx.update(d.ref, { status: 'expired', decidedAt: now, ...NO_CONTACT });
-      if (u.exists && u.data()?.pendingJoin?.orgId === orgId) tx.update(u.ref, { pendingJoin: FieldValue.delete() });
+      const pj = u.data()?.pendingJoin;
+      if (u.exists && pj?.orgId === orgId) tx.update(u.ref, { pendingJoin: FieldValue.delete(), joinDecided: { orgId, orgName: String(pj.orgName || ''), status: 'expired', at: now, againAt: now } });
     }).catch((e) => logger.warn('Join request not expired', e as Error));
   }
   return old.size;
@@ -1175,7 +1178,7 @@ export const requestToJoin = onCallOnce('requestToJoin', { timeoutSeconds: 30, s
     tx.set(rref, jr);
     // signedUpAs: this account came in through a driver link; the app then offers no "Create a company" (product
     // owner, 2026-11-24: a driver was offered it). Server-only in the rules, like pendingJoin.
-    tx.set(db().doc(`users/${uid}`), { pendingJoin: { orgId, orgName, stationName, at: now }, email, name, firstName, lastName, phone, signedUpAs: 'driver' }, { merge: true });
+    tx.set(db().doc(`users/${uid}`), { pendingJoin: { orgId, orgName, stationName, at: now }, joinDecided: FieldValue.delete(), email, name, firstName, lastName, phone, signedUpAs: 'driver' }, { merge: true });
     return { orgId, orgName, stationName, again: open, movedStation: open && was!.stationId !== stationId };
   });
   await getAuth().updateUser(uid, { displayName: name }).catch(() => {});
@@ -1237,9 +1240,12 @@ export const decideJoinRequest = onCallOnce('decideJoinRequest', { timeoutSecond
           phone: jr.phone, transporterId: jr.transporterId, joinedAt: now, approvedBy: who.uid, approvedByName: who.name,
         });
       }
-      tx.set(db().doc(`users/${uid}`), { orgIds: FieldValue.arrayUnion(who.orgId), orgId: who.orgId, pendingJoin: FieldValue.delete() }, { merge: true });
+      tx.set(db().doc(`users/${uid}`), { orgIds: FieldValue.arrayUnion(who.orgId), orgId: who.orgId, pendingJoin: FieldValue.delete(), joinDecided: FieldValue.delete() }, { merge: true });
     } else {
-      tx.set(db().doc(`users/${uid}`), { pendingJoin: FieldValue.delete() }, { merge: true });
+      // Kept on the person's profile: opening the app (not the link) tells them, and when they can ask again (it said
+      // nothing: blind test, 26 Nov 2026, fix plan 6.7).
+      tx.set(db().doc(`users/${uid}`), { pendingJoin: FieldValue.delete(),
+        joinDecided: { orgId: who.orgId, orgName, status: 'rejected', at: now, againAt: now + REQUEST_AGAIN_HOURS * 3600_000 } }, { merge: true });
     }
     tx.update(rref, { status: approve ? 'approved' : 'rejected', decidedBy: who.uid, decidedByName: who.name, decidedAt: now, ...(approve ? {} : NO_CONTACT) });
     return { stationName: jr.stationName, name: jr.name };
@@ -1260,7 +1266,7 @@ export const withdrawJoinRequest = onCallOnce('withdrawJoinRequest', { timeoutSe
   await db().runTransaction(async (tx) => {
     const r = await tx.get(rref);
     if (r.exists && (r.data() as JoinRequest).status === 'pending') tx.update(rref, { status: 'withdrawn', decidedAt: Date.now(), decidedBy: uid, ...NO_CONTACT });
-    tx.set(db().doc(`users/${uid}`), { pendingJoin: FieldValue.delete() }, { merge: true });
+    tx.set(db().doc(`users/${uid}`), { pendingJoin: FieldValue.delete(), joinDecided: FieldValue.delete() }, { merge: true });
   });
   return { ok: true };
 });
@@ -3991,6 +3997,13 @@ export const cleanMediaDaily = onSchedule({ schedule: '30 3 * * *', timeZone: 'E
 });
 
 /** The app creator runs the clean-up for one company now. On the emulators the tests pass a day in the future. */
+/** The nightly expiry of driver sign-ups, now (app creator; the emulator tests give the time). Tests fix plan 6.7. */
+export const joinSweepNow = onCall({ timeoutSeconds: 120 }, async (req) => {
+  if (req.auth?.token?.creator !== true) throw fail('permission-denied', 'Only the app creator can do this.');
+  const at = process.env.FUNCTIONS_EMULATOR === 'true' && typeof req.data?.now === 'number' ? req.data.now : Date.now();
+  return { expired: await expireJoinRequests(at) };
+});
+
 export const cleanMediaNow = onCall({ timeoutSeconds: 540, memory: '512MiB' }, async (req) => {
   if (req.auth?.token?.creator !== true) throw fail('permission-denied', 'Only the app creator can do this.');
   const orgId = String(req.data?.orgId || '');

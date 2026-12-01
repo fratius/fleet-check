@@ -30,6 +30,7 @@ export const ACTIONS = {
   closeupSweepNow: { level: 'creator' },
   routineSweepNow: { level: 'creator' },
   appointmentSweepNow: { level: 'creator' },
+  joinSweepNow: { level: 'creator' },
   serviceSweepNow: { level: 'creator' },
   cleanMediaNow: { level: 'creator' },
   cardLaterSweepNow: { level: 'creator' },

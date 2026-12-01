@@ -5,7 +5,7 @@ import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react
 
 import { Button, MARKER, T } from '@/components/ui';
 import { t, lang } from '@/lib/i18n';
-import type { Recorded } from '@/lib/videos';
+import { VIDEO_HOW, type Recorded } from '@/lib/videos';
 
 /** The server's limits for a van video (functions: VIDEO_MIN_MS, VIDEO_MAX_MS). */
 const MIN_S = 8, MAX_S = 300;
@@ -96,7 +96,7 @@ function Recorder({ onDone }: { onDone: (r: Recorded | null) => void }) {
           <Pressable accessibilityRole="button" accessibilityLabel={t('Cancel')} onPress={close} hitSlop={12} style={st.close}>
             <T v="h3" color="#fff">✕</T>
           </Pressable>
-          <T color="#fff" style={{ flex: 1 }}>{t('Film once around the van: start at the front, walk slowly round with the whole side in view, end at the front. 20 to 60 seconds.')}</T>
+          <T color="#fff" style={{ flex: 1 }}>{t(VIDEO_HOW)}</T>
           {rec ? <View style={st.time}><View style={st.dot} /><T v="h3" color="#fff">{mmss}</T></View> : null}
         </View>
         <View style={[st.bar, { flexDirection: 'column', gap: 12 }]}>

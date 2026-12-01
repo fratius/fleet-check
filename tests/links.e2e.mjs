@@ -358,7 +358,8 @@ test('cause 5.6: Account never says "Not at a station yet" while it loads; Delet
     await page.locator('[role=button] >> text="Delete account" >> visible=true').first().click();
     const pw = page.locator('input[type=password] >> visible=true').first();
     await pw.waitFor({ timeout: 30_000 });
-    const wrong = page.locator('text=Email or password is wrong. >> visible=true');
+    // "The password is wrong.": the form asks only for the password (blind QA of cause 5; fix plan, Other).
+    const wrong = page.locator('text=The password is wrong. >> visible=true');
     for (const attempt of [1, 2]) {
       await pw.fill(`not-the-password-${attempt}`);
       assert.equal(await wrong.count(), 0, `try ${attempt}: no old message while typing`);

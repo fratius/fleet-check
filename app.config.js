@@ -28,7 +28,10 @@ module.exports = ({ config }) => {
   // web app can be compared: Expo Go only switches to a new version the next time it starts.
   // `release`: the running release number Deploy gives each deploy of main (tag v<version>-r<n>, a GitHub Release
   // with what it adds); none for local builds.
-  extra.build = { sha: (process.env.GITHUB_SHA || '').slice(0, 7) || 'dev', at: new Date().toISOString(), release: Number(process.env.FLEET_RELEASE) || null };
+  // The release number only when Deploy gives one: an empty one (null) reaches the app as {} and showed as
+  // "1.0.0-r[object Object]" (blind test, 26 Nov 2026, fix plan 6.1).
+  const release = Number(process.env.FLEET_RELEASE) || 0;
+  extra.build = { sha: (process.env.GITHUB_SHA || '').slice(0, 7) || 'dev', at: new Date().toISOString(), ...(release > 0 ? { release } : {}) };
   // STORE_BUILD=1: the App Store and Google Play app (eas.json sets it for its builds; Deploy sets it for the
   // updates on the "production" channel). Its updates go to the app version ("1.0.0"), not to the Expo SDK like
   // Expo Go's: a new native package needs a new version and new store builds (scripts/native.mjs checks it).

@@ -31,7 +31,12 @@ export function DeleteAccount() {
   const go = async () => {
     if (!password) { setErr(t('Enter your password.')); return; }
     setBusy(true); setErr(null);
-    try { await s.deleteAccount(password); } catch (e) { setErr(authMessage(e)); setBusy(false); }
+    try { await s.deleteAccount(password); } catch (e) {
+      // The form asks only for the password: say that one is wrong, not "Email or password" (blind QA of cause 5).
+      const code = (e as { code?: string })?.code || '';
+      setErr(['auth/invalid-credential', 'auth/wrong-password'].includes(code) ? t('The password is wrong.') : authMessage(e));
+      setBusy(false);
+    }
   };
 
   if (!open) return <Button v="link" small title={t('Delete account')} onPress={start} />;

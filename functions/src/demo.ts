@@ -10,6 +10,7 @@ import { cardDigits, purchaseFlags, said, type BuyKind, type Receipt } from './p
 import { fillVanDash } from './vandash';
 import { splitNames } from './names';
 import { berlinMs } from './service';
+import { demoVin } from './vans';
 import { monthEnd } from './service';
 
 /**
@@ -95,7 +96,6 @@ const VANS: [string, string, string, number, string, string, Attrs][] = [
  * Made-up fleet records for the demo vans: the van's facts (everyone at the station sees them) and its contract,
  * insurance and deadlines (owners and managers). Deadlines are spread so some are overdue or due soon.
  */
-const WMI: Record<string, string> = { 'Mercedes-Benz': 'W1V', Ford: 'WF0', Rivian: '7FC', Volkswagen: 'WV1', Fiat: 'ZFA', Renault: 'VF1', 'Citroën': 'VF7' };
 const day0 = (t: number) => new Date(t).toISOString().slice(0, 10);
 /** Made-up fuel use per 100 km by model (litres, or kWh for the electric ones) and the tank size in litres. */
 const USE: Record<string, [number, number | null]> = {
@@ -106,7 +106,7 @@ function demoFacts(n: number, make: string, model: string, cls: string) {
   const ev = /eSprinter|Rivian/.test(model);
   const tall = cls === 'box_truck' || cls === 'step_van' ? 3.3 : cls === 'midsize_van' ? 2.0 : cls === 'compact_van' ? 1.85 : 2.72;
   return {
-    vin: `${WMI[make] || 'WDB'}9${String(70000 + n * 137).padStart(5, '0')}P${String(431208 + n * 911).slice(0, 6)}`.slice(0, 17),
+    vin: demoVin(make, n),
     firstReg: `${2022 + (n % 3)}-${String(1 + ((n * 5) % 12)).padStart(2, '0')}-15`, modelYear: 2022 + (n % 3),
     color: n % 4 === 3 ? 'Silver' : 'White', fuel: ev ? 'electric' : 'diesel', tankL: ev ? null : USE[model]?.[1] ?? 80, gearbox: ev || n % 2 ? 'automatic' : 'manual',
     powerKw: ev ? 150 : 120, batteryKwh: ev ? 113 : null, rangeKm: ev ? 400 : null, branded: n % 3 !== 2, keys: 2,

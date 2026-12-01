@@ -116,6 +116,8 @@ export function watchMyJoinRequest(orgId: string, uid: string, cb: (r: JoinReque
 /** What the signed-in person waits for: the company they asked to join (users/{uid}.pendingJoin), and which companies they're in. */
 export interface MyProfile {
   pendingJoin: { orgId: string; orgName: string; stationName: string; at: number } | null;
+  /** A request that ended without them joining: rejected (they can ask again from againAt) or expired. */
+  joinDecided: { orgId: string; orgName: string; status: 'rejected' | 'expired'; at: number; againAt: number } | null;
   orgIds: string[];
   /** Came in through a company's driver link (written by the server): no "Create a company" for them. */
   driver: boolean;
@@ -137,7 +139,8 @@ export function watchMyProfile(uid: string, cb: (p: MyProfile) => void) {
   return onSnapshot(doc(db(), 'users', uid), (d) => {
     const x = d.data() || {};
     const pendingJoin = x.pendingJoin && typeof x.pendingJoin.orgId === 'string' ? x.pendingJoin : null;
-    cb({ pendingJoin, orgIds: Array.isArray(x.orgIds) ? x.orgIds : [], driver: x.signedUpAs === 'driver' || !!pendingJoin });
+    const joinDecided = x.joinDecided && typeof x.joinDecided.orgId === 'string' ? x.joinDecided : null;
+    cb({ pendingJoin, joinDecided, orgIds: Array.isArray(x.orgIds) ? x.orgIds : [], driver: x.signedUpAs === 'driver' || !!pendingJoin });
   }, (e) => console.warn('Profile not read', e));
 }
 

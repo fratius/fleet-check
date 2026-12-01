@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
+import { N_ } from './i18n';
 import { watchOne } from './people';
 import type { Assignment, Station, Video, Walkaround } from './types';
 
@@ -59,10 +60,11 @@ export const PICKUP_GRACE_MS = 2 * 3600_000;
 /** How long a driver can have a van at a pick-up-yourself station before the missing drop-off is flagged. */
 export const OVERDUE_MS = 14 * 3600_000;
 /**
- * Ends that are the driver's job to film: they didn't drop it off (someone took over, or the manager ended it, gave it
- * away or gave the driver another van instead).
+ * Ends that are the driver's job to film: they didn't drop it off and another driver took the van over. When a fleet
+ * manager ends a handover (makes the van free, gives it to someone else or gives the driver another van), the manager
+ * did it, so no drop-off is missing (blind test, fix plan 6.2; tests/other.e2e.mjs).
  */
-const DRIVER_MISSED = new Set(['taken over', 'ended', 'reassigned', 'switched van']);
+const DRIVER_MISSED = new Set(['taken over']);
 
 /** Is this ended handover missing the driver's drop-off video or photos (at a pick-up-yourself station)? */
 export function noDropoff(a: Assignment, videos: Video[], walks: Walkaround[], stations: Station[]) {
@@ -80,7 +82,7 @@ export interface Missing { a: Assignment; what: 'no-dropoff' | 'still-out' | 'no
 /**
  * Handovers missing their photos or video, for the manager: a van given to a driver who hasn't taken the pick-up
  * photos or video after 2 hours (any station); and at stations where drivers pick up vans themselves, a van taken
- * over or ended without a drop-off, or a driver who has had it for more than 14 hours.
+ * over without a drop-off, or a driver who has had it for more than 14 hours.
  */
 export function missingHandovers(assignments: Assignment[], videos: Video[], walks: Walkaround[], stations: Station[], since: number): Missing[] {
   const selfStations = new Set(stations.filter((s) => s.selfAssign).map((s) => s.id));
@@ -99,3 +101,9 @@ export function missingHandovers(assignments: Assignment[], videos: Video[], wal
   }
   return out.sort((x, y) => y.at - x.at);
 }
+
+/**
+ * How to film the van (English; show it with t(VIDEO_HOW)): the length is what the server takes (VIDEO_MIN_MS,
+ * VIDEO_MAX_MS in functions/src/index.ts). It said 20 to 60 seconds (blind test, fix plan 6.6; tests/other.test.mjs).
+ */
+export const VIDEO_HOW = N_('Film once around the van: start at the front, walk slowly round with the whole side in view, end at the front. 8 seconds to 5 minutes.');
