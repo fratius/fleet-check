@@ -610,6 +610,93 @@ test('retiring, moving and removing keep the history and free the van', async ()
   await fails(getDoc(doc(S.mgr.db, 'orgs', S.org, 'vehicleDetails', v1.id)), 'permission-denied');
 });
 
+// Product owner, 1 Dec 2026 (fix plan, criteria 2–6): a van that moves takes all its records with it. Nothing is
+// deleted; only their station changes (ROLES.md, "A van moves"), and the van's history shows the move.
+const VAN_RECORDS = ['walkarounds', 'checks', 'videos', 'damageNotes', 'damageLog', 'tours', 'readings', 'purchases', 'routineDone', 'incidents',
+  'kmCorrections', 'services', 'serviceAppointments'];
+async function vanWithRecords(name, st, recordsAt = st) {
+  const a = adminDb(), now = Date.now();
+  const v = a.collection(`orgs/${S.org}/vehicles`).doc();
+  await v.set({ name, plate: name.replace(/\W/g, ''), cls: 'van', stationId: S[st], createdAt: now, createdBy: S.own.uid });
+  for (const c of VAN_RECORDS) await a.doc(`orgs/${S.org}/${c}/${v.id}-${c}`).set({ vehicleId: v.id, vehicleName: name, stationId: S[recordsAt], createdAt: now, at: now, by: S.d1.uid, driverId: S.d1.uid, driverIds: [S.d1.uid], day: '2026-11-30' });
+  await a.doc(`orgs/${S.org}/assignments/${v.id}-old`).set({ vehicleId: v.id, vehicleName: name, driverId: S.d2.uid, driverName: 'Erik Driver', stationId: S[recordsAt],
+    start: now - 9 * 86400_000, end: now - 8 * 86400_000, endReason: 'ended', startedBy: S.own.uid, endedBy: S.own.uid, createdAt: now - 9 * 86400_000 });
+  await a.doc(`orgs/${S.org}/vehicleDetails/${v.id}`).set({ stationId: S[recordsAt], createdAt: now, ownership: 'leased' });
+  return v.id;
+}
+const stationsOf = async (vehicleId) => {
+  const a = adminDb(), out = {};
+  for (const c of [...VAN_RECORDS, 'assignments', 'vanMoves']) {
+    for (const d of (await a.collection(`orgs/${S.org}/${c}`).where('vehicleId', '==', vehicleId).get()).docs) out[`${c}/${d.id}`] = d.data().stationId;
+  }
+  out.vehicleDetails = (await a.doc(`orgs/${S.org}/vehicleDetails/${vehicleId}`).get()).data()?.stationId;
+  return out;
+};
+
+test('a van that moves takes all its records with it; its history shows the move; drivers see nothing new', async () => {
+  const vm = await vanWithRecords('Van Move', 's1');
+  // A record of another van stays where it is.
+  const other = await vanWithRecords('Van Stay', 's1');
+  // A fleet manager at station 2.
+  const { invites } = await S.own.call('createInvite', { orgId: S.org, role: 'manager', stationId: S.s2, count: 1 });
+  const m2 = await person('Nora Newstation');
+  await m2.call('acceptInvite', { token: invites[0].token, details: { firstName: 'Nora', lastName: 'Newstation', phone: '+49 151 2', transporterId: '' } });
+  // Dana has it when it moves: her handover ends ("van moved") and goes too.
+  await S.mgr.call('assignVan', { orgId: S.org, vehicleId: vm, driverId: S.d1.uid });
+  const open = (await vanDoc(S.own, vm)).assignedTo.assignmentId;
+  await getDoc(doc(S.mgr.db, 'orgs', S.org, 'checks', `${vm}-checks`));
+  await fails(getDoc(doc(m2.db, 'orgs', S.org, 'checks', `${vm}-checks`)), 'permission-denied');
+
+  await S.own.call('moveVan', { orgId: S.org, vehicleId: vm, stationId: S.s2, expect: open });
+  const st = await stationsOf(vm);
+  assert.ok(Object.keys(st).length >= VAN_RECORDS.length + 4, JSON.stringify(st));
+  for (const [k, v] of Object.entries(st)) assert.equal(v, S.s2, `${k} moved to the new station`);
+  assert.equal((await adminDb().doc(`orgs/${S.org}/assignments/${open}`).get()).data().endReason, 'van moved');
+  for (const v of Object.values(await stationsOf(other))) assert.equal(v, S.s1, 'another van\'s records stay');
+  // The move, in the van's history: from where, to where, by whom, when.
+  const moves = (await adminDb().collection(`orgs/${S.org}/vanMoves`).where('vehicleId', '==', vm).get()).docs.map((d) => d.data());
+  assert.equal(moves.length, 1);
+  assert.equal(moves[0].from, S.s1); assert.equal(moves[0].fromName, 'DXX1');
+  assert.equal(moves[0].to, S.s2); assert.equal(moves[0].toName, 'DXX2');
+  assert.equal(moves[0].by, S.own.uid); assert.equal(moves[0].byName, 'Olga Owner');
+  assert.ok(Math.abs(moves[0].at - Date.now()) < 60_000);
+
+  // The new station's manager reads all of it, as the van page asks; the old one nothing; the owner everything.
+  const vanQ = (p, c, stations) => getDocs(query(collection(p.db, 'orgs', S.org, c), where('vehicleId', '==', vm), where('stationId', 'in', stations)));
+  for (const c of [...VAN_RECORDS, 'assignments', 'vanMoves']) {
+    assert.ok((await vanQ(m2, c, [S.s2])).size >= 1, `${c}: the new station's manager reads it`);
+    assert.equal((await vanQ(S.mgr, c, [S.s1])).size, 0, `${c}: the old station's manager doesn't`);
+  }
+  await fails(getDoc(doc(S.mgr.db, 'orgs', S.org, 'assignments', `${vm}-old`)), 'permission-denied');
+  assert.equal((await getDoc(doc(m2.db, 'orgs', S.org, 'assignments', `${vm}-old`))).data().driverName, 'Erik Driver');
+  assert.equal((await getDocs(query(collection(S.own.db, 'orgs', S.org, 'vanMoves'), where('vehicleId', '==', vm)))).size, 1);
+  // Drivers: still their own records (Dana's handover), never the moves; nobody writes them.
+  assert.equal((await getDoc(doc(S.d1.db, 'orgs', S.org, 'assignments', open))).data().vehicleId, vm);
+  await fails(getDocs(query(collection(S.d1.db, 'orgs', S.org, 'vanMoves'), where('vehicleId', '==', vm))), 'permission-denied');
+  await fails(getDocs(query(collection(S.d3.db, 'orgs', S.org, 'vanMoves'), where('vehicleId', '==', vm), where('stationId', 'in', [S.s2]))), 'permission-denied');
+  await fails(setDoc(doc(S.own.db, 'orgs', S.org, 'vanMoves', 'mine'), { vehicleId: vm, stationId: S.s2, at: Date.now() }), 'permission-denied');
+
+  // Back again: everything (the first move too) goes back; two moves in its history. The same station again: nothing new.
+  await S.own.call('moveVan', { orgId: S.org, vehicleId: vm, stationId: S.s1 });
+  for (const [k, v] of Object.entries(await stationsOf(vm))) assert.equal(v, S.s1, `${k} moved back`);
+  await S.own.call('moveVan', { orgId: S.org, vehicleId: vm, stationId: S.s1 });
+  const back = (await adminDb().collection(`orgs/${S.org}/vanMoves`).where('vehicleId', '==', vm).get()).docs.map((d) => d.data()).sort((x, y) => x.at - y.at);
+  assert.deepEqual(back.map((m) => [m.fromName, m.toName]), [['DXX1', 'DXX2'], ['DXX2', 'DXX1']]);
+});
+
+test('vans moved before records went with them get their records moved once, with the next deploy', async () => {
+  // Moved the old way: the van at station 2, its records still at station 1.
+  const vb = await vanWithRecords('Van Before', 's2', 's1');
+  await adminDb().doc(`orgs/${S.org}`).update({ vanRecordsMoved: fnRequire('firebase-admin/firestore').FieldValue.delete() });
+  const runIt = () => execFileSync(process.execPath, [new URL('../functions/scripts/van-records.cjs', import.meta.url).pathname],
+    { env: { ...process.env, FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || `${HOST}:8080`, PROJECT: cfg.projectId }, encoding: 'utf8' });
+  assert.match(runIt(), /Moved \d+ record/);
+  for (const [k, v] of Object.entries(await stationsOf(vb))) assert.equal(v, S.s2, `${k} moved to the van's station`);
+  assert.ok((await adminDb().doc(`orgs/${S.org}`).get()).data().vanRecordsMoved);
+  // Once per company: the next deploy changes nothing.
+  assert.match(runIt(), /No companies to change/);
+});
+
 test('driver records: managers keep their station\'s; licence checks only through the server', async () => {
   const rec = (p, uid) => getDoc(doc(p.db, 'orgs', S.org, 'driverRecords', uid));
   await setDoc(doc(S.mgr.db, 'orgs', S.org, 'driverRecords', S.d1.uid), { stationId: S.s1, createdAt: Date.now(), licenceClasses: ['B'], licenceValid: '2031-05-31' });

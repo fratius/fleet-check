@@ -323,21 +323,41 @@ test('cause 5.4: a driver reads "You" on their van\'s page, never their own name
   } finally { await ctx.close(); }
 });
 
-test('cause 5.3: after a van moved stations, its new fleet manager reads "Nobody has had this van at your station yet"', async () => {
+/** A server action as someone (the emulators' sign-in and functions, as the app calls them). */
+async function callAs(p, fn, data) {
+  const r = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: p.email, password: p.password, returnSecureToken: true }) });
+  const { idToken } = await r.json();
+  const res = await (await fetch(`http://127.0.0.1:5001/demo-fleet-check/us-central1/${fn}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` }, body: JSON.stringify({ data }) })).json();
+  assert.ok(!res.error, `${fn}: ${JSON.stringify(res.error)}`);
+  return res.result;
+}
+
+// Product owner, 1 Dec 2026 (fix plan, criterion 4, in place of cause 5.3): a van that moves takes its records with
+// it, so its new fleet manager sees who had it before, and the van's history shows each move.
+test('a van moved by the owner: its new fleet manager sees who had it before, and the moves in its history', async () => {
+  // Van 3 was Petra's in Potsdam. The owner moves it to Potsdam (where its records are) and back to Berlin.
+  await callAs(OWNER, 'moveVan', { orgId: ORG, vehicleId: VAN3, stationId: ST2, expect: null });
+  await callAs(OWNER, 'moveVan', { orgId: ORG, vehicleId: VAN3, stationId: ST1, expect: null });
   const { ctx, page, errors } = await signedIn(MGR);
   try {
     await page.goto(`${URL0}/vehicle/${VAN3}?tab=history`);
-    await page.locator('text=Nobody has had this van at your station yet. >> visible=true').first().waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(2000);
-    // Not in the Drivers part, and not on its last dashboard photo either (round 2, F04).
-    assert.ok(!(await bodyText(page)).includes(D2.name), 'nothing of Potsdam\'s history');
-    await page.goto(`${URL0}/vehicle/${VAN3}`);
-    await page.locator('text=Odometer >> visible=true').first().waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(2000);
-    const top = await bodyText(page);
-    assert.ok(!top.includes(D2.name), `no Potsdam driver's name on the van: ${top.replace(/\s+/g, ' ').slice(0, 300)}`);
+    await page.locator(`text=${D2.name} >> visible=true`).first().waitFor({ timeout: 30_000 });
+    await page.locator('text=Moved from Potsdam to Berlin >> visible=true').first().waitFor({ timeout: 30_000 });
+    const text = await bodyText(page);
+    assert.match(text, /Moved from Berlin to Potsdam/, 'both moves');
+    assert.ok(text.includes(OWNER.name), `who moved it: ${text.replace(/\s+/g, ' ').slice(0, 400)}`);
+    assert.ok(!text.includes('Nobody has had this van'), 'not "Nobody has had this van at your station yet"');
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
+  // Drivers see nothing of it: Petra opens her old handover's van by link and reads "Not available", as before.
+  const d = await signedIn(D2);
+  try {
+    await d.page.goto(`${URL0}/vehicle/${VAN3}?tab=history`);
+    await d.page.locator('text=Not available >> visible=true').first().waitFor({ timeout: 30_000 });
+    assert.ok(!(await bodyText(d.page)).includes('Moved from'), 'no moves for a driver');
+  } finally { await d.ctx.close(); }
 });
 
 test('cause 5.6: Account never says "Not at a station yet" while it loads; Delete account answers each try', async () => {

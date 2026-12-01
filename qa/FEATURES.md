@@ -482,3 +482,19 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 14.31 (30 Nov 2026, 6.2, blind QA round 1) Where dashboard photos are on, tours without their start or end
   dashboard photo are listed in Review under their own "Dashboard photos" part, not under Missing proof, and aren't
   counted on the Review tab.
+- SHOULD 14.32 (1 Dec 2026, fix plan) The Test log's "Damage it missed" counts exactly what it lists: how many the
+  managers added and how many drivers noted (for example "2 added by managers, 1 noted by a driver").
+- MUST 3.6 (1 Dec 2026, product owner) **A van moves**: when the owner moves a van to another station, all of its
+  records go with it: handovers, damage checks and walk-arounds with their photos and videos, the damage record, tours
+  and dashboard readings, refuels, washes and parts, km corrections, incidents, checks for drivers, services,
+  appointments, contract and costs.
+- MUST 3.7 (1 Dec 2026) The new station's fleet managers see all of it on the van page, in Review (a check still to
+  review becomes theirs) and in Data; the old station's managers no longer see the van or its records; the owner sees
+  everything as before.
+- MUST 3.8 (1 Dec 2026) Nothing is deleted; only a record's station changes, and the van's history shows the move:
+  from where, to where, by whom, when. After a move the new manager sees who had the van before (this replaces 5.3's
+  "Nobody has had this van at your station yet").
+- MUST 3.9 (1 Dec 2026) Vans moved before this change get their records moved once, with the next deploy.
+- MUST 3.10 (1 Dec 2026) Drivers see nothing new: still only their own van and their own records.
+- SHOULD 14.33 (1 Dec 2026) Once a garage appointment's time has come, the Fleet van card and the driver's garage
+  card show that time ("Garage: Today, 09:30") instead of "Garage: Now"; it still goes 12 hours after.

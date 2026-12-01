@@ -53,6 +53,9 @@ test('the other lists (src/lib/people.ts, src/lib/data.ts) have their indexes', 
     ['walkarounds', [['vehicleId', A], ['stationId', A], ['createdAt', D]]],
     ['checks', [['vehicleId', A], ['createdAt', D]]],
     ['checks', [['vehicleId', A], ['stationId', A], ['createdAt', D]]],
+    // people.ts watchVanMoves: a van's moves between stations, newest first (fix plan, 1 Dec 2026)
+    ['vanMoves', [['vehicleId', A], ['at', D]]],
+    ['vanMoves', [['vehicleId', A], ['stationId', A], ['at', D]]],
     // people.ts watchDamageNotes: comments on a van's damage, oldest first
     ['damageNotes', [['vehicleId', A], ['createdAt', A]]],
     ['damageNotes', [['vehicleId', A], ['stationId', A], ['createdAt', A]]],
