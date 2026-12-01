@@ -618,8 +618,9 @@ async function vanWithRecords(name, st, recordsAt = st) {
   const a = adminDb(), now = Date.now();
   const v = a.collection(`orgs/${S.org}/vehicles`).doc();
   await v.set({ name, plate: name.replace(/\W/g, ''), cls: 'van', stationId: S[st], createdAt: now, createdBy: S.own.uid });
-  for (const c of VAN_RECORDS) await a.doc(`orgs/${S.org}/${c}/${v.id}-${c}`).set({ vehicleId: v.id, vehicleName: name, stationId: S[recordsAt], createdAt: now, at: now, by: S.d1.uid, driverId: S.d1.uid, driverIds: [S.d1.uid], day: '2026-11-30' });
-  await a.doc(`orgs/${S.org}/assignments/${v.id}-old`).set({ vehicleId: v.id, vehicleName: name, driverId: S.d2.uid, driverName: 'Erik Driver', stationId: S[recordsAt],
+  // (Someone who isn't in the company, so no other test counts these as anybody's.)
+  for (const c of VAN_RECORDS) await a.doc(`orgs/${S.org}/${c}/${v.id}-${c}`).set({ vehicleId: v.id, vehicleName: name, stationId: S[recordsAt], createdAt: now, at: now, by: 'ghost-mover', driverId: 'ghost-mover', driverIds: ['ghost-mover'], day: '2026-11-30' });
+  await a.doc(`orgs/${S.org}/assignments/${v.id}-old`).set({ vehicleId: v.id, vehicleName: name, driverId: 'ghost-mover', driverName: 'Gus Ghost', stationId: S[recordsAt],
     start: now - 9 * 86400_000, end: now - 8 * 86400_000, endReason: 'ended', startedBy: S.own.uid, endedBy: S.own.uid, createdAt: now - 9 * 86400_000 });
   await a.doc(`orgs/${S.org}/vehicleDetails/${v.id}`).set({ stationId: S[recordsAt], createdAt: now, ownership: 'leased' });
   return v.id;
@@ -639,8 +640,8 @@ test('a van that moves takes all its records with it; its history shows the move
   const other = await vanWithRecords('Van Stay', 's1');
   // A fleet manager at station 2.
   const { invites } = await S.own.call('createInvite', { orgId: S.org, role: 'manager', stationId: S.s2, count: 1 });
-  const m2 = await person('Nora Newstation');
-  await m2.call('acceptInvite', { token: invites[0].token, details: { firstName: 'Nora', lastName: 'Newstation', phone: '+49 151 2', transporterId: '' } });
+  const m2 = await person('Quillon Newstation');
+  await m2.call('acceptInvite', { token: invites[0].token, details: { firstName: 'Quillon', lastName: 'Newstation', phone: '+49 151 2', transporterId: '' } });
   // Dana has it when it moves: her handover ends ("van moved") and goes too.
   await S.mgr.call('assignVan', { orgId: S.org, vehicleId: vm, driverId: S.d1.uid });
   const open = (await vanDoc(S.own, vm)).assignedTo.assignmentId;
@@ -668,7 +669,7 @@ test('a van that moves takes all its records with it; its history shows the move
     assert.equal((await vanQ(S.mgr, c, [S.s1])).size, 0, `${c}: the old station's manager doesn't`);
   }
   await fails(getDoc(doc(S.mgr.db, 'orgs', S.org, 'assignments', `${vm}-old`)), 'permission-denied');
-  assert.equal((await getDoc(doc(m2.db, 'orgs', S.org, 'assignments', `${vm}-old`))).data().driverName, 'Erik Driver');
+  assert.equal((await getDoc(doc(m2.db, 'orgs', S.org, 'assignments', `${vm}-old`))).data().driverName, 'Gus Ghost');
   assert.equal((await getDocs(query(collection(S.own.db, 'orgs', S.org, 'vanMoves'), where('vehicleId', '==', vm)))).size, 1);
   // Drivers: still their own records (Dana's handover), never the moves; nobody writes them.
   assert.equal((await getDoc(doc(S.d1.db, 'orgs', S.org, 'assignments', open))).data().vehicleId, vm);
