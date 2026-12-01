@@ -333,6 +333,10 @@ jobs:
         env:
           PROJECT: ${{ steps.auth.outputs.project_id }}
         run: node functions/scripts/driver-names.cjs
+      - name: Records of vans moved before go to their van's station (once per company)
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+        run: node functions/scripts/van-records.cjs
       - name: Give every company its driver link (the ones made before every company had one)
         env:
           PROJECT: ${{ steps.auth.outputs.project_id }}

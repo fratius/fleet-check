@@ -516,6 +516,7 @@
  "Damage it missed ({n} added by managers)": {
   "other": "Hư hỏng bị bỏ sót ({n} do quản lý thêm)"
  },
+ "Damage it missed: {counts}": "Hư hỏng bị bỏ sót: {counts}",
  "Damage per 10,000 km": "Hư hỏng mỗi 10.000 km",
  "Damage the AI missed": "Hư hỏng AI bỏ sót",
  "Damage the AI missed ({n})": "Hư hỏng AI bỏ sót ({n})",
@@ -1106,9 +1107,11 @@
  "Move or change": "Dời hoặc đổi",
  "Move {name} to {station}": "Chuyển {name} sang {station}",
  "Move {van} to {station}": "Chuyển {van} sang {station}",
+ "Moved from {from} to {to} by {name}": "Được {name} chuyển từ {from} sang {to}",
  "Moved or changed {n} times.": {
   "other": "Đã dời hoặc đổi {n} lần."
  },
+ "Moves between stations": "Chuyển giữa các trạm",
  "Name": "Tên",
  "Name or plate": "Tên hoặc biển số",
  "Name, phone or email": "Tên, điện thoại hoặc email",
@@ -2512,6 +2515,7 @@
  "Yes, don't know how much": "Có, không biết bao nhiêu",
  "Yes, litres from the receipt": "Có, số lít theo hóa đơn",
  "Yes, right": "Đúng vậy",
+ "Yesterday, {time}": "Hôm qua, {time}",
  "You": "Bạn",
  "You approve or reject damage found at your station.": "Bạn duyệt hoặc bác bỏ hư hỏng được phát hiện ở trạm của bạn.",
  "You aren't managing a station yet.": "Bạn chưa quản lý trạm nào.",
@@ -2619,6 +2623,7 @@
  "and {n} more": {
   "other": "và {n} mục khác"
  },
+ "another station": "trạm khác",
  "another vehicle in the photo": "một xe khác trong ảnh",
  "any plan": "gói bất kỳ",
  "approved, of {n} spots a manager decided": {
@@ -2906,6 +2911,9 @@
  "{n} added": {
   "other": "Đã thêm {n}"
  },
+ "{n} added by managers": {
+  "other": "{n} do quản lý thêm"
+ },
  "{n} already in the fleet": {
   "other": "{n} đã có trong đội xe"
  },
@@ -3013,6 +3021,9 @@
  },
  "{n} not damage": {
   "other": "{n} không phải hư hỏng"
+ },
+ "{n} noted by drivers": {
+  "other": "{n} do tài xế ghi chú"
  },
  "{n} of {max} used": "Đã dùng {n}/{max}",
  "{n} open links": {

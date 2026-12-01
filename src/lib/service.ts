@@ -98,8 +98,8 @@ export function apptState(a: Pick<ServiceAppointment, 'day' | 'time' | 'at'>, no
   if (days === 1) return { text: t('Tomorrow, {time}', { time: a.time }), v: 'amber', soon: true, days };
   return { text: days <= 7 ? tp(days, 'In {n} day', 'In {n} days') : fmtDay(a.day), v: 'default', soon: false, days };
 }
-/** "25 Nov 2026, 09:30". */
-export const apptWhen = (a: Pick<ServiceAppointment, 'day' | 'time'>) => `${fmtDay(a.day)}${comma()}${a.time}`;
+// When an appointment or a garage visit is, in words (lib/visit.ts: also for the plain-Node tests).
+export { apptWhen, visitWhen } from './visit';
 
 /** The van's next garage visit drivers may see, while it's not more than half a day past (vehicles.garageVisit). */
 export const visitOf = (v: Pick<Vehicle, 'garageVisit' | 'retired'>, now = Date.now()) =>

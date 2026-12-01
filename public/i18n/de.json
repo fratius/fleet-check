@@ -531,6 +531,7 @@
   "one": "Übersehene Schäden ({n} von einem Manager hinzugefügt)",
   "other": "Übersehene Schäden ({n} von Managern hinzugefügt)"
  },
+ "Damage it missed: {counts}": "Übersehene Schäden: {counts}",
  "Damage per 10,000 km": "Schäden pro 10.000 km",
  "Damage the AI missed": "Von der KI übersehene Schäden",
  "Damage the AI missed ({n})": "Von der KI übersehene Schäden ({n})",
@@ -1132,10 +1133,12 @@
  "Move or change": "Verschieben oder ändern",
  "Move {name} to {station}": "{name} an die Station {station} versetzen",
  "Move {van} to {station}": "{van} an die Station {station} versetzen",
+ "Moved from {from} to {to} by {name}": "Von {from} nach {to} verlegt von {name}",
  "Moved or changed {n} times.": {
   "one": "{n}-mal verschoben oder geändert.",
   "other": "{n}-mal verschoben oder geändert."
  },
+ "Moves between stations": "Wechsel zwischen Stationen",
  "Name": "Name",
  "Name or plate": "Name oder Kennzeichen",
  "Name, phone or email": "Name, Telefon oder E-Mail",
@@ -2574,6 +2577,7 @@
  "Yes, don't know how much": "Ja, weiß nicht wie viel",
  "Yes, litres from the receipt": "Ja, Liter vom Beleg",
  "Yes, right": "Ja, stimmt",
+ "Yesterday, {time}": "Gestern, {time}",
  "You": "Du",
  "You approve or reject damage found at your station.": "Du bestätigst oder verwirfst Schäden, die an deiner Station gefunden werden.",
  "You aren't managing a station yet.": "Du verwaltest noch keine Station.",
@@ -2684,6 +2688,7 @@
   "one": "und {n} weitere",
   "other": "und {n} weitere"
  },
+ "another station": "einer anderen Station",
  "another vehicle in the photo": "anderes Fahrzeug auf dem Foto",
  "any plan": "jeder Tarif",
  "approved, of {n} spots a manager decided": {
@@ -2986,6 +2991,10 @@
   "one": "{n} hinzugefügt",
   "other": "{n} hinzugefügt"
  },
+ "{n} added by managers": {
+  "one": "{n} von einem Manager ergänzt",
+  "other": "{n} von Managern ergänzt"
+ },
  "{n} already in the fleet": {
   "one": "{n} schon in der Flotte",
   "other": "{n} schon in der Flotte"
@@ -3128,6 +3137,10 @@
  "{n} not damage": {
   "one": "{n} kein Schaden",
   "other": "{n} kein Schaden"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} von einem Fahrer notiert",
+  "other": "{n} von Fahrern notiert"
  },
  "{n} of {max} used": "{n} von {max} genutzt",
  "{n} open links": {

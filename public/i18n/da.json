@@ -531,6 +531,7 @@
   "one": "Skader, den overså ({n} tilføjet af en leder)",
   "other": "Skader, den overså ({n} tilføjet af ledere)"
  },
+ "Damage it missed: {counts}": "Skader, den overså: {counts}",
  "Damage per 10,000 km": "Skader pr. 10.000 km",
  "Damage the AI missed": "Skader, AI'en overså",
  "Damage the AI missed ({n})": "Skader, AI'en overså ({n})",
@@ -1132,10 +1133,12 @@
  "Move or change": "Flyt eller ændr",
  "Move {name} to {station}": "Flyt {name} til {station}",
  "Move {van} to {station}": "Flyt {van} til {station}",
+ "Moved from {from} to {to} by {name}": "Flyttet fra {from} til {to} af {name}",
  "Moved or changed {n} times.": {
   "one": "Flyttet eller ændret {n} gang.",
   "other": "Flyttet eller ændret {n} gange."
  },
+ "Moves between stations": "Flytninger mellem stationer",
  "Name": "Navn",
  "Name or plate": "Navn eller nummerplade",
  "Name, phone or email": "Navn, telefon eller e-mail",
@@ -2569,6 +2572,7 @@
  "Yes, don't know how much": "Ja, ved ikke hvor meget",
  "Yes, litres from the receipt": "Ja, liter fra kvitteringen",
  "Yes, right": "Ja, rigtigt",
+ "Yesterday, {time}": "I går, {time}",
  "You": "Dig",
  "You approve or reject damage found at your station.": "Du godkender eller afviser skader, der er fundet på din station.",
  "You aren't managing a station yet.": "Du administrerer ikke en station endnu.",
@@ -2679,6 +2683,7 @@
   "one": "og {n} til",
   "other": "og {n} til"
  },
+ "another station": "en anden station",
  "another vehicle in the photo": "et andet køretøj på billedet",
  "any plan": "enhver plan",
  "approved, of {n} spots a manager decided": {
@@ -2981,6 +2986,10 @@
   "one": "{n} tilføjet",
   "other": "{n} tilføjet"
  },
+ "{n} added by managers": {
+  "one": "{n} tilføjet af en leder",
+  "other": "{n} tilføjet af ledere"
+ },
  "{n} already in the fleet": {
   "one": "{n} allerede i flåden",
   "other": "{n} allerede i flåden"
@@ -3123,6 +3132,10 @@
  "{n} not damage": {
   "one": "{n} ikke skade",
   "other": "{n} ikke skade"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} noteret af en chauffør",
+  "other": "{n} noteret af chauffører"
  },
  "{n} of {max} used": "{n} af {max} brugt",
  "{n} open links": {

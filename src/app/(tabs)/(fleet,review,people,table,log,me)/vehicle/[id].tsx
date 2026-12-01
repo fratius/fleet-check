@@ -5,7 +5,7 @@ import { Pressable, View, type ScrollViewInstance } from 'react-native';
 
 import { MyHandoverCompare } from '@/components/compare';
 import { DamageBubble, DamageList, useVanRecords } from '@/components/damage';
-import { AnywayAsk, DriverPicker, HistoryList, askAnyway, kmLine, sinceText, useHistory } from '@/components/history';
+import { AnywayAsk, DriverPicker, HistoryList, VanMoves, askAnyway, kmLine, sinceText, useHistory } from '@/components/history';
 import { Button, Card, Chip, ConfirmButton, Field, Notice, Pill, Plate, Row, Screen, T, Tabs, fmtWhen, mmss, secs, usd, useColors } from '@/components/ui';
 import { Deadlines, VanRecord } from '@/components/vanfacts';
 import { Van3D } from '@/components/van3d';
@@ -361,9 +361,11 @@ export default function VehicleScreen() {
         <View style={{ gap: 8 }}>
           <T v="h2">{t('Drivers of this van')}</T>
           <T v="hint">{s.role === 'driver' ? t('The times you had this van.') : t('Everyone who had this van, newest first. This history is kept for good.')}</T>
-          <Card><HistoryList rows={history.rows} error={history.error} show="driver" empty={s.role === 'driver' ? t('You haven\'t had this van yet.') : s.role === 'owner' ? t('Nobody has had this van yet.') : t('Nobody has had this van at your station yet.')} /></Card>
+          {/* A van's records go with it when it moves (1 Dec 2026), so its managers see everyone who had it. */}
+          <Card><HistoryList rows={history.rows} error={history.error} show="driver" empty={s.role === 'driver' ? t('You haven\'t had this van yet.') : t('Nobody has had this van yet.')} /></Card>
         </View>
       ) : <Card dashed><T v="hint">{t('The drivers of each van need the Firebase backend.')}</T></Card>) : null}
+      {view === 'history' ? <VanMoves vehicleId={v.id} /> : null}
 
       {/* Service history and the TÜV: owners and this station's fleet managers only (costs are in it). */}
       {view === 'service' && s.runs(v.stationId) ? <VanService v={v} /> : null}

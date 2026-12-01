@@ -9,7 +9,7 @@ import { fb } from './firebase';
 import { t } from './i18n';
 import { readCache, writeCache } from './offline';
 import { sendWrite } from './outbox';
-import type { Assignment, Check, DamageNote, DriverLink, Invite, JoinRequest, KmCorrection, Member, Org, Walkaround } from './types';
+import type { Assignment, Check, DamageNote, DriverLink, Invite, JoinRequest, KmCorrection, Member, Org, VanMove, Walkaround } from './types';
 
 /** People, stations and invite links of a company. Firestore only; test mode has none of this. */
 
@@ -233,6 +233,14 @@ export function watchDamageNotes(orgId: string, vehicleId: string, stations: str
   const q = stations ? query(base, where('vehicleId', '==', vehicleId), where('stationId', 'in', stations.slice(0, 30)), orderBy('createdAt', 'asc'), limit(500))
     : query(base, where('vehicleId', '==', vehicleId), orderBy('createdAt', 'asc'), limit(500));
   return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DamageNote, 'id'>) }))), refused('damage comments', onError));
+}
+/** A van's moves between stations, newest first: owners all, managers what's at their stations (never drivers). */
+export function watchVanMoves(orgId: string, vehicleId: string, stations: string[] | null, cb: (rows: VanMove[]) => void, onError?: () => void) {
+  const base = collection(db(), 'orgs', orgId, 'vanMoves');
+  if (stations && !stations.length) { cb([]); return () => {}; }
+  const q = stations ? query(base, where('vehicleId', '==', vehicleId), where('stationId', 'in', stations.slice(0, 30)), orderBy('at', 'desc'), limit(100))
+    : query(base, where('vehicleId', '==', vehicleId), orderBy('at', 'desc'), limit(100));
+  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<VanMove, 'id'>) }))), refused('moves of the van', onError));
 }
 export async function addDamageNote(orgId: string, n: Omit<DamageNote, 'id' | 'createdAt'>) {
   const ref = doc(collection(db(), 'orgs', orgId, 'damageNotes'));

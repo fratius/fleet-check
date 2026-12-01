@@ -561,6 +561,7 @@
   "many": "Pominięte uszkodzenia ({n} dodanych przez kierowników)",
   "other": "Pominięte uszkodzenia ({n} dodanego przez kierowników)"
  },
+ "Damage it missed: {counts}": "Pominięte uszkodzenia: {counts}",
  "Damage per 10,000 km": "Uszkodzenia na 10 000 km",
  "Damage the AI missed": "Uszkodzenia pominięte przez AI",
  "Damage the AI missed ({n})": "Uszkodzenia pominięte przez AI ({n})",
@@ -1184,12 +1185,14 @@
  "Move or change": "Przesuń lub zmień",
  "Move {name} to {station}": "Przenieś na stację {station}: {name}",
  "Move {van} to {station}": "Przenieś {van} na stację {station}",
+ "Moved from {from} to {to} by {name}": "Przeniesiono z {from} do {to}, przeniósł/przeniosła {name}",
  "Moved or changed {n} times.": {
   "one": "Przesunięto lub zmieniono {n} raz.",
   "few": "Przesunięto lub zmieniono {n} razy.",
   "many": "Przesunięto lub zmieniono {n} razy.",
   "other": "Przesunięto lub zmieniono {n} razy."
  },
+ "Moves between stations": "Przeniesienia między stacjami",
  "Name": "Nazwa",
  "Name or plate": "Nazwa lub nr rejestracyjny",
  "Name, phone or email": "Nazwa, telefon lub e-mail",
@@ -2683,6 +2686,7 @@
  "Yes, don't know how much": "Tak, nie wiem ile",
  "Yes, litres from the receipt": "Tak, litry z paragonu",
  "Yes, right": "Tak, poprawnie",
+ "Yesterday, {time}": "Wczoraj, {time}",
  "You": "Ty",
  "You approve or reject damage found at your station.": "Zatwierdzasz lub odrzucasz uszkodzenia wykryte na twojej stacji.",
  "You aren't managing a station yet.": "Nie zarządzasz jeszcze żadną stacją.",
@@ -2799,6 +2803,7 @@
   "many": "i jeszcze {n}",
   "other": "i jeszcze {n}"
  },
+ "another station": "inna stacja",
  "another vehicle in the photo": "inny pojazd na zdjęciu",
  "any plan": "dowolny plan",
  "approved, of {n} spots a manager decided": {
@@ -3131,6 +3136,12 @@
   "one": "{n} dodana",
   "other": "{n} dodane"
  },
+ "{n} added by managers": {
+  "one": "{n} dodane przez kierownika",
+  "few": "{n} dodane przez kierowników",
+  "many": "{n} dodanych przez kierowników",
+  "other": "{n} dodanych przez kierowników"
+ },
  "{n} already in the fleet": {
   "few": "{n} już we flocie",
   "many": "{n} już we flocie",
@@ -3343,6 +3354,12 @@
   "many": "{n} to nie uszkodzenia",
   "one": "{n} to nie uszkodzenie",
   "other": "{n} to nie uszkodzenia"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} zgłoszone przez kierowcę",
+  "few": "{n} zgłoszone przez kierowców",
+  "many": "{n} zgłoszonych przez kierowców",
+  "other": "{n} zgłoszonych przez kierowców"
  },
  "{n} of {max} used": "Użyto {n} z {max}",
  "{n} open links": {

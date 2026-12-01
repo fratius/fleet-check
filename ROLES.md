@@ -172,9 +172,19 @@ the product owner's explicit decision first.
   lasts), who started and who ended it, why it ended (`endReason`), and the pick-up and drop-off photos
   (`startWalkId`, `endWalkId`) when the driver picked the van up themselves.
 - **History is permanent.** Assignments are written only by Cloud Functions, never by the app, and never edited
-  or deleted; the only changes are closing an open one and, while it's open, its km (`kmStart`, `kmEnd`) from each
-  dashboard photo. They are the history of every van (which drivers it had) and of every driver (which vans they
-  had, and from what km to what km).
+  or deleted; the only changes are closing an open one, while it's open its km (`kmStart`, `kmEnd`) from each
+  dashboard photo, and its station when the owner moves the van (below). They are the history of every van (which
+  drivers it had) and of every driver (which vans they had, and from what km to what km).
+- **A van moves with all its records** (product owner, 2026-12-01). When the owner moves a van to another station
+  (`moveVan`), every record of it goes to the new station: handovers, damage checks and walk-arounds (with their
+  photos and videos), the damage log and comments, tours and dashboard readings, refuels, washes and parts, km
+  corrections, incidents, checks for drivers, services and appointments, contract and costs
+  (functions/src/vanmove.ts). The new station's managers then see the van's whole history, including the names of
+  the drivers who had it at the old station; the old station's managers no longer see the van or its records; the
+  owner sees everything. Nothing is deleted: the only change to a record is its station. The move itself is kept in
+  the van's history (`vanMoves`: from, to, who, when; server only, owners and the van's station's managers, never
+  drivers), and goes with the van on its next move. Vans moved before had their records moved once by Deploy
+  (`functions/scripts/van-records.cjs`). Drivers see nothing new: their own records stay theirs wherever they are.
 - **Nothing that belongs to the history is deleted.** Vans are retired, never deleted (`retireVan`; they can be
   brought back). Walk-arounds, damage checks and companies can't be deleted from the app. Removing a person
   (`removePerson`) ends their assignment and frees the van; their history, walk-arounds and checks stay.
@@ -210,8 +220,8 @@ the product owner's explicit decision first.
   free (`assignVan`); retire or bring back a van (`retireVan`). Only owners move vans between stations
   (`moveVan`) and change people's roles and stations (`changePerson`); both end assignments that no longer fit.
   Owners remove anyone, managers remove drivers of their station (`removePerson`).
-- **Who sees it:** owners see all history; managers the history at their stations; drivers only their own
-  assignments (the van they have and the vans they had), never other drivers' history.
+- **Who sees it:** owners see all history; managers the history of their stations' vans (a moved van's included);
+  drivers only their own assignments (the van they have and the vans they had), never other drivers' history.
 - **Drivers never see another driver's name** (product owner, 2026-11-20, after the blind tester found names on a
   driver's van page). Not on the vans of their station (who has it, who took the last dashboard photo, who did a
   check for drivers), not on the station's damage checks and walk-arounds, not on their own records where another

@@ -561,6 +561,7 @@
   "few": "Spregledane poškodbe (dodali vodje: {n})",
   "other": "Spregledane poškodbe (dodali vodje: {n})"
  },
+ "Damage it missed: {counts}": "Spregledane poškodbe: {counts}",
  "Damage per 10,000 km": "Poškodbe na 10.000 km",
  "Damage the AI missed": "Poškodbe, ki jih je UI spregledala",
  "Damage the AI missed ({n})": "Poškodbe, ki jih je UI spregledala ({n})",
@@ -1184,12 +1185,14 @@
  "Move or change": "Prestavi ali spremeni",
  "Move {name} to {station}": "Premesti osebo {name} na postajo {station}",
  "Move {van} to {station}": "Premesti {van} na postajo {station}",
+ "Moved from {from} to {to} by {name}": "Premaknjeno iz {from} v {to}, premaknil(a) {name}",
  "Moved or changed {n} times.": {
   "one": "Prestavljeno ali spremenjeno {n}-krat.",
   "two": "Prestavljeno ali spremenjeno {n}-krat.",
   "few": "Prestavljeno ali spremenjeno {n}-krat.",
   "other": "Prestavljeno ali spremenjeno {n}-krat."
  },
+ "Moves between stations": "Premiki med postajami",
  "Name": "Ime",
  "Name or plate": "Ime ali registrska tablica",
  "Name, phone or email": "Ime, telefon ali e-pošta",
@@ -2683,6 +2686,7 @@
  "Yes, don't know how much": "Da, ne vem koliko",
  "Yes, litres from the receipt": "Da, litri z računa",
  "Yes, right": "Da, pravilno",
+ "Yesterday, {time}": "Včeraj, {time}",
  "You": "Vi",
  "You approve or reject damage found at your station.": "Potrjujete ali zavračate poškodbe, najdene na vaši postaji.",
  "You aren't managing a station yet.": "Še ne vodite nobene postaje.",
@@ -2799,6 +2803,7 @@
   "few": "in še {n}",
   "other": "in še {n}"
  },
+ "another station": "druga postaja",
  "another vehicle in the photo": "drugo vozilo na fotografiji",
  "any plan": "kateri koli paket",
  "approved, of {n} spots a manager decided": {
@@ -3131,6 +3136,12 @@
   "two": "{n} dodana",
   "other": "{n} dodanih"
  },
+ "{n} added by managers": {
+  "one": "{n} dodal vodja",
+  "two": "{n} dodala vodji",
+  "few": "{n} dodali vodje",
+  "other": "{n} dodali vodje"
+ },
  "{n} already in the fleet": {
   "few": "{n} že v voznem parku",
   "one": "{n} že v voznem parku",
@@ -3343,6 +3354,12 @@
   "one": "{n} ni poškodba",
   "two": "{n} ni poškodb",
   "other": "{n} ni poškodb"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} zabeležil voznik",
+  "two": "{n} zabeležila voznika",
+  "few": "{n} zabeležili vozniki",
+  "other": "{n} zabeležili vozniki"
  },
  "{n} of {max} used": "Uporabljeno {n} od {max}",
  "{n} open links": {

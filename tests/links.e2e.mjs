@@ -5,8 +5,8 @@
 //     opens; anything else shows the one "Not available" page within 5 seconds (no bare spinner), with nothing of what
 //     it is, the same for "not allowed" and "not there". "Left the company" only for someone who really left.
 //   - Without a connection: a page this phone doesn't have says it opens once back online, never that it's gone.
-//   - A driver reads "You", not their own name, on their van's page; after a van moves stations its new fleet manager
-//     reads "Nobody has had this van at your station yet"; Account never says "Not at a station yet" while it loads; a
+//   - A driver reads "You", not their own name, on their van's page; after the owner moves a van, its new fleet manager
+//     sees who had it before and the moves (1 Dec 2026); Account never says "Not at a station yet" while it loads; a
 //     wrong password on Delete account says so on each try, and goes when you type again.
 // Run: emulators:exec --only auth,firestore,functions,storage "npm --prefix tests run links" (APP_DIR = the web build).
 import assert from 'node:assert/strict';

@@ -391,11 +391,18 @@ service cloud.firestore {
         allow read: if runs(orgId, resource.data.stationId) || (member(orgId) && me() in resource.data.driverIds);
       }
 
-      // Who had which van, when. Written only by the server (assignVan and friends), never edited or deleted:
-      // this is the permanent history of every van and every driver. Owners and managers of the station read
-      // it; drivers read their own.
+      // Who had which van, when. Written only by the server (assignVan and friends), never deleted, and never
+      // changed but to close one and, when the owner moves the van, its station (product owner, 1 Dec 2026): this is
+      // the permanent history of every van and every driver. Owners and managers of the van's station read it;
+      // drivers read their own.
       match /assignments/{id} {
         allow read: if runs(orgId, resource.data.stationId) || (member(orgId) && resource.data.driverId == me());
+      }
+
+      // A van moving to another station (moveVan, server only): from, to, who, when. It goes with the van's other
+      // records to the van's station: owners and that station's managers read it, drivers never.
+      match /vanMoves/{id} {
+        allow read: if runs(orgId, resource.data.stationId);
       }
 
       match /walkarounds/{id} {

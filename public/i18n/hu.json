@@ -531,6 +531,7 @@
   "one": "Nem észlelt sérülések ({n}, menedzser adta hozzá)",
   "other": "Nem észlelt sérülések ({n}, menedzserek adták hozzá)"
  },
+ "Damage it missed: {counts}": "Nem észlelt sérülések: {counts}",
  "Damage per 10,000 km": "Sérülés / 10 000 km",
  "Damage the AI missed": "Az AI által nem észlelt sérülések",
  "Damage the AI missed ({n})": "Az AI által nem észlelt sérülések ({n})",
@@ -1132,10 +1133,12 @@
  "Move or change": "Áthelyezés vagy módosítás",
  "Move {name} to {station}": "{name} áthelyezése ide: {station}",
  "Move {van} to {station}": "{van} áthelyezése ide: {station}",
+ "Moved from {from} to {to} by {name}": "Áthelyezve: {from} → {to}, {name} által",
  "Moved or changed {n} times.": {
   "one": "{n} alkalommal áthelyezve vagy módosítva.",
   "other": "{n} alkalommal áthelyezve vagy módosítva."
  },
+ "Moves between stations": "Áthelyezések állomások között",
  "Name": "Név",
  "Name or plate": "Név vagy rendszám",
  "Name, phone or email": "Név, telefon vagy e-mail",
@@ -2569,6 +2572,7 @@
  "Yes, don't know how much": "Igen, nem tudom, mennyit",
  "Yes, litres from the receipt": "Igen, liter a nyugtáról",
  "Yes, right": "Igen, helyes",
+ "Yesterday, {time}": "Tegnap, {time}",
  "You": "Te",
  "You approve or reject damage found at your station.": "Te hagyod jóvá vagy utasítod el az állomásodon talált sérüléseket.",
  "You aren't managing a station yet.": "Még nem kezelsz állomást.",
@@ -2679,6 +2683,7 @@
   "one": "és még {n}",
   "other": "és még {n}"
  },
+ "another station": "másik állomás",
  "another vehicle in the photo": "egy másik jármű a képen",
  "any plan": "bármelyik csomag",
  "approved, of {n} spots a manager decided": {
@@ -2981,6 +2986,10 @@
   "one": "{n} hozzáadva",
   "other": "{n} hozzáadva"
  },
+ "{n} added by managers": {
+  "one": "{n} menedzser által hozzáadva",
+  "other": "{n} menedzserek által hozzáadva"
+ },
  "{n} already in the fleet": {
   "one": "{n} már a flottában",
   "other": "{n} már a flottában"
@@ -3123,6 +3132,10 @@
  "{n} not damage": {
   "one": "{n} nem sérülés",
   "other": "{n} nem sérülés"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} sofőr által jelezve",
+  "other": "{n} sofőrök által jelezve"
  },
  "{n} of {max} used": "{n}/{max} felhasználva",
  "{n} open links": {

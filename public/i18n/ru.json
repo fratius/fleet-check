@@ -561,6 +561,7 @@
   "many": "Пропущенные повреждения (добавлено менеджерами: {n})",
   "other": "Пропущенные повреждения (добавлено менеджерами: {n})"
  },
+ "Damage it missed: {counts}": "Пропущенные повреждения: {counts}",
  "Damage per 10,000 km": "Повреждений на 10 000 km",
  "Damage the AI missed": "Повреждения, пропущенные ИИ",
  "Damage the AI missed ({n})": "Повреждения, пропущенные ИИ ({n})",
@@ -1184,12 +1185,14 @@
  "Move or change": "Перенести или изменить",
  "Move {name} to {station}": "Перевести {name} на станцию {station}",
  "Move {van} to {station}": "Перевести {van} на станцию {station}",
+ "Moved from {from} to {to} by {name}": "Перемещён из {from} в {to}, переместил(а) {name}",
  "Moved or changed {n} times.": {
   "one": "Перенесено или изменено {n} раз.",
   "few": "Перенесено или изменено {n} раза.",
   "many": "Перенесено или изменено {n} раз.",
   "other": "Перенесено или изменено {n} раза."
  },
+ "Moves between stations": "Перемещения между станциями",
  "Name": "Название",
  "Name or plate": "Название или номер",
  "Name, phone or email": "Имя, телефон или эл. почта",
@@ -2683,6 +2686,7 @@
  "Yes, don't know how much": "Да, не знаю сколько",
  "Yes, litres from the receipt": "Да, литры из чека",
  "Yes, right": "Да, верно",
+ "Yesterday, {time}": "Вчера, {time}",
  "You": "Вы",
  "You approve or reject damage found at your station.": "Вы подтверждаете или отклоняете повреждения, найденные на вашей станции.",
  "You aren't managing a station yet.": "Вы пока не управляете станцией.",
@@ -2799,6 +2803,7 @@
   "many": "и ещё {n}",
   "other": "и ещё {n}"
  },
+ "another station": "другая станция",
  "another vehicle in the photo": "другое транспортное средство на фото",
  "any plan": "любой тариф",
  "approved, of {n} spots a manager decided": {
@@ -3131,6 +3136,12 @@
   "one": "{n} добавлен",
   "other": "{n} добавлено"
  },
+ "{n} added by managers": {
+  "one": "{n} добавлено менеджером",
+  "few": "{n} добавлено менеджерами",
+  "many": "{n} добавлено менеджерами",
+  "other": "{n} добавлено менеджерами"
+ },
  "{n} already in the fleet": {
   "few": "{n} уже в автопарке",
   "many": "{n} уже в автопарке",
@@ -3343,6 +3354,12 @@
   "many": "{n} не повреждений",
   "one": "{n} не повреждение",
   "other": "{n} не повреждения"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} отмечено водителем",
+  "few": "{n} отмечено водителями",
+  "many": "{n} отмечено водителями",
+  "other": "{n} отмечено водителями"
  },
  "{n} of {max} used": "Использовано {n} из {max}",
  "{n} open links": {

@@ -27,7 +27,7 @@ test('1: "Damage it missed" counts what the managers added and what drivers note
 });
 
 test('7: a garage visit whose time has come says when ("Today, 09:30"), never "Now"', async () => {
-  const { visitWhen } = await import('../src/lib/service.ts');
+  const { visitWhen } = await import('../src/lib/visit.ts');
   const at = (day, time) => ({ day, time, at: Date.parse(`${day}T${time}:00`) });
   const now = Date.parse('2026-12-01T14:00:00');
   assert.equal(visitWhen(at('2026-12-01', '09:30'), now), 'Today, 09:30');

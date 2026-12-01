@@ -538,6 +538,7 @@
   "one": "Daños no detectados ({n} añadido por un gestor)",
   "other": "Daños no detectados ({n} añadidos por gestores)"
  },
+ "Damage it missed: {counts}": "Daños no detectados: {counts}",
  "Damage per 10,000 km": "Daños por cada 10.000 km",
  "Damage the AI missed": "Daños que la IA no detectó",
  "Damage the AI missed ({n})": "Daños que la IA no detectó ({n})",
@@ -1141,11 +1142,13 @@
  "Move or change": "Mover o cambiar",
  "Move {name} to {station}": "Trasladar a {name} a la estación {station}",
  "Move {van} to {station}": "Trasladar {van} a la estación {station}",
+ "Moved from {from} to {to} by {name}": "Trasladada de {from} a {to} por {name}",
  "Moved or changed {n} times.": {
   "one": "Movida o cambiada {n} vez.",
   "many": "Movida o cambiada {n} veces.",
   "other": "Movida o cambiada {n} veces."
  },
+ "Moves between stations": "Traslados entre estaciones",
  "Name": "Nombre",
  "Name or plate": "Nombre o matrícula",
  "Name, phone or email": "Nombre, teléfono o correo",
@@ -2593,6 +2596,7 @@
  "Yes, don't know how much": "Sí, no sé cuánto",
  "Yes, litres from the receipt": "Sí, litros del ticket",
  "Yes, right": "Sí, es correcto",
+ "Yesterday, {time}": "Ayer, {time}",
  "You": "Tú",
  "You approve or reject damage found at your station.": "Apruebas o rechazas los daños encontrados en tu estación.",
  "You aren't managing a station yet.": "Aún no gestionas ninguna estación.",
@@ -2703,6 +2707,7 @@
   "one": "y {n} más",
   "other": "y {n} más"
  },
+ "another station": "otra estación",
  "another vehicle in the photo": "otro vehículo en la foto",
  "any plan": "cualquier plan",
  "approved, of {n} spots a manager decided": {
@@ -3010,6 +3015,10 @@
   "one": "{n} añadida",
   "other": "{n} añadidas"
  },
+ "{n} added by managers": {
+  "one": "{n} añadido por un gestor",
+  "other": "{n} añadidos por gestores"
+ },
  "{n} already in the fleet": {
   "many": "{n} ya en la flota",
   "one": "{n} ya en la flota",
@@ -3161,6 +3170,10 @@
   "many": "{n} no son daño",
   "one": "{n} no es daño",
   "other": "{n} no son daño"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} anotado por un conductor",
+  "other": "{n} anotados por conductores"
  },
  "{n} of {max} used": "{n} de {max} usados",
  "{n} open links": {

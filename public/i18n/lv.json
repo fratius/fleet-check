@@ -546,6 +546,7 @@
   "one": "Nepamanītie bojājumi ({n} pievienoja pārvaldnieks)",
   "other": "Nepamanītie bojājumi ({n} pievienoja pārvaldnieki)"
  },
+ "Damage it missed: {counts}": "Nepamanītie bojājumi: {counts}",
  "Damage per 10,000 km": "Bojājumi uz 10 000 km",
  "Damage the AI missed": "MI nepamanītie bojājumi",
  "Damage the AI missed ({n})": "MI nepamanītie bojājumi ({n})",
@@ -1158,11 +1159,13 @@
  "Move or change": "Pārcelt vai mainīt",
  "Move {name} to {station}": "Pārcelt {name} uz staciju {station}",
  "Move {van} to {station}": "Pārcelt {van} uz staciju {station}",
+ "Moved from {from} to {to} by {name}": "Pārvietots no {from} uz {to}, pārvietoja {name}",
  "Moved or changed {n} times.": {
   "zero": "Pārcelts vai mainīts {n} reizes.",
   "one": "Pārcelts vai mainīts {n} reizi.",
   "other": "Pārcelts vai mainīts {n} reizes."
  },
+ "Moves between stations": "Pārvietošana starp stacijām",
  "Name": "Nosaukums",
  "Name or plate": "Nosaukums vai numurzīme",
  "Name, phone or email": "Vārds, tālrunis vai e-pasts",
@@ -2626,6 +2629,7 @@
  "Yes, don't know how much": "Jā, nezinu, cik daudz",
  "Yes, litres from the receipt": "Jā, litri no čeka",
  "Yes, right": "Jā, pareizi",
+ "Yesterday, {time}": "Vakar, {time}",
  "You": "Jūs",
  "You approve or reject damage found at your station.": "Jūs apstiprināt vai noraidāt bojājumus, kas atrasti jūsu stacijā.",
  "You aren't managing a station yet.": "Jūs vēl nepārvaldāt nevienu staciju.",
@@ -2739,6 +2743,7 @@
   "one": "un vēl {n}",
   "other": "un vēl {n}"
  },
+ "another station": "cita stacija",
  "another vehicle in the photo": "fotogrāfijā cits transportlīdzeklis",
  "any plan": "jebkurš plāns",
  "approved, of {n} spots a manager decided": {
@@ -3056,6 +3061,11 @@
   "zero": "Pievienoti: {n}",
   "other": "Pievienoti: {n}"
  },
+ "{n} added by managers": {
+  "zero": "{n} pievienoja pārvaldnieki",
+  "one": "{n} pievienoja pārvaldnieks",
+  "other": "{n} pievienoja pārvaldnieki"
+ },
  "{n} already in the fleet": {
   "one": "Jau autoparkā: {n}",
   "zero": "Jau autoparkā: {n}",
@@ -3233,6 +3243,11 @@
   "one": "Nav bojājums: {n}",
   "zero": "Nav bojājums: {n}",
   "other": "Nav bojājums: {n}"
+ },
+ "{n} noted by drivers": {
+  "zero": "{n} atzīmēja autovadītāji",
+  "one": "{n} atzīmēja autovadītājs",
+  "other": "{n} atzīmēja autovadītāji"
  },
  "{n} of {max} used": "Izmantoti {n} no {max}",
  "{n} open links": {

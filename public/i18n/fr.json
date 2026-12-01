@@ -546,6 +546,7 @@
   "many": "Dégâts manqués ({n} ajoutés par des gestionnaires)",
   "other": "Dégâts manqués ({n} ajoutés par des gestionnaires)"
  },
+ "Damage it missed: {counts}": "Dégâts manqués : {counts}",
  "Damage per 10,000 km": "Dégâts pour 10 000 km",
  "Damage the AI missed": "Dégâts manqués par l’IA",
  "Damage the AI missed ({n})": "Dégâts manqués par l’IA ({n})",
@@ -1158,11 +1159,13 @@
  "Move or change": "Déplacer ou modifier",
  "Move {name} to {station}": "Déplacer {name} vers la station {station}",
  "Move {van} to {station}": "Déplacer {van} vers la station {station}",
+ "Moved from {from} to {to} by {name}": "Déplacé de {from} à {to} par {name}",
  "Moved or changed {n} times.": {
   "one": "Déplacé ou modifié {n} fois.",
   "many": "Déplacé ou modifié {n} fois.",
   "other": "Déplacé ou modifié {n} fois."
  },
+ "Moves between stations": "Déplacements entre stations",
  "Name": "Nom",
  "Name or plate": "Nom ou plaque",
  "Name, phone or email": "Nom, téléphone ou e-mail",
@@ -2626,6 +2629,7 @@
  "Yes, don't know how much": "Oui, je ne sais pas combien",
  "Yes, litres from the receipt": "Oui, litres d’après le ticket",
  "Yes, right": "Oui, correct",
+ "Yesterday, {time}": "Hier, {time}",
  "You": "Vous",
  "You approve or reject damage found at your station.": "Vous validez ou rejetez les dégâts constatés dans votre station.",
  "You aren't managing a station yet.": "Vous ne gérez pas encore de station.",
@@ -2739,6 +2743,7 @@
   "many": "et {n} autres",
   "other": "et {n} autres"
  },
+ "another station": "une autre station",
  "another vehicle in the photo": "un autre véhicule sur la photo",
  "any plan": "toute formule",
  "approved, of {n} spots a manager decided": {
@@ -3056,6 +3061,11 @@
   "one": "{n} ajouté",
   "other": "{n} ajoutés"
  },
+ "{n} added by managers": {
+  "one": "{n} ajouté par un gestionnaire",
+  "many": "{n} ajoutés par des gestionnaires",
+  "other": "{n} ajoutés par des gestionnaires"
+ },
  "{n} already in the fleet": {
   "many": "{n} déjà dans la flotte",
   "one": "{n} déjà dans la flotte",
@@ -3233,6 +3243,11 @@
   "many": "{n} pas des dommages",
   "one": "{n} pas un dommage",
   "other": "{n} pas des dommages"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} signalé par un chauffeur",
+  "many": "{n} signalés par des chauffeurs",
+  "other": "{n} signalés par des chauffeurs"
  },
  "{n} of {max} used": "{n} sur {max} utilisés",
  "{n} open links": {

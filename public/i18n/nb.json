@@ -531,6 +531,7 @@
   "one": "Skade den ikke fant ({n} lagt til av en flåtesjef)",
   "other": "Skade den ikke fant ({n} lagt til av flåtesjefer)"
  },
+ "Damage it missed: {counts}": "Skade den ikke fant: {counts}",
  "Damage per 10,000 km": "Skader per 10 000 km",
  "Damage the AI missed": "Skade AI-en ikke fant",
  "Damage the AI missed ({n})": "Skade AI-en ikke fant ({n})",
@@ -1132,10 +1133,12 @@
  "Move or change": "Flytt eller endre",
  "Move {name} to {station}": "Flytt {name} til {station}",
  "Move {van} to {station}": "Flytt {van} til {station}",
+ "Moved from {from} to {to} by {name}": "Flyttet fra {from} til {to} av {name}",
  "Moved or changed {n} times.": {
   "one": "Flyttet eller endret {n} gang.",
   "other": "Flyttet eller endret {n} ganger."
  },
+ "Moves between stations": "Flyttinger mellom stasjoner",
  "Name": "Navn",
  "Name or plate": "Navn eller skiltnummer",
  "Name, phone or email": "Navn, telefon eller e-post",
@@ -2569,6 +2572,7 @@
  "Yes, don't know how much": "Ja, vet ikke hvor mye",
  "Yes, litres from the receipt": "Ja, liter fra kvitteringen",
  "Yes, right": "Ja, riktig",
+ "Yesterday, {time}": "I går, {time}",
  "You": "Du",
  "You approve or reject damage found at your station.": "Du godkjenner eller avviser skader som blir funnet på stasjonen din.",
  "You aren't managing a station yet.": "Du administrerer ikke en stasjon ennå.",
@@ -2679,6 +2683,7 @@
   "one": "og {n} til",
   "other": "og {n} til"
  },
+ "another station": "en annen stasjon",
  "another vehicle in the photo": "et annet kjøretøy på bildet",
  "any plan": "hvilken som helst plan",
  "approved, of {n} spots a manager decided": {
@@ -2981,6 +2986,10 @@
   "one": "{n} lagt til",
   "other": "{n} lagt til"
  },
+ "{n} added by managers": {
+  "one": "{n} lagt til av en leder",
+  "other": "{n} lagt til av ledere"
+ },
  "{n} already in the fleet": {
   "one": "{n} allerede i flåten",
   "other": "{n} allerede i flåten"
@@ -3123,6 +3132,10 @@
  "{n} not damage": {
   "one": "{n} ikke skade",
   "other": "{n} ikke skade"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} notert av en sjåfør",
+  "other": "{n} notert av sjåfører"
  },
  "{n} of {max} used": "{n} av {max} brukt",
  "{n} open links": {
