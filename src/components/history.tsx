@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Button, F, Pill, Row, T, fmtWhen, useColors } from '@/components/ui';
-import { watchHistory, watchMembers, peopleScope } from '@/lib/people';
+import { Button, Card, F, Pill, Row, T, fmtWhen, useColors } from '@/components/ui';
+import { watchHistory, watchMembers, watchVanMoves, peopleScope } from '@/lib/people';
 import { useSession } from '@/lib/session';
 import { useHolder, useNameOf } from '@/lib/names';
 import { QUEUED, sendCall } from '@/lib/outbox';
@@ -14,7 +14,7 @@ import { flash } from '@/lib/flash';
 import { comma, fwd, t, tp } from '@/lib/i18n';
 import { AiError, ai, failText } from '@/lib/store';
 import { handoverText } from '@/lib/says';
-import { ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member, type Vehicle } from '@/lib/types';
+import { ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member, type VanMove, type Vehicle } from '@/lib/types';
 import { vanName, vanAlias } from '@/lib/vans';
 
 /** "3 days", "5 h", "40 min". */
@@ -296,6 +296,39 @@ export function VanPicker({ m, onDone }: { m: Member; onDone: () => void }) {
       })}
       {err ? <T v="hint" color={c.alert}>{err}</T> : null}
       <Button v="link" small title={t('Cancel')} onPress={onDone} />
+    </View>
+  );
+}
+
+/**
+ * A van's moves between stations, newest first: from where, to where, who, when (product owner, 1 Dec 2026). The
+ * van's records went with it (functions/src/vanmove.ts), so this is where it says the van was somewhere else.
+ * Owners and the van's station's managers; drivers never.
+ */
+export function VanMoves({ vehicleId }: { vehicleId: string }) {
+  const s = useSession();
+  const c = useColors();
+  const nameOf = useNameOf();
+  const [rows, setRows] = useState<VanMove[] | null>(null);
+  const orgId = s.org?.id;
+  const live = !!orgId && s.staff && s.mode === 'firebase';
+  const scope = s.role === 'owner' ? '*' : s.myStations.map((st) => st.id).join(',');
+  useEffect(() => {
+    if (!live) return;
+    return watchVanMoves(orgId!, vehicleId, scope === '*' ? null : scope ? scope.split(',') : [], setRows, () => setRows([]));
+  }, [live, orgId, vehicleId, scope]);
+  if (!live || !rows?.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <T v="h2">{t('Moves between stations')}</T>
+      <Card>
+        {rows.map((m, i) => (
+          <View key={m.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: c.rule, paddingTop: i ? 8 : 0, gap: 2 }}>
+            <T>{t('Moved from {from} to {to} by {name}', { from: m.fromName || t('another station'), to: m.toName, name: nameOf(m.by) || m.byName })}</T>
+            <T v="small">{fmtWhen(m.at)}</T>
+          </View>
+        ))}
+      </Card>
     </View>
   );
 }

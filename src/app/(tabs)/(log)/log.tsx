@@ -6,6 +6,7 @@ import { Card, Pill, Row, Screen, Segmented, Stat, Stats, T, cap, fmtWhen, mmss,
 import { CLS } from '@/lib/frames';
 import { comma, t, tp } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
+import { missedHeading } from '@/lib/testlog';
 import { NOT_COMPARED } from '@/lib/compare';
 import { TIER_NAME, aiWasRight, type Check, type Compare, type Scan } from '@/lib/types';
 
@@ -55,7 +56,7 @@ function Checks({ rows }: { rows: Check[] }) {
   // Right or wrong, judged by the fleet manager's decision (or the older right/wrong buttons).
   const judgedBy = (ks: Check[]) => ks.flatMap((k) => k.spots.map((_, i) => aiWasRight(k, i))).filter((x): x is boolean => x !== null);
   const fb = judgedBy(rows);
-  const missedByAi = rows.reduce((n, k) => n + (k.review?.manual?.length || 0), 0);
+  // What the AI missed: spots managers added at review and drivers' notes; the heading counts both (lib/testlog.ts).
   const missed = rows.filter((k) => k.missedNote?.trim() || k.review?.manual?.length);
   const count = (v: string) => judged.filter((p) => p.verdict!.verdict === v).length;
   return (
@@ -101,7 +102,7 @@ function Checks({ rows }: { rows: Check[] }) {
       })}
       {missed.length ? (
         <Card>
-          <T v="h3">{missedByAi ? tp(missedByAi, 'Damage it missed ({n} added by a manager)', 'Damage it missed ({n} added by managers)') : t('Damage it missed')}</T>
+          <T v="h3">{missedHeading(missed)}</T>
           {missed.slice(0, 20).map((k) => (
             <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ borderTopWidth: 1, borderColor: c.rule, paddingTop: 8, gap: 2 }}>
               {k.missedNote ? <T>{k.missedNote}</T> : null}

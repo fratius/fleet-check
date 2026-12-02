@@ -15,7 +15,7 @@ import { CLS, makeSpec, silhouetteSVG } from '@/lib/frames';
 import { useHolder, useWhoDid } from '@/lib/names';
 import { deadlines } from '@/lib/fleet';
 import { comma, fwd, t, tp } from '@/lib/i18n';
-import { apptState, visitOf } from '@/lib/service';
+import { apptState, visitOf, visitWhen } from '@/lib/service';
 import { useSession } from '@/lib/session';
 import { ROLE_NAME, newDamage, type Check } from '@/lib/types';
 import { plateKey, vanAlias, vanMatches, vanName } from '@/lib/vans';
@@ -167,7 +167,7 @@ export default function Fleet() {
             dueOn(v).length ? <Pill key="p6" v="amber" text={tp(dueOn(v).length, '{n} check to do', '{n} checks to do')} /> : null,
             v.dash?.warnings?.length && Date.now() - v.dash.at < 7 * 86_400_000 ? <Pill key="p7" v="bad" text={tp(v.dash.warnings.length, '{n} warning light', '{n} warning lights')} /> : null,
             damages ? <Pill key="p8" v="bad" text={tp(damages, '{n} approved damage', '{n} approved damages')} /> : null,
-            visitOf(v) ? <Pill key="p9" v={apptState(visitOf(v)!).soon ? 'amber' : 'muted'} text={t('Garage: {when}', { when: apptState(visitOf(v)!).v === 'bad' ? t('Now') : apptState(visitOf(v)!).text })} /> : null,
+            visitOf(v) ? <Pill key="p9" v={apptState(visitOf(v)!).soon ? 'amber' : 'muted'} text={t('Garage: {when}', { when: apptState(visitOf(v)!).v === 'bad' ? visitWhen(visitOf(v)!) : apptState(visitOf(v)!).text })} /> : null,
             due[0] ? <Pill key="p10" v={due[0].state === 'overdue' ? 'bad' : 'amber'} text={due[0].state === 'overdue' ? t('{label} overdue', { label: t(due[0].label) }) : t('{label} {when}', { label: t(due[0].label), when: t(due[0].note) })} /> : null,
             due.length > 1 ? <Pill key="p11" v="muted" text={tp(due.length - 1, '{n} more due', '{n} more due')} /> : null,
         ].filter(Boolean);

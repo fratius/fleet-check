@@ -591,6 +591,7 @@
   "many": "أضرار فاتته ({n} أضافها المديرون)",
   "other": "أضرار فاتته ({n} أضافها المديرون)"
  },
+ "Damage it missed: {counts}": "أضرار فاتته: {counts}",
  "Damage per 10,000 km": "الأضرار لكل 10,000 km",
  "Damage the AI missed": "أضرار فاتت الذكاء الاصطناعي",
  "Damage the AI missed ({n})": "أضرار فاتت الذكاء الاصطناعي ({n})",
@@ -1236,6 +1237,7 @@
  "Move or change": "نقل أو تغيير",
  "Move {name} to {station}": "نقل {name} إلى {station}",
  "Move {van} to {station}": "نقل {van} إلى {station}",
+ "Moved from {from} to {to} by {name}": "نُقل من {from} إلى {to} بواسطة {name}",
  "Moved or changed {n} times.": {
   "zero": "نُقل أو تغيّر {n} مرة.",
   "one": "نُقل أو تغيّر مرة واحدة.",
@@ -1244,6 +1246,7 @@
   "many": "نُقل أو تغيّر {n} مرة.",
   "other": "نُقل أو تغيّر {n} مرة."
  },
+ "Moves between stations": "النقل بين المحطات",
  "Name": "الاسم",
  "Name or plate": "الاسم أو رقم اللوحة",
  "Name, phone or email": "الاسم أو الهاتف أو البريد الإلكتروني",
@@ -2797,6 +2800,7 @@
  "Yes, don't know how much": "نعم، لا أعرف الكمية",
  "Yes, litres from the receipt": "نعم، اللترات من الإيصال",
  "Yes, right": "نعم، صحيح",
+ "Yesterday, {time}": "أمس، {time}",
  "You": "أنت",
  "You approve or reject damage found at your station.": "تقبل أو ترفض الأضرار المكتشفة في محطتك.",
  "You aren't managing a station yet.": "لا تدير أي محطة بعد.",
@@ -2919,6 +2923,7 @@
   "many": "و{n} أخرى",
   "other": "و{n} أخرى"
  },
+ "another station": "محطة أخرى",
  "another vehicle in the photo": "مركبة أخرى في الصورة",
  "any plan": "أي باقة",
  "approved, of {n} spots a manager decided": {
@@ -3281,6 +3286,14 @@
   "zero": "تمت إضافة {n}",
   "other": "تمت إضافة {n}"
  },
+ "{n} added by managers": {
+  "zero": "{n} أضافها المديرون",
+  "one": "{n} أضافه مدير",
+  "two": "{n} أضافها المديرون",
+  "few": "{n} أضافها المديرون",
+  "many": "{n} أضافها المديرون",
+  "other": "{n} أضافها المديرون"
+ },
  "{n} already in the fleet": {
   "few": "موجود في الأسطول: {n}",
   "many": "موجود في الأسطول: {n}",
@@ -3563,6 +3576,14 @@
   "two": "ليس ضررًا: {n}",
   "zero": "ليس ضررًا: {n}",
   "other": "ليس ضررًا: {n}"
+ },
+ "{n} noted by drivers": {
+  "zero": "{n} دوّنها السائقون",
+  "one": "{n} دوّنه سائق",
+  "two": "{n} دوّنها السائقون",
+  "few": "{n} دوّنها السائقون",
+  "many": "{n} دوّنها السائقون",
+  "other": "{n} دوّنها السائقون"
  },
  "{n} of {max} used": "استُخدم {n} من {max}",
  "{n} open links": {

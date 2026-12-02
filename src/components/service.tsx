@@ -9,7 +9,7 @@ import { eur, fmtDay, km, today } from '@/lib/fleet';
 import { comma, N_, t, tp } from '@/lib/i18n';
 import { newId } from '@/lib/images';
 import { QUEUED, sendCall, useOutbox } from '@/lib/outbox';
-import { ADD_KINDS, BOOK_KINDS, HU_RESULT, REMIND, REMIND_DEFAULT, SERVICE_HINT, SERVICE_NAME, apptState, apptWhen, huDue, openAppointments, readTime, remindLabel, serviceDue, serviceName, visitOf, watchServices } from '@/lib/service';
+import { ADD_KINDS, BOOK_KINDS, HU_RESULT, REMIND, REMIND_DEFAULT, SERVICE_HINT, SERVICE_NAME, apptState, apptWhen, huDue, openAppointments, readTime, remindLabel, serviceDue, serviceName, visitOf, visitWhen, watchServices } from '@/lib/service';
 import { useSession } from '@/lib/session';
 import { failText } from '@/lib/store';
 import type { HuResult, ServiceAppointment, ServiceKind, ServiceRecord, Vehicle } from '@/lib/types';
@@ -551,7 +551,7 @@ export function GarageVisitCard({ v }: { v: Vehicle }) {
     <View style={{ borderWidth: 2, borderColor: st.soon ? c.amber : c.ink, borderRadius: 4, backgroundColor: c.paper, padding: 12, gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
         <T v="h3" style={{ flex: 1 }}>{t('Booked at the garage: {what}', { what: serviceName(g) })}</T>
-        <Pill v={st.v === 'bad' ? 'amber' : st.v} text={st.v === 'bad' ? t('Now') : st.text} />
+        <Pill v={st.v === 'bad' ? 'amber' : st.v} text={st.v === 'bad' ? visitWhen(g) : st.text} />
       </View>
       <Text style={{ fontFamily: F.semi, fontSize: 17, color: c.ink }}>{[apptWhen(g), g.garage || ''].filter(Boolean).join(comma())}</Text>
       <T v="small">{t('The van goes to the garage then. Ask your fleet manager if you have it that day.')}</T>

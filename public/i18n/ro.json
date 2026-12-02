@@ -546,6 +546,7 @@
   "few": "Avarii ratate ({n} adăugate de manageri)",
   "other": "Avarii ratate ({n} adăugate de manageri)"
  },
+ "Damage it missed: {counts}": "Avarii ratate: {counts}",
  "Damage per 10,000 km": "Avarii la 10.000 km",
  "Damage the AI missed": "Avarii ratate de AI",
  "Damage the AI missed ({n})": "Avarii ratate de AI ({n})",
@@ -1158,11 +1159,13 @@
  "Move or change": "Mută sau schimbă",
  "Move {name} to {station}": "Mută {name} la {station}",
  "Move {van} to {station}": "Mută {van} la {station}",
+ "Moved from {from} to {to} by {name}": "Mutată din {from} în {to} de {name}",
  "Moved or changed {n} times.": {
   "one": "Mutată sau schimbată o dată.",
   "few": "Mutată sau schimbată de {n} ori.",
   "other": "Mutată sau schimbată de {n} de ori."
  },
+ "Moves between stations": "Mutări între stații",
  "Name": "Nume",
  "Name or plate": "Nume sau număr",
  "Name, phone or email": "Nume, telefon sau e-mail",
@@ -2632,6 +2635,7 @@
  "Yes, don't know how much": "Da, nu știu cât",
  "Yes, litres from the receipt": "Da, litrii de pe bon",
  "Yes, right": "Da, corect",
+ "Yesterday, {time}": "Ieri, {time}",
  "You": "Tu",
  "You approve or reject damage found at your station.": "Aprobi sau respingi avariile găsite la stația ta.",
  "You aren't managing a station yet.": "Încă nu gestionezi o stație.",
@@ -2745,6 +2749,7 @@
   "few": "și încă {n}",
   "other": "și încă {n}"
  },
+ "another station": "altă stație",
  "another vehicle in the photo": "alt vehicul în fotografie",
  "any plan": "orice plan",
  "approved, of {n} spots a manager decided": {
@@ -3062,6 +3067,11 @@
   "few": "adăugate: {n}",
   "other": "adăugate: {n}"
  },
+ "{n} added by managers": {
+  "one": "{n} adăugată de un manager",
+  "few": "{n} adăugate de manageri",
+  "other": "{n} adăugate de manageri"
+ },
  "{n} already in the fleet": {
   "one": "{n} deja în flotă",
   "few": "{n} deja în flotă",
@@ -3239,6 +3249,11 @@
   "one": "nu sunt avarii: {n}",
   "few": "nu sunt avarii: {n}",
   "other": "nu sunt avarii: {n}"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} notată de un șofer",
+  "few": "{n} notate de șoferi",
+  "other": "{n} notate de șoferi"
  },
  "{n} of {max} used": "{n} din {max} folosite",
  "{n} open links": {

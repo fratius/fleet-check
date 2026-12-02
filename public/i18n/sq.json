@@ -531,6 +531,7 @@
   "one": "Dëmtime që nuk i pa ({n} shtuar nga një menaxher)",
   "other": "Dëmtime që nuk i pa ({n} shtuar nga menaxherët)"
  },
+ "Damage it missed: {counts}": "Dëmtime që nuk i pa: {counts}",
  "Damage per 10,000 km": "Dëmtime për 10.000 km",
  "Damage the AI missed": "Dëmtime që AI nuk i pa",
  "Damage the AI missed ({n})": "Dëmtime që AI nuk i pa ({n})",
@@ -1132,10 +1133,12 @@
  "Move or change": "Zhvendos ose ndrysho",
  "Move {name} to {station}": "Zhvendos {name} në {station}",
  "Move {van} to {station}": "Zhvendos {van} në {station}",
+ "Moved from {from} to {to} by {name}": "Zhvendosur nga {from} në {to} nga {name}",
  "Moved or changed {n} times.": {
   "one": "U zhvendos ose ndryshua {n} herë.",
   "other": "U zhvendos ose ndryshua {n} herë."
  },
+ "Moves between stations": "Zhvendosje mes stacioneve",
  "Name": "Emri",
  "Name or plate": "Emri ose targa",
  "Name, phone or email": "Emri, telefoni ose email-i",
@@ -2569,6 +2572,7 @@
  "Yes, don't know how much": "Po, nuk e di sa",
  "Yes, litres from the receipt": "Po, litrat nga kuponi",
  "Yes, right": "Po, i saktë",
+ "Yesterday, {time}": "Dje, {time}",
  "You": "Ti",
  "You approve or reject damage found at your station.": "Ti miraton ose refuzon dëmtimet e gjetura në stacionin tënd.",
  "You aren't managing a station yet.": "Ende nuk menaxhon asnjë stacion.",
@@ -2679,6 +2683,7 @@
   "one": "dhe {n} tjetër",
   "other": "dhe {n} të tjera"
  },
+ "another station": "një stacion tjetër",
  "another vehicle in the photo": "një automjet tjetër në foto",
  "any plan": "çdo paketë",
  "approved, of {n} spots a manager decided": {
@@ -2981,6 +2986,10 @@
   "one": "U shtua {n}",
   "other": "U shtuan {n}"
  },
+ "{n} added by managers": {
+  "one": "{n} shtuar nga një menaxher",
+  "other": "{n} shtuar nga menaxherët"
+ },
  "{n} already in the fleet": {
   "one": "{n} tashmë në flotë",
   "other": "{n} tashmë në flotë"
@@ -3123,6 +3132,10 @@
  "{n} not damage": {
   "one": "{n} nuk është dëmtim",
   "other": "{n} nuk është dëmtim"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} shënuar nga një shofer",
+  "other": "{n} shënuar nga shoferët"
  },
  "{n} of {max} used": "Përdorur {n} nga {max}",
  "{n} open links": {

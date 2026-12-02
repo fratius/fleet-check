@@ -531,6 +531,7 @@
   "one": "Märkamata jäänud kahjustused ({n} lisas haldur)",
   "other": "Märkamata jäänud kahjustused ({n} lisasid haldurid)"
  },
+ "Damage it missed: {counts}": "Märkamata jäänud kahjustused: {counts}",
  "Damage per 10,000 km": "Kahjustusi 10 000 km kohta",
  "Damage the AI missed": "Kahjustused, mida AI ei märganud",
  "Damage the AI missed ({n})": "Kahjustused, mida AI ei märganud ({n})",
@@ -1132,10 +1133,12 @@
  "Move or change": "Liiguta või muuda",
  "Move {name} to {station}": "Vii {name} üle jaama {station}",
  "Move {van} to {station}": "Vii kaubik {van} üle jaama {station}",
+ "Moved from {from} to {to} by {name}": "Viidud jaamast {from} jaama {to}, viis {name}",
  "Moved or changed {n} times.": {
   "one": "Liigutatud või muudetud {n} kord.",
   "other": "Liigutatud või muudetud {n} korda."
  },
+ "Moves between stations": "Liikumised jaamade vahel",
  "Name": "Nimi",
  "Name or plate": "Nimi või numbrimärk",
  "Name, phone or email": "Nimi, telefon või e-post",
@@ -2569,6 +2572,7 @@
  "Yes, don't know how much": "Jah, ei tea kui palju",
  "Yes, litres from the receipt": "Jah, liitrid tšekilt",
  "Yes, right": "Jah, õige",
+ "Yesterday, {time}": "Eile, {time}",
  "You": "Sina",
  "You approve or reject damage found at your station.": "Sina kinnitad või lükkad tagasi oma jaamas leitud kahjustused.",
  "You aren't managing a station yet.": "Sa ei halda veel ühtegi jaama.",
@@ -2679,6 +2683,7 @@
   "one": "ja veel {n}",
   "other": "ja veel {n}"
  },
+ "another station": "teine jaam",
  "another vehicle in the photo": "fotol on teine sõiduk",
  "any plan": "mis tahes pakett",
  "approved, of {n} spots a manager decided": {
@@ -2981,6 +2986,10 @@
   "one": "Lisatud {n}",
   "other": "Lisatud {n}"
  },
+ "{n} added by managers": {
+  "one": "{n} lisas haldur",
+  "other": "{n} lisasid haldurid"
+ },
  "{n} already in the fleet": {
   "one": "{n} juba autopargis",
   "other": "{n} juba autopargis"
@@ -3123,6 +3132,10 @@
  "{n} not damage": {
   "one": "{n} ei ole kahjustus",
   "other": "{n} ei ole kahjustus"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} märkis autojuht",
+  "other": "{n} märkisid autojuhid"
  },
  "{n} of {max} used": "{n}/{max} kasutatud",
  "{n} open links": {

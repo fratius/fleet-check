@@ -26,6 +26,7 @@ import { MODELS, TIERS, addUsage, noUsage, round, type Tier, type Usage } from '
 import { CLASSES, CLASS_IDS, DAMAGE_TYPES, VERDICTS, dashPrompt, dashSchema, findPrompt, findSchema, identifyPrompt, identifySchema, platePrompt, plateSchema, spotPrompt, spotSchema, walkPlatePrompt } from './prompts';
 import { FIRST_RUN, cleanMedia, keepUntil, thisMonthsRun } from './media';
 import { vanName } from './vans';
+import { moveVanRecords } from './vanmove';
 import { damageLogFor, modelOf, planReading, tourNumbers, type Fuel, type Refuel, type TourDoc, type TourEnd } from './fleetlog';
 import { DRIVER_FIELDS, VAN_FIELDS, cleanFields, docPrompt, docSchema } from './documents';
 import {
@@ -1515,8 +1516,12 @@ export const retireVan = onCallOnce('retireVan', { timeoutSeconds: 30 }, async (
   return { ok: true };
 });
 
-/** Ends a van assignment when the van moves to another station (the driver stays at theirs). */
-export const moveVan = onCallOnce('moveVan', { timeoutSeconds: 30 }, async (req) => {
+/**
+ * Moves a van to another station (owners). A handover open then ends (the driver stays at theirs), and every record of
+ * the van goes with it (product owner, 1 Dec 2026; vanmove.ts, ROLES.md "A van moves"), with the move itself in its
+ * history (vanMoves). Asked again for the station it's at, it finishes moving records a broken earlier call left.
+ */
+export const moveVan = onCallOnce('moveVan', { timeoutSeconds: 120 }, async (req) => {
   const who = await guard(req);
   // Who may comes first (the permission table, tests/permissions.mjs), then what was sent.
   if (who.role !== 'owner') throw fail('permission-denied', 'Only the fleet owner moves vans between stations.');
@@ -1525,29 +1530,29 @@ export const moveVan = onCallOnce('moveVan', { timeoutSeconds: 30 }, async (req)
   if (!ID.test(vehicleId) || !ID.test(stationId)) throw fail('invalid-argument', 'Unknown van or station.');
   const org = db().doc(`orgs/${who.orgId}`);
   const vref = org.collection('vehicles').doc(vehicleId);
-  await db().runTransaction(async (tx) => {
+  const moved = await db().runTransaction(async (tx) => {
     const [v, st] = await Promise.all([tx.get(vref), tx.get(org.collection('stations').doc(stationId))]);
     if (!v.exists || !st.exists) throw fail('not-found', 'Unknown van or station.');
-    const van = v.data() as { stationId?: string; assignedTo?: { assignmentId: string } | null };
+    const van = v.data() as { stationId?: string; plate?: string; name?: string; assignedTo?: { assignmentId: string } | null };
     needSameHandover(req.data, van.assignedTo?.assignmentId);
-    if (van.stationId === stationId) return;
+    if (van.stationId === stationId) return null;
+    const from = van.stationId ? await tx.get(org.collection('stations').doc(van.stationId)) : null;
     const dref = org.collection('vehicleDetails').doc(vehicleId);
     const details = await tx.get(dref);
     if (van.assignedTo?.assignmentId) tx.update(org.collection('assignments').doc(van.assignedTo.assignmentId), closeWith(who, 'van moved'));
     tx.update(vref, { stationId, assignedTo: null });
     // Its contract, costs and deadlines go with it, so the new station's managers see them (and the old one's don't).
     if (details.exists) tx.update(dref, { stationId });
+    // The move, in the van's history: from where, to where, who, when. With the van's station, like its records.
+    tx.set(org.collection('vanMoves').doc(), {
+      vehicleId, vehicleName: vanName(van), from: van.stationId || null, fromName: String(from?.data()?.name || ''), to: stationId,
+      toName: String(st.data()?.name || ''), by: who.uid, byName: who.name, at: Date.now(), stationId,
+    });
+    return true;
   });
-  // Its service history and appointments too (service.ts): they belong to the van, whoever runs it now.
-  for (const coll of ['services', 'serviceAppointments']) {
-    const svc = await org.collection(coll).where('vehicleId', '==', vehicleId).get();
-    for (let i = 0; i < svc.docs.length; i += 400) {
-      const b = db().batch();
-      svc.docs.slice(i, i + 400).forEach((x) => { if (x.data().stationId !== stationId) b.update(x.ref, { stationId }); });
-      await b.commit();
-    }
-  }
-  return { ok: true };
+  // Every other record of the van: handovers, damage checks and walk-arounds, tours, refuels, services, and earlier moves.
+  const records = await moveVanRecords(org, vehicleId, stationId, () => db().batch());
+  return { ok: true, moved: !!moved, records };
 });
 
 /** Removes someone from the company. Their van becomes free; their history stays. */

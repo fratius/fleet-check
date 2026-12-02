@@ -244,6 +244,9 @@ jobs:
       # Blind test, 26 Nov 2026, "Other": the version line, Deploy's payment step, the demo's VINs, the video hint.
       - name: Version line, payment setup, demo data, video hint
         run: node --import ./tests/alias.mjs --test tests/other.test.mjs
+      # Fix plan, 1 Dec 2026: the Test log counts what it lists; a garage visit says when, not "Now".
+      - name: Test log count, garage time
+        run: node --import ./tests/alias.mjs --test tests/small.test.mjs
       - name: What only the live project needs is set up by Deploy (the emulators don't need it)
         run: node --test tests/deploy.test.mjs
       - name: The blind tester stays blind, and its rules can't change with the app (qa/)

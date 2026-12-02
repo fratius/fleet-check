@@ -561,6 +561,7 @@
   "many": "Пропущені ШІ пошкодження (додано вручну: {n})",
   "other": "Пропущені ШІ пошкодження (додано вручну: {n})"
  },
+ "Damage it missed: {counts}": "Пропущені ШІ пошкодження: {counts}",
  "Damage per 10,000 km": "Пошкоджень на 10 000 km",
  "Damage the AI missed": "Пошкодження, які пропустив ШІ",
  "Damage the AI missed ({n})": "Пошкодження, які пропустив ШІ ({n})",
@@ -1184,12 +1185,14 @@
  "Move or change": "Перенести або змінити",
  "Move {name} to {station}": "Перевести {name} на станцію {station}",
  "Move {van} to {station}": "Перевести {van} на станцію {station}",
+ "Moved from {from} to {to} by {name}": "Переміщено з {from} до {to}, перемістив(ла) {name}",
  "Moved or changed {n} times.": {
   "one": "Перенесено або змінено {n} раз.",
   "few": "Перенесено або змінено {n} рази.",
   "many": "Перенесено або змінено {n} разів.",
   "other": "Перенесено або змінено {n} рази."
  },
+ "Moves between stations": "Переміщення між станціями",
  "Name": "Назва",
  "Name or plate": "Назва або номер",
  "Name, phone or email": "Ім'я, телефон або ел. пошта",
@@ -2683,6 +2686,7 @@
  "Yes, don't know how much": "Так, не знаю скільки",
  "Yes, litres from the receipt": "Так, літри з чека",
  "Yes, right": "Так, правильно",
+ "Yesterday, {time}": "Учора, {time}",
  "You": "Ви",
  "You approve or reject damage found at your station.": "Ви схвалюєте або відхиляєте пошкодження, виявлені на вашій станції.",
  "You aren't managing a station yet.": "Ви ще не керуєте жодною станцією.",
@@ -2799,6 +2803,7 @@
   "many": "і ще {n}",
   "other": "і ще {n}"
  },
+ "another station": "інша станція",
  "another vehicle in the photo": "інший транспортний засіб на фото",
  "any plan": "будь-який тариф",
  "approved, of {n} spots a manager decided": {
@@ -3131,6 +3136,12 @@
   "one": "{n} додано",
   "other": "{n} додано"
  },
+ "{n} added by managers": {
+  "one": "{n} додав менеджер",
+  "few": "{n} додали менеджери",
+  "many": "{n} додали менеджери",
+  "other": "{n} додали менеджери"
+ },
  "{n} already in the fleet": {
   "few": "{n} вже в автопарку",
   "many": "{n} вже в автопарку",
@@ -3343,6 +3354,12 @@
   "many": "{n} не пошкоджень",
   "one": "{n} не пошкодження",
   "other": "{n} не пошкодження"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} позначив водій",
+  "few": "{n} позначили водії",
+  "many": "{n} позначили водії",
+  "other": "{n} позначили водії"
  },
  "{n} of {max} used": "Використано {n} з {max}",
  "{n} open links": {

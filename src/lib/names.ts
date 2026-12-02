@@ -54,25 +54,6 @@ export function useWhoDid(): (uid: string | null | undefined, older?: string | n
   return (uid, older) => (s.staff ? nameOf(uid) || older || null : uid && uid === s.user?.uid && s.mode === 'firebase' ? t('you') : null);
 }
 
-/**
- * useWhoDid for what a van carries with it from wherever it was before (its last dashboard photo): a fleet manager
- * sees the name only of the people of their stations, so a van moved from another station shows nothing of that
- * station's drivers (ROLES.md: managers see what happened at their station; blind QA of cause 5, round 2, F04).
- */
-export function useWhoDidHere(): (uid: string | null | undefined, older?: string | null) => string | null {
-  const s = useSession();
-  const whoDid = useWhoDid();
-  const [here, setHere] = useState<Set<string> | null>(null);
-  const orgId = s.org?.id;
-  const manager = s.role === 'manager' && s.mode === 'firebase';
-  const scopeKey = (peopleScope(s) || ['*']).join(',');
-  useEffect(() => {
-    if (!manager || !orgId) return;
-    return watchMembers(orgId, peopleScope(s), (rows) => setHere(new Set(rows.map((m) => m.uid))), () => setHere(new Set()));
-  }, [manager, orgId, scopeKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (uid, older) => (manager && uid && uid !== s.user?.uid && !here?.has(uid) ? null : whoDid(uid, older));
-}
-
 /** Who has a van, in words: the name for owners and managers; "You" or "Another driver" for drivers. */
 export function useHolder(): (v: Pick<Vehicle, 'assignedTo'>) => string {
   const s = useSession();

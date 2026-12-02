@@ -531,6 +531,7 @@
   "one": "Пропуснати щети ({n} добавена от мениджър)",
   "other": "Пропуснати щети ({n} добавени от мениджъри)"
  },
+ "Damage it missed: {counts}": "Пропуснати щети: {counts}",
  "Damage per 10,000 km": "Щети на 10 000 km",
  "Damage the AI missed": "Щети, пропуснати от AI",
  "Damage the AI missed ({n})": "Щети, пропуснати от AI ({n})",
@@ -1132,10 +1133,12 @@
  "Move or change": "Преместване или промяна",
  "Move {name} to {station}": "Преместване на {name} в станция {station}",
  "Move {van} to {station}": "Преместване на {van} в станция {station}",
+ "Moved from {from} to {to} by {name}": "Преместен от {from} в {to} от {name}",
  "Moved or changed {n} times.": {
   "one": "Преместен или променен {n} път.",
   "other": "Преместен или променен {n} пъти."
  },
+ "Moves between stations": "Премествания между станции",
  "Name": "Име",
  "Name or plate": "Име или номер",
  "Name, phone or email": "Име, телефон или имейл",
@@ -2569,6 +2572,7 @@
  "Yes, don't know how much": "Да, не знам колко",
  "Yes, litres from the receipt": "Да, литрите от касовата бележка",
  "Yes, right": "Да, вярно",
+ "Yesterday, {time}": "Вчера, {time}",
  "You": "Вие",
  "You approve or reject damage found at your station.": "Одобрявате или отхвърляте щетите, открити във вашата станция.",
  "You aren't managing a station yet.": "Още не управлявате станция.",
@@ -2679,6 +2683,7 @@
   "one": "и още {n}",
   "other": "и още {n}"
  },
+ "another station": "друга станция",
  "another vehicle in the photo": "друго превозно средство на снимката",
  "any plan": "произволен план",
  "approved, of {n} spots a manager decided": {
@@ -2981,6 +2986,10 @@
   "one": "{n} добавен",
   "other": "{n} добавени"
  },
+ "{n} added by managers": {
+  "one": "{n} добавена от мениджър",
+  "other": "{n} добавени от мениджъри"
+ },
  "{n} already in the fleet": {
   "one": "{n} вече в автопарка",
   "other": "{n} вече в автопарка"
@@ -3123,6 +3132,10 @@
  "{n} not damage": {
   "one": "{n} не е щета",
   "other": "{n} не са щети"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} отбелязана от шофьор",
+  "other": "{n} отбелязани от шофьори"
  },
  "{n} of {max} used": "Използвани: {n} от {max}",
  "{n} open links": {

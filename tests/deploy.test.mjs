@@ -145,3 +145,13 @@ test('Deploy gives every company made before its driver link', () => {
   const script = readFileSync(new URL('../functions/scripts/driver-links.cjs', import.meta.url), 'utf8');
   assert.match(script, /ensureDriverLink/);
 });
+
+// Fix plan, 1 Dec 2026 (criterion 5): vans moved before a van's records went with it get them moved once, by Deploy
+// (functions/scripts/van-records.cjs; what it does is tested in history.test.mjs).
+test('Deploy moves the records of vans moved before to their van\'s station, once', () => {
+  const steps = read('../.github/workflows/deploy.yml').split('\n').filter((l) => /node functions\/scripts\/van-records\.cjs/.test(l));
+  assert.equal(steps.length, 1, 'the Deploy step that runs functions/scripts/van-records.cjs');
+  const script = readFileSync(new URL('../functions/scripts/van-records.cjs', import.meta.url), 'utf8');
+  assert.match(script, /moveAllVanRecords/);
+  assert.match(script, /vanRecordsMoved/);
+});

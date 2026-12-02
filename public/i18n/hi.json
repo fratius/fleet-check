@@ -531,6 +531,7 @@
   "one": "छूटा नुकसान ({n} मैनेजर ने जोड़ा)",
   "other": "छूटा नुकसान ({n} मैनेजरों ने जोड़े)"
  },
+ "Damage it missed: {counts}": "छूटा नुकसान: {counts}",
  "Damage per 10,000 km": "प्रति 10,000 km नुकसान",
  "Damage the AI missed": "एआई से छूटा नुकसान",
  "Damage the AI missed ({n})": "एआई से छूटा नुकसान ({n})",
@@ -1132,10 +1133,12 @@
  "Move or change": "आगे-पीछे करें या बदलें",
  "Move {name} to {station}": "{name} को {station} पर भेजना",
  "Move {van} to {station}": "{van} को {station} पर भेजना",
+ "Moved from {from} to {to} by {name}": "{name} ने {from} से {to} में भेजा",
  "Moved or changed {n} times.": {
   "one": "{n} बार आगे-पीछे किया या बदला गया।",
   "other": "{n} बार आगे-पीछे किया या बदला गया।"
  },
+ "Moves between stations": "स्टेशनों के बीच बदलाव",
  "Name": "नाम",
  "Name or plate": "नाम या नंबर प्लेट",
  "Name, phone or email": "नाम, फ़ोन या ईमेल",
@@ -2569,6 +2572,7 @@
  "Yes, don't know how much": "हाँ, पता नहीं कितना",
  "Yes, litres from the receipt": "हाँ, रसीद से लीटर",
  "Yes, right": "हाँ, सही",
+ "Yesterday, {time}": "कल, {time}",
  "You": "आप",
  "You approve or reject damage found at your station.": "आप अपने स्टेशन पर मिले नुकसान को मंज़ूर या नामंज़ूर करते हैं।",
  "You aren't managing a station yet.": "आप अभी किसी स्टेशन को मैनेज नहीं कर रहे।",
@@ -2679,6 +2683,7 @@
   "one": "और {n}",
   "other": "और {n}"
  },
+ "another station": "दूसरा स्टेशन",
  "another vehicle in the photo": "फ़ोटो में कोई दूसरा वाहन",
  "any plan": "कोई भी प्लान",
  "approved, of {n} spots a manager decided": {
@@ -2981,6 +2986,10 @@
   "one": "{n} जोड़े गए",
   "other": "{n} जोड़े गए"
  },
+ "{n} added by managers": {
+  "one": "{n} मैनेजर ने जोड़ा",
+  "other": "{n} मैनेजरों ने जोड़े"
+ },
  "{n} already in the fleet": {
   "one": "{n} पहले से फ़्लीट में",
   "other": "{n} पहले से फ़्लीट में"
@@ -3123,6 +3132,10 @@
  "{n} not damage": {
   "one": "{n} नुकसान नहीं",
   "other": "{n} नुकसान नहीं"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} ड्राइवर ने नोट किया",
+  "other": "{n} ड्राइवरों ने नोट किए"
  },
  "{n} of {max} used": "{max} में से {n} इस्तेमाल",
  "{n} open links": {

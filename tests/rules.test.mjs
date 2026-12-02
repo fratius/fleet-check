@@ -89,6 +89,9 @@ beforeEach(async () => {
     await put(`orgs/${O}/buyReads/br1`, { purchaseId: 'b1', step: 'card', by: 'drv1', createdAt: 1 });
     await put(`orgs/${O}/services/sv1`, { kind: 'service', name: null, day: '2026-11-02', km: 61200, cost: 389.5, garage: 'Autohaus Ost', note: 'Oil and filters', result: null, next: null, vehicleId: 'v1', vehicleName: 'V1', plate: 'V1', stationId: S1, by: 'mgr1', byName: 'Manager 1', createdAt: 1, edits: [] });
     await put(`orgs/${O}/serviceAppointments/ap1`, { kind: 'service', name: null, day: '2027-01-12', time: '09:00', at: 1, garage: 'Autohaus Ost', note: null, remind: 1440, remindAt: null, status: 'booked', vehicleId: 'v1', vehicleName: 'V1', plate: 'V1', stationId: S1, by: 'mgr1', byName: 'Manager 1', createdAt: 1, changes: [] });
+    // A van's moves between stations (moveVan, server only), with the van's station (fix plan, 1 Dec 2026).
+    await put(`orgs/${O}/vanMoves/mv1`, { vehicleId: 'v1', vehicleName: 'V1', from: S2, fromName: 'S2', to: S1, toName: 'S1', by: 'own', byName: 'Owner', at: 1, stationId: S1 });
+    await put(`orgs/${O}/vanMoves/mv2`, { vehicleId: 'v2', vehicleName: 'V2', from: S1, fromName: 'S1', to: S2, toName: 'S2', by: 'own', byName: 'Owner', at: 2, stationId: S2 });
     await put(`orgs/${O}/serviceAppointments/ap2`, { kind: 'hu', name: null, day: '2027-01-14', time: '08:00', at: 2, garage: 'TÜV Süd', note: null, remind: 1440, remindAt: null, status: 'booked', vehicleId: 'v2', vehicleName: 'V2', plate: 'V2', stationId: S2, by: 'own', byName: 'Owner', createdAt: 2, changes: [] });
     await put(`orgs/${O}/services/sv2`, { kind: 'hu', name: null, day: '2026-10-12', km: 80400, cost: 139, garage: 'TÜV Süd', note: null, result: 'passed', next: { hu: '2027-10-31' }, vehicleId: 'v2', vehicleName: 'V2', plate: 'V2', stationId: S2, by: 'own', byName: 'Owner', createdAt: 2, edits: [] });
     await put(`orgs/${O}/serviceNags/hu_v1_2027-03-31`, { kind: 'hu', vehicleId: 'v1', hu: '2027-03-31', at: 1 });
@@ -814,6 +817,24 @@ describe('service appointments: owners and the station\'s managers, written by t
   test('nobody deletes one, not even the owner', () => assertFails(deleteDoc(doc(as('own'), `orgs/${O}/serviceAppointments/ap1`))));
   test('the app creator viewing as a driver doesn\'t read them', () => assertFails(getDoc(doc(as('vdrv', { creator: true }), `orgs/${O}/serviceAppointments/ap1`))));
   test('…viewing as the S1 manager does', () => assertSucceeds(getDoc(doc(as('vmgr', { creator: true }), `orgs/${O}/serviceAppointments/ap1`))));
+});
+
+describe('a van\'s moves between stations: owners and the van\'s station\'s managers, written by the server', () => {
+  const mv = (db) => collection(db, `orgs/${O}/vanMoves`);
+  const ofVan = (db, v, st) => st ? query(mv(db), where('vehicleId', '==', v), where('stationId', 'in', [st]), orderBy('at', 'desc'))
+    : query(mv(db), where('vehicleId', '==', v), orderBy('at', 'desc'));
+  test('the owner reads them, as the van page asks', () => assertSucceeds(getDocs(ofVan(as('own'), 'v1'))));
+  test('a manager reads their station\'s vans\' moves, as the van page asks', () => assertSucceeds(getDocs(ofVan(as('mgr1'), 'v1', S1))));
+  test('not another station\'s', () => assertFails(getDoc(doc(as('mgr1'), `orgs/${O}/vanMoves/mv2`))));
+  test('…nor by asking for that station', () => assertFails(getDocs(ofVan(as('mgr1'), 'v2', S2))));
+  test('a driver never reads them, not even of their own van', () => assertFails(getDoc(doc(as('drv1'), `orgs/${O}/vanMoves/mv1`))));
+  test('…nor their station\'s list', () => assertFails(getDocs(ofVan(as('drv1'), 'v1', S1))));
+  test('nobody outside the company', () => assertFails(getDoc(doc(as('own2'), `orgs/${O}/vanMoves/mv1`))));
+  test('nobody writes one from the app, not even the owner', () => assertFails(setDoc(doc(as('own'), `orgs/${O}/vanMoves/mv9`), { vehicleId: 'v1', stationId: S1, at: 3 })));
+  test('nobody changes or deletes one', async () => {
+    await assertFails(updateDoc(doc(as('own'), `orgs/${O}/vanMoves/mv1`), { toName: 'X' }));
+    await assertFails(deleteDoc(doc(as('own'), `orgs/${O}/vanMoves/mv1`)));
+  });
 });
 
 describe('service history and the TÜV: owners and the station\'s managers, written by the server', () => {

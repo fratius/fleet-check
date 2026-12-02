@@ -425,6 +425,24 @@ export const END_REASON: Record<EndReason, string> = {
   'account deleted': N_('driver deleted their account'),
 };
 
+/**
+ * A van moving to another station (orgs/{org}/vanMoves, written by moveVan): from, to, who, when. It goes with the
+ * van's other records to the van's station (product owner, 1 Dec 2026); owners and that station's managers read it.
+ */
+export interface VanMove {
+  id: string;
+  vehicleId: string;
+  vehicleName: string;
+  from: string | null;
+  fromName: string;
+  to: string;
+  toName: string;
+  by: string;
+  byName: string;
+  at: number;
+  stationId: string;
+}
+
 export interface Assignment {
   id: string;
   vehicleId: string;

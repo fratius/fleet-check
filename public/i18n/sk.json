@@ -561,6 +561,7 @@
   "many": "Prehliadnuté poškodenia (manažéri pridali {n})",
   "other": "Prehliadnuté poškodenia (manažéri pridali {n})"
  },
+ "Damage it missed: {counts}": "Prehliadnuté poškodenia: {counts}",
  "Damage per 10,000 km": "Poškodenia na 10 000 km",
  "Damage the AI missed": "Poškodenia, ktoré AI prehliadla",
  "Damage the AI missed ({n})": "Poškodenia, ktoré AI prehliadla ({n})",
@@ -1184,12 +1185,14 @@
  "Move or change": "Presunúť alebo zmeniť",
  "Move {name} to {station}": "Presunúť na stanicu {station}: {name}",
  "Move {van} to {station}": "Presunúť {van} na stanicu {station}",
+ "Moved from {from} to {to} by {name}": "Presunuté z {from} do {to}, presunul(a) {name}",
  "Moved or changed {n} times.": {
   "one": "Presunuté alebo zmenené {n}-krát.",
   "few": "Presunuté alebo zmenené {n}-krát.",
   "many": "Presunuté alebo zmenené {n}-krát.",
   "other": "Presunuté alebo zmenené {n}-krát."
  },
+ "Moves between stations": "Presuny medzi stanicami",
  "Name": "Názov",
  "Name or plate": "Názov alebo EČV",
  "Name, phone or email": "Meno, telefón alebo e-mail",
@@ -2683,6 +2686,7 @@
  "Yes, don't know how much": "Áno, neviem koľko",
  "Yes, litres from the receipt": "Áno, litre z účtenky",
  "Yes, right": "Áno, správne",
+ "Yesterday, {time}": "Včera, {time}",
  "You": "Vy",
  "You approve or reject damage found at your station.": "Schvaľujete alebo zamietate poškodenia zistené na vašej stanici.",
  "You aren't managing a station yet.": "Zatiaľ nespravujete žiadnu stanicu.",
@@ -2799,6 +2803,7 @@
   "many": "a {n} ďalšieho",
   "other": "a {n} ďalších"
  },
+ "another station": "iná stanica",
  "another vehicle in the photo": "iné vozidlo na fotke",
  "any plan": "ľubovoľný plán",
  "approved, of {n} spots a manager decided": {
@@ -3131,6 +3136,12 @@
   "one": "{n} pridaná",
   "other": "{n} pridaných"
  },
+ "{n} added by managers": {
+  "one": "{n} pridal manažér",
+  "few": "{n} pridali manažéri",
+  "many": "{n} pridali manažéri",
+  "other": "{n} pridali manažéri"
+ },
  "{n} already in the fleet": {
   "few": "{n} už vo flotile",
   "many": "{n} už vo flotile",
@@ -3343,6 +3354,12 @@
   "many": "{n} nie je poškodení",
   "one": "{n} nie je poškodenie",
   "other": "{n} nie je poškodení"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} zaznamenal vodič",
+  "few": "{n} zaznamenali vodiči",
+  "many": "{n} zaznamenali vodiči",
+  "other": "{n} zaznamenali vodiči"
  },
  "{n} of {max} used": "Použité {n} z {max}",
  "{n} open links": {

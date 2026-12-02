@@ -561,6 +561,7 @@
   "many": "Praleisti apgadinimai (vadybininkų pridėta: {n})",
   "other": "Praleisti apgadinimai (vadybininkų pridėta: {n})"
  },
+ "Damage it missed: {counts}": "Praleisti apgadinimai: {counts}",
  "Damage per 10,000 km": "Apgadinimai 10 000 km",
  "Damage the AI missed": "DI praleisti apgadinimai",
  "Damage the AI missed ({n})": "DI praleisti apgadinimai ({n})",
@@ -1184,12 +1185,14 @@
  "Move or change": "Perkelti arba keisti",
  "Move {name} to {station}": "Perkelti {name} į stotį {station}",
  "Move {van} to {station}": "Perkelti furgoną {van} į stotį {station}",
+ "Moved from {from} to {to} by {name}": "Perkeltas iš {from} į {to}, perkėlė {name}",
  "Moved or changed {n} times.": {
   "one": "Perkelta arba pakeista {n} kartą.",
   "few": "Perkelta arba pakeista {n} kartus.",
   "many": "Perkelta arba pakeista {n} karto.",
   "other": "Perkelta arba pakeista {n} kartų."
  },
+ "Moves between stations": "Perkėlimai tarp stočių",
  "Name": "Pavadinimas",
  "Name or plate": "Pavadinimas arba numeris",
  "Name, phone or email": "Vardas, telefonas arba el. paštas",
@@ -2683,6 +2686,7 @@
  "Yes, don't know how much": "Taip, nežinau kiek",
  "Yes, litres from the receipt": "Taip, litrai iš čekio",
  "Yes, right": "Taip, teisinga",
+ "Yesterday, {time}": "Vakar, {time}",
  "You": "Jūs",
  "You approve or reject damage found at your station.": "Tvirtinate arba atmetate savo stotyje rastus apgadinimus.",
  "You aren't managing a station yet.": "Dar nevaldote jokios stoties.",
@@ -2799,6 +2803,7 @@
   "many": "ir dar {n}",
   "other": "ir dar {n}"
  },
+ "another station": "kita stotis",
  "another vehicle in the photo": "nuotraukoje kita transporto priemonė",
  "any plan": "bet kuris planas",
  "approved, of {n} spots a manager decided": {
@@ -3131,6 +3136,12 @@
   "one": "Pridėta: {n}",
   "other": "Pridėta: {n}"
  },
+ "{n} added by managers": {
+  "one": "{n} pridėjo vadybininkas",
+  "few": "{n} pridėjo vadybininkai",
+  "many": "{n} pridėjo vadybininkai",
+  "other": "{n} pridėjo vadybininkai"
+ },
  "{n} already in the fleet": {
   "few": "Jau parke: {n}",
   "many": "Jau parke: {n}",
@@ -3343,6 +3354,12 @@
   "many": "Ne pažeidimas: {n}",
   "one": "Ne pažeidimas: {n}",
   "other": "Ne pažeidimas: {n}"
+ },
+ "{n} noted by drivers": {
+  "one": "{n} pažymėjo vairuotojas",
+  "few": "{n} pažymėjo vairuotojai",
+  "many": "{n} pažymėjo vairuotojai",
+  "other": "{n} pažymėjo vairuotojai"
  },
  "{n} of {max} used": "Panaudota {n} iš {max}",
  "{n} open links": {

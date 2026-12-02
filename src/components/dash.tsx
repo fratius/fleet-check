@@ -10,7 +10,7 @@ import { flash } from '@/lib/flash';
 import { newId, prepare, upload } from '@/lib/images';
 import { retrying } from '@/lib/net';
 import { lastReadingText } from '@/lib/says';
-import { useWhoDidHere } from '@/lib/names';
+import { useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
 import { STALE_TOUR, isOpen } from '@/lib/stats';
 import { AiError, ai, failText, type DashRead } from '@/lib/store';
@@ -290,8 +290,9 @@ export function gaugeText(pct: number) {
 export function VanNow({ v }: { v: Vehicle }) {
   const s = useSession();
   const c = useColors();
-  // The photo may be from before the van came to this station: a fleet manager sees only their stations' people.
-  const whoDid = useWhoDidHere();
+  // The photo may be from before the van came to this station: its records came with it (1 Dec 2026), so its
+  // managers see who took it, as they see who had the van.
+  const whoDid = useWhoDid();
   const d = v.dash;
   const det = s.runs(v.stationId) ? s.details.find((x) => x.id === v.id) : undefined;
   const stat = (value: string, label: string) => (
