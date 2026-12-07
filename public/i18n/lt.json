@@ -949,6 +949,7 @@
  "Height": "Aukštis",
  "Height, weight, payload and cargo space.": "Aukštis, masė, naudingoji apkrova ir krovinių skyrius.",
  "Hi {name},": "Sveiki, {name},",
+ "Hide password": "Slėpti slaptažodį",
  "High confidence, {pct}%": "Didelis tikrumas, {pct}%",
  "High-voltage system": "Aukštos įtampos sistema",
  "Hold the phone upright.": "Laikykite telefoną vertikaliai.",
@@ -1933,6 +1934,7 @@
   "other": "Rodyti visus {n} furgonų"
  },
  "Show on the van": "Rodyti ant furgono",
+ "Show password": "Rodyti slaptažodį",
  "Show {n} earlier appointments": {
   "one": "Rodyti {n} ankstesnį vizitą",
   "few": "Rodyti {n} ankstesnius vizitus",

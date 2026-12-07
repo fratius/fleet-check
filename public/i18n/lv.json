@@ -927,6 +927,7 @@
  "Height": "Augstums",
  "Height, weight, payload and cargo space.": "Augstums, masa, kravnesība un kravas nodalījums.",
  "Hi {name},": "Sveiki, {name}!",
+ "Hide password": "Slēpt paroli",
  "High confidence, {pct}%": "Augsta pārliecība, {pct}%",
  "High-voltage system": "Augstsprieguma sistēma",
  "Hold the phone upright.": "Turiet telefonu vertikāli.",
@@ -1888,6 +1889,7 @@
   "other": "Rādīt visus {n} busiņus"
  },
  "Show on the van": "Rādīt uz furgona",
+ "Show password": "Rādīt paroli",
  "Show {n} earlier appointments": {
   "zero": "Rādīt {n} iepriekšējos pierakstus",
   "one": "Rādīt {n} iepriekšējo pierakstu",

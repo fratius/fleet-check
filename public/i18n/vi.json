@@ -883,6 +883,7 @@
  "Height": "Chiều cao",
  "Height, weight, payload and cargo space.": "Chiều cao, trọng lượng, tải trọng và khoang hàng.",
  "Hi {name},": "Xin chào {name},",
+ "Hide password": "Ẩn mật khẩu",
  "High confidence, {pct}%": "Độ tin cậy cao, {pct}%",
  "High-voltage system": "Hệ thống điện cao áp",
  "Hold the phone upright.": "Hãy cầm điện thoại thẳng đứng.",
@@ -1798,6 +1799,7 @@
   "other": "Hiện tất cả {n} xe van"
  },
  "Show on the van": "Hiện trên xe van",
+ "Show password": "Hiện mật khẩu",
  "Show {n} earlier appointments": {
   "other": "Hiện {n} lịch hẹn trước đây"
  },

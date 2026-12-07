@@ -949,6 +949,7 @@
  "Height": "Výška",
  "Height, weight, payload and cargo space.": "Výška, hmotnosť, nosnosť a nákladový priestor.",
  "Hi {name},": "Dobrý deň, {name},",
+ "Hide password": "Skryť heslo",
  "High confidence, {pct}%": "Vysoká istota, {pct} %",
  "High-voltage system": "Vysokonapäťový systém",
  "Hold the phone upright.": "Držte telefón na výšku.",
@@ -1933,6 +1934,7 @@
   "other": "Zobraziť všetkých {n} dodávok"
  },
  "Show on the van": "Zobraziť na dodávke",
+ "Show password": "Zobraziť heslo",
  "Show {n} earlier appointments": {
   "one": "Zobraziť {n} skorší termín",
   "few": "Zobraziť {n} skoršie termíny",

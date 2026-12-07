@@ -255,3 +255,45 @@ test('wording: a wrong password on Delete account says "The password is wrong."'
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
+
+// Tester, 7 Dec 2026: every password box can show what was typed, and never capitalises or corrects it
+// (tests/password.test.mjs holds the Android side in the code).
+test('A2: the eye on the sign-in password shows and hides it, and signing in works after it', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  try {
+    await page.goto(`${URL0}/sign-in`);
+    await page.evaluate(() => localStorage.setItem('fc.lang', 'en'));
+    await page.goto(`${URL0}/sign-in`);
+    await page.locator('input[type=email] >> visible=true').fill(D1.email);
+    const box = page.locator('input[aria-label="Password"] >> visible=true').first();
+    await box.fill(D1.password);
+    assert.equal(await box.getAttribute('type'), 'password', 'hidden at first');
+    // A1 as the browser sees it: no capitals, no corrections, the browser's password filling offered.
+    assert.equal(await box.getAttribute('autocapitalize'), 'none');
+    assert.equal(await box.getAttribute('autocorrect'), 'off');
+    assert.equal(await box.getAttribute('spellcheck'), 'false');
+    assert.equal(await box.getAttribute('autocomplete'), 'current-password');
+    await page.locator('[aria-label="Show password"] >> visible=true').first().click();
+    await page.locator('[aria-label="Hide password"] >> visible=true').first().waitFor({ timeout: 5000 });
+    assert.equal(await box.getAttribute('type'), 'text', 'shown after the eye');
+    assert.equal(await box.inputValue(), D1.password, 'the typed password, unchanged');
+    await page.locator('[aria-label="Hide password"] >> visible=true').first().click();
+    assert.equal(await box.getAttribute('type'), 'password', 'hidden again');
+    // Create account has the eye too, and asks the browser for a new password.
+    await page.locator('[role=radio] >> text="Create account" >> visible=true').first().click();
+    const box2 = page.locator('input[aria-label="Password"] >> visible=true').first();
+    assert.equal(await box2.getAttribute('autocomplete'), 'new-password');
+    assert.equal(await page.locator('[aria-label="Show password"] >> visible=true').count(), 1);
+    await page.locator('[role=radio] >> text="Sign in" >> visible=true').first().click();
+    // Shown, then signed in with it.
+    await page.locator('input[type=email] >> visible=true').fill(D1.email);
+    await page.locator('input[aria-label="Password"] >> visible=true').first().fill(D1.password);
+    await page.locator('[aria-label="Show password"] >> visible=true').first().click();
+    await page.locator('input[aria-label="Password"] >> visible=true').first().press('Enter');
+    await page.locator('[role=tablist] >> visible=true').last().waitFor({ timeout: 60_000 });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});

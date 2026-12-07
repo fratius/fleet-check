@@ -905,6 +905,7 @@
  "Height": "Höhe",
  "Height, weight, payload and cargo space.": "Höhe, Gewicht, Zuladung und Laderaum.",
  "Hi {name},": "Hallo {name},",
+ "Hide password": "Passwort verbergen",
  "High confidence, {pct}%": "Hohe Sicherheit, {pct}%",
  "High-voltage system": "Hochvoltsystem",
  "Hold the phone upright.": "Halte das Handy hochkant.",
@@ -1847,6 +1848,7 @@
   "other": "Alle {n} Transporter zeigen"
  },
  "Show on the van": "Am Transporter zeigen",
+ "Show password": "Passwort anzeigen",
  "Show {n} earlier appointments": {
   "one": "{n} früheren Termin zeigen",
   "other": "{n} frühere Termine zeigen"

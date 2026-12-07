@@ -399,6 +399,12 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 13.9 Cancel leaves them signed in on the Account tab, with nothing changed.
 - MUST 13.10 Things made on the phone and not sent yet: the confirmation says so; they stay on the phone and go
   through at the next sign-in on it.
+- MUST 13.11 (7 Dec 2026, product owner) **Password boxes** (sign-in, create account, the driver link, plan setup,
+  delete account; everyone): the phone never capitalises, corrects or suggests words in them (an Android tester's
+  first letter came out as a capital behind the dots, so a correct password was refused). Android's password autofill
+  works in them.
+- MUST 13.12 (7 Dec 2026) Every password box has an **eye button**: tapping it shows what was typed, tapping again hides
+  it. Signing in works the same either way. Named in every language.
 
 ## 14. Everywhere
 

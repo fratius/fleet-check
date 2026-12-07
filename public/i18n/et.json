@@ -905,6 +905,7 @@
  "Height": "Kõrgus",
  "Height, weight, payload and cargo space.": "Kõrgus, mass, kandevõime ja kaubaruum.",
  "Hi {name},": "Tere, {name}!",
+ "Hide password": "Peida parool",
  "High confidence, {pct}%": "Kõrge kindlus, {pct}%",
  "High-voltage system": "Kõrgepingesüsteem",
  "Hold the phone upright.": "Hoia telefoni püsti.",
@@ -1843,6 +1844,7 @@
   "other": "Näita kõiki {n} kaubikut"
  },
  "Show on the van": "Näita kaubikul",
+ "Show password": "Näita parooli",
  "Show {n} earlier appointments": {
   "one": "Näita {n} varasemat broneeringut",
   "other": "Näita {n} varasemat broneeringut"

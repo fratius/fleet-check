@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, View } from 'react-native';
 
 import { LanguageLink } from '@/components/language';
-import { Button, Card, Field, Notice, Pill, Row, Screen, Segmented, T, fmtWhen, useColors } from '@/components/ui';
+import { Button, Card, Field, Notice, PasswordField, Pill, Row, Screen, Segmented, T, fmtWhen, useColors } from '@/components/ui';
 import { lang, t, tj } from '@/lib/i18n';
 import { device } from '@/lib/install';
 import { inviteUrl, loadWebUrl } from '@/lib/people';
@@ -145,7 +145,7 @@ export default function Join() {
             <>
               <Segmented label={t('Account')} value={mode} onChange={(k) => { setMode(k); setErr(null); }} options={[['up', t('New account')], ['in', t('I have one')]]} />
               <Field label={t('Email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" />
-              <Field label={t('Password')} hint={mode === 'up' ? t('at least 6 characters') : undefined} value={password} onChangeText={setPassword} secureTextEntry textContentType={mode === 'up' ? 'newPassword' : 'password'} />
+              <PasswordField label={t('Password')} hint={mode === 'up' ? t('at least 6 characters') : undefined} value={password} onChangeText={setPassword} isNew={mode === 'up'} />
             </>
           )}
         </Card>
@@ -302,7 +302,7 @@ function CompanyJoin({ token, peek, onPeek }: { token: string; peek: InvitePeek;
             <>
               <Segmented label={t('Account')} value={mode} onChange={(k) => { setMode(k); setErr(null); setInfo(null); }} options={[['up', t('New account')], ['in', t('I have one')]]} />
               <Field label={t('Email')} hint={mode === 'up' ? t('Tip: use the same email as in your Amazon app.') : undefined} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" />
-              <Field label={t('Password')} hint={mode === 'up' ? t('Choose a safe password of your own, at least 6 characters.') : undefined} value={password} onChangeText={setPassword} secureTextEntry textContentType={mode === 'up' ? 'newPassword' : 'password'} />
+              <PasswordField label={t('Password')} hint={mode === 'up' ? t('Choose a safe password of your own, at least 6 characters.') : undefined} value={password} onChangeText={setPassword} isNew={mode === 'up'} />
               {mode === 'in' ? <Row><Button small v="link" title={t('Forgot your password?')} onPress={forgot} disabled={busy} /></Row> : null}
             </>
           )}

@@ -6,7 +6,7 @@ import {
   useColorScheme, useWindowDimensions, type PressableProps, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
+import RNSvg, { Circle, Line, Path, SvgXml } from 'react-native-svg';
 
 import { GONE, photoLookup, photoUrl } from '@/lib/images';
 import { comma, fmtTime, lang, loc, t } from '@/lib/i18n';
@@ -249,6 +249,35 @@ export function Field({ label, hint, error, after, ...props }: {
       {after ? <View style={{ flexDirection: 'row', gap: 6, alignItems: 'stretch' }}>{box}{after}</View> : box}
       {error ? <T v="hint" color={c.alert}>{error}</T> : null}
     </View>
+  );
+}
+
+/**
+ * Every password box of the app. Never capitalises, corrects or suggests: React Native starts every text box with a
+ * capital letter unless told otherwise, and Samsung's keyboard (and others) honour that in password boxes on Android,
+ * so a typed "abc12345" reached Firebase as "Abc12345" behind the dots: "Email or password is wrong" after a correct
+ * password reset (tester, 7 Dec 2026). Android's password autofill is offered (`autoComplete`). The eye shows what was
+ * typed; shown, Android gets its visible-password keyboard (no suggestions either). tests/password.test.mjs fails on a
+ * `secureTextEntry` anywhere else.
+ */
+export function PasswordField({ isNew, ...props }: { label: string; hint?: string; error?: string | null; isNew?: boolean } & Omit<TextInputProps, 'secureTextEntry'>) {
+  const c = useColors();
+  const [show, setShow] = useState(false);
+  const eye = (
+    <Pressable accessibilityRole="button" accessibilityLabel={show ? t('Hide password') : t('Show password')} accessibilityState={{ selected: show }}
+      testID="password-eye" onPress={() => setShow((x) => !x)} hitSlop={4}
+      style={({ pressed }) => ({ width: 52, minHeight: 48, borderWidth: 2, borderColor: c.ink, borderRadius: 4, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <RNSvg width={26} height={26} viewBox="0 0 24 24">
+        <Path d="M2 12 C5 6.5 8.5 5 12 5 C15.5 5 19 6.5 22 12 C19 17.5 15.5 19 12 19 C8.5 19 5 17.5 2 12 Z" stroke={c.ink} strokeWidth={2} fill="none" strokeLinejoin="round" />
+        <Circle cx={12} cy={12} r={3.2} stroke={c.ink} strokeWidth={2} fill={show ? c.ink : 'none'} />
+        {show ? null : <Line x1={4} y1={20} x2={20} y2={4} stroke={c.ink} strokeWidth={2} strokeLinecap="round" />}
+      </RNSvg>
+    </Pressable>
+  );
+  return (
+    <Field {...props} after={eye} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} spellCheck={false}
+      autoComplete={isNew ? 'new-password' : 'current-password'} textContentType={isNew ? 'newPassword' : 'password'} importantForAutofill="yes"
+      keyboardType={show && Platform.OS === 'android' ? 'visible-password' : 'default'} />
   );
 }
 

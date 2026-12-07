@@ -7,7 +7,7 @@ import { LegalLinks } from '@/components/legal';
 import { AllCompanies } from '@/components/companies';
 import { LanguageLink } from '@/components/language';
 import { AcceptTerms } from '@/components/terms';
-import { Button, Card, Field, Notice, Row, Screen, Segmented, T, fmtWhen, useColors } from '@/components/ui';
+import { Button, Card, Field, Notice, PasswordField, Row, Screen, Segmented, T, fmtWhen, useColors } from '@/components/ui';
 import { TERMS_VERSION, TRIAL_DAYS, payMode, signupIntent, type PayMode } from '@/lib/billing';
 import { tokenFrom, useSignedUpAsDriver, watchMyJoinRequest, watchMyProfile, type MyProfile } from '@/lib/people';
 import { t } from '@/lib/i18n';
@@ -112,7 +112,7 @@ export default function SignIn() {
         <Card>
           {mode === 'up' ? <Field label={t('Your name')} value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" /> : null}
           <Field label={t('Email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" />
-          <Field label={t('Password')} value={password} onChangeText={setPassword} secureTextEntry textContentType={mode === 'up' ? 'newPassword' : 'password'}
+          <PasswordField label={t('Password')} value={password} onChangeText={setPassword} isNew={mode === 'up'}
             onSubmitEditing={() => run(() => mode === 'in' ? s.signIn(email, password) : s.signUp(email, password, name))} />
           <Button v="primary" wide title={mode === 'in' ? t('Sign in') : t('Create account')} loading={busy}
             onPress={() => {

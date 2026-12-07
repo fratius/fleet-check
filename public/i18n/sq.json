@@ -905,6 +905,7 @@
  "Height": "Lartësia",
  "Height, weight, payload and cargo space.": "Lartësia, pesha, kapaciteti mbajtës dhe hapësira e ngarkesës.",
  "Hi {name},": "Përshëndetje, {name},",
+ "Hide password": "Fshih fjalëkalimin",
  "High confidence, {pct}%": "Siguri e lartë, {pct}%",
  "High-voltage system": "Sistemi i tensionit të lartë",
  "Hold the phone upright.": "Mbaje telefonin drejt.",
@@ -1843,6 +1844,7 @@
   "other": "Shfaq të gjithë {n} furgonët"
  },
  "Show on the van": "Shfaq në furgon",
+ "Show password": "Shfaq fjalëkalimin",
  "Show {n} earlier appointments": {
   "one": "Shfaq {n} takim të mëparshëm",
   "other": "Shfaq {n} takime të mëparshme"

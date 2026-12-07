@@ -905,6 +905,7 @@
  "Height": "Ύψος",
  "Height, weight, payload and cargo space.": "Ύψος, βάρος, ωφέλιμο φορτίο και χώρος φόρτωσης.",
  "Hi {name},": "Γεια σας, {name},",
+ "Hide password": "Απόκρυψη κωδικού",
  "High confidence, {pct}%": "Υψηλή βεβαιότητα, {pct}%",
  "High-voltage system": "Σύστημα υψηλής τάσης",
  "Hold the phone upright.": "Κρατήστε το κινητό όρθιο.",
@@ -1843,6 +1844,7 @@
   "other": "Εμφάνιση και των {n} βαν"
  },
  "Show on the van": "Εμφάνιση στο βαν",
+ "Show password": "Εμφάνιση κωδικού",
  "Show {n} earlier appointments": {
   "one": "Εμφάνιση {n} προηγούμενου ραντεβού",
   "other": "Εμφάνιση {n} προηγούμενων ραντεβού"
