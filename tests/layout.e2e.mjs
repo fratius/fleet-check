@@ -333,7 +333,7 @@ test('cause 4.3: on the driver link, a last name over 40 characters is refused w
     await page.getByLabel('Last name').fill('L'.repeat(41));
     await page.locator('text=/at most 40 characters/ >> visible=true').first().waitFor({ timeout: 10_000 });
     await page.getByLabel('Email').fill('nina.layout@example.com');
-    await page.getByLabel('Password').fill('layout-pass-9');
+    await page.getByLabel('Password', { exact: true }).fill('layout-pass-9');
     await page.locator('[role=button] >> text=/Send|Sign up|request/i >> visible=true').last().click();
     await page.waitForTimeout(3000);
     await page.locator('text=/at most 40 characters/ >> visible=true').first().waitFor({ timeout: 10_000 });
