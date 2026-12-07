@@ -905,6 +905,7 @@
  "Height": "Magasság",
  "Height, weight, payload and cargo space.": "Magasság, tömeg, hasznos teher és raktér.",
  "Hi {name},": "Szia, {name}!",
+ "Hide password": "Jelszó elrejtése",
  "High confidence, {pct}%": "Nagy biztonság, {pct}%",
  "High-voltage system": "Nagyfeszültségű rendszer",
  "Hold the phone upright.": "Tartsd a telefont állítva.",
@@ -1843,6 +1844,7 @@
   "other": "Mind a(z) {n} furgon mutatása"
  },
  "Show on the van": "Megjelenítés a furgonon",
+ "Show password": "Jelszó megjelenítése",
  "Show {n} earlier appointments": {
   "one": "{n} korábbi időpont mutatása",
   "other": "{n} korábbi időpont mutatása"

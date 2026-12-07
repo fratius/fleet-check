@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, ConfirmButton, Field, T, useColors } from '@/components/ui';
+import { Button, Card, ConfirmButton, PasswordField, T, useColors } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { authMessage, useSession } from '@/lib/session';
 import { ai } from '@/lib/store';
@@ -58,7 +58,7 @@ export function DeleteAccount() {
       {plan && !blocked.length ? (
         <>
           {/* Typing again clears the last try's message, so each try is answered on its own (blind test, cause 5.6). */}
-          <Field label={t('Password')} value={password} onChangeText={(x) => { setPassword(x); setErr(null); }} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" />
+          <PasswordField label={t('Password')} value={password} onChangeText={(x) => { setPassword(x); setErr(null); }} />
           <ConfirmButton v="danger" wide title={t('Delete my account')} armedTitle={t('Tap again to delete your account for good')} loading={busy} onConfirm={go} />
         </>
       ) : null}

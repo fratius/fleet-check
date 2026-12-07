@@ -905,6 +905,7 @@
  "Height": "Yükseklik",
  "Height, weight, payload and cargo space.": "Yükseklik, ağırlık, taşıma kapasitesi ve yük alanı.",
  "Hi {name},": "Merhaba {name},",
+ "Hide password": "Şifreyi gizle",
  "High confidence, {pct}%": "Yüksek güven, %{pct}",
  "High-voltage system": "Yüksek voltaj sistemi",
  "Hold the phone upright.": "Telefonu dik tutun.",
@@ -1843,6 +1844,7 @@
   "other": "{n} panelvanın tümünü göster"
  },
  "Show on the van": "Panelvanda göster",
+ "Show password": "Şifreyi göster",
  "Show {n} earlier appointments": {
   "one": "{n} önceki randevuyu göster",
   "other": "{n} önceki randevuyu göster"

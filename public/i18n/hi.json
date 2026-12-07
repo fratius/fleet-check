@@ -905,6 +905,7 @@
  "Height": "ऊँचाई",
  "Height, weight, payload and cargo space.": "ऊँचाई, वज़न, पेलोड और सामान की जगह।",
  "Hi {name},": "नमस्ते {name},",
+ "Hide password": "पासवर्ड छिपाएँ",
  "High confidence, {pct}%": "ज़्यादा भरोसा, {pct}%",
  "High-voltage system": "हाई-वोल्टेज सिस्टम",
  "Hold the phone upright.": "फ़ोन सीधा पकड़ें।",
@@ -1843,6 +1844,7 @@
   "other": "सभी {n} वैन दिखाएँ"
  },
  "Show on the van": "वैन पर दिखाएँ",
+ "Show password": "पासवर्ड दिखाएँ",
  "Show {n} earlier appointments": {
   "one": "{n} पिछला अपॉइंटमेंट दिखाएँ",
   "other": "{n} पिछले अपॉइंटमेंट दिखाएँ"

@@ -949,6 +949,7 @@
  "Height": "Висота",
  "Height, weight, payload and cargo space.": "Висота, маса, вантажопідйомність і вантажний об'єм.",
  "Hi {name},": "Вітаємо, {name}!",
+ "Hide password": "Сховати пароль",
  "High confidence, {pct}%": "Висока впевненість, {pct}%",
  "High-voltage system": "Високовольтна система",
  "Hold the phone upright.": "Тримайте телефон вертикально.",
@@ -1933,6 +1934,7 @@
   "other": "Показати всі {n} фургони"
  },
  "Show on the van": "Показати на фургоні",
+ "Show password": "Показати пароль",
  "Show {n} earlier appointments": {
   "one": "Показати {n} попередній запис",
   "few": "Показати {n} попередні записи",

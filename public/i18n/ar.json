@@ -993,6 +993,7 @@
  "Height": "الارتفاع",
  "Height, weight, payload and cargo space.": "الارتفاع والوزن والحمولة ومساحة الشحن.",
  "Hi {name},": "مرحبًا {name}،",
+ "Hide password": "إخفاء كلمة المرور",
  "High confidence, {pct}%": "ثقة عالية، {pct}%",
  "High-voltage system": "نظام الجهد العالي",
  "Hold the phone upright.": "أمسك الهاتف بشكل عمودي.",
@@ -2023,6 +2024,7 @@
   "other": "عرض كل {n} فان"
  },
  "Show on the van": "عرض على الفان",
+ "Show password": "إظهار كلمة المرور",
  "Show {n} earlier appointments": {
   "zero": "عرض {n} موعد سابق",
   "one": "عرض موعد سابق واحد",

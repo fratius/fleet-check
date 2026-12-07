@@ -949,6 +949,7 @@
  "Height": "Višina",
  "Height, weight, payload and cargo space.": "Višina, masa, nosilnost in tovorni prostor.",
  "Hi {name},": "Pozdravljeni, {name},",
+ "Hide password": "Skrij geslo",
  "High confidence, {pct}%": "Visoka gotovost, {pct} %",
  "High-voltage system": "Visokonapetostni sistem",
  "Hold the phone upright.": "Držite telefon pokonci.",
@@ -1933,6 +1934,7 @@
   "other": "Pokaži vseh {n} kombijev"
  },
  "Show on the van": "Prikaži na kombiju",
+ "Show password": "Pokaži geslo",
  "Show {n} earlier appointments": {
   "one": "Pokaži {n} prejšnji termin",
   "two": "Pokaži {n} prejšnja termina",

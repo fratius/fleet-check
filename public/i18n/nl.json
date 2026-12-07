@@ -905,6 +905,7 @@
  "Height": "Hoogte",
  "Height, weight, payload and cargo space.": "Hoogte, gewicht, laadvermogen en laadruimte.",
  "Hi {name},": "Hoi {name},",
+ "Hide password": "Wachtwoord verbergen",
  "High confidence, {pct}%": "Hoge zekerheid, {pct}%",
  "High-voltage system": "Hoogspanningssysteem",
  "Hold the phone upright.": "Houd de telefoon rechtop.",
@@ -1843,6 +1844,7 @@
   "other": "Alle {n} bestelbussen tonen"
  },
  "Show on the van": "Op de bestelbus tonen",
+ "Show password": "Wachtwoord tonen",
  "Show {n} earlier appointments": {
   "one": "{n} eerdere afspraak tonen",
   "other": "{n} eerdere afspraken tonen"

@@ -905,6 +905,7 @@
  "Height": "Høyde",
  "Height, weight, payload and cargo space.": "Høyde, vekt, nyttelast og lasterom.",
  "Hi {name},": "Hei {name},",
+ "Hide password": "Skjul passord",
  "High confidence, {pct}%": "Høy sikkerhet, {pct} %",
  "High-voltage system": "Høyspenningssystem",
  "Hold the phone upright.": "Hold telefonen stående.",
@@ -1843,6 +1844,7 @@
   "other": "Vis alle {n} varebiler"
  },
  "Show on the van": "Vis på varebilen",
+ "Show password": "Vis passord",
  "Show {n} earlier appointments": {
   "one": "Vis {n} tidligere avtale",
   "other": "Vis {n} tidligere avtaler"

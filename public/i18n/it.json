@@ -913,6 +913,7 @@
  "Height": "Altezza",
  "Height, weight, payload and cargo space.": "Altezza, peso, portata e vano di carico.",
  "Hi {name},": "Ciao {name},",
+ "Hide password": "Nascondi password",
  "High confidence, {pct}%": "Certezza alta, {pct}%",
  "High-voltage system": "Impianto ad alta tensione",
  "Hold the phone upright.": "Tieni il telefono in verticale.",
@@ -1859,6 +1860,7 @@
   "other": "Mostra tutti i {n} furgoni"
  },
  "Show on the van": "Mostra sul furgone",
+ "Show password": "Mostra password",
  "Show {n} earlier appointments": {
   "one": "Mostra {n} appuntamento precedente",
   "many": "Mostra {n} appuntamenti precedenti",

@@ -927,6 +927,7 @@
  "Height": "Înălțime",
  "Height, weight, payload and cargo space.": "Înălțime, masă, sarcină utilă și spațiu de încărcare.",
  "Hi {name},": "Bună, {name},",
+ "Hide password": "Ascunde parola",
  "High confidence, {pct}%": "Încredere mare, {pct}%",
  "High-voltage system": "Sistem de înaltă tensiune",
  "Hold the phone upright.": "Ține telefonul vertical.",
@@ -1893,6 +1894,7 @@
   "other": "Arată toate cele {n} de dube"
  },
  "Show on the van": "Arată pe dubă",
+ "Show password": "Arată parola",
  "Show {n} earlier appointments": {
   "one": "Arată {n} programare anterioară",
   "few": "Arată {n} programări anterioare",

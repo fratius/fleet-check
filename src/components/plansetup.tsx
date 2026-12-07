@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { CardForm, cardFormSupported, type CardApi } from '@/components/cardform';
 import { AcceptTerms } from '@/components/terms';
-import { Button, Card, F, Field, Notice, Segmented, T, hs, useColors } from '@/components/ui';
+import { Button, Card, F, Field, Notice, PasswordField, Segmented, T, hs, useColors } from '@/components/ui';
 import {
   PLAN_IDS, PLAN_NAME, PLAN_VANS, PRICE_CENTS, TERMS_VERSION, TRIAL_DAYS, earlyBird, euro, netCents, offered, planCents, signupDone, standing, type Interval, type PlanId,
 } from '@/lib/billing';
@@ -242,7 +242,7 @@ export function PlanSetup({ org, plan: wantPlan, interval: wantInterval, offer: 
           <T v="h3">{t('Your account')}</T>
           <Field label={t('Your name')} value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />
           <Field label={t('Email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" />
-          <Field label={t('Password')} hint={t('at least 6 characters')} value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" />
+          <PasswordField label={t('Password')} hint={t('at least 6 characters')} value={password} onChangeText={setPassword} isNew />
         </Card>
       ) : null}
 

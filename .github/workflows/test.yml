@@ -239,6 +239,9 @@ jobs:
         run: node --test tests/waiting.test.mjs
       - name: A confirmation waits for the second tap, however slow (no timer)
         run: node --test tests/confirm.test.mjs
+      # Tester, 7 Dec 2026: Android capitalised the first letter of passwords behind the dots.
+      - name: Password boxes never capitalise or correct, and show what was typed
+        run: node --test tests/password.test.mjs
       - name: Dates, times, sentences, names and search in every language
         run: node --import ./tests/alias.mjs --test tests/formats.test.mjs
       # Blind test, 26 Nov 2026, "Other": the version line, Deploy's payment step, the demo's VINs, the video hint.

@@ -905,6 +905,7 @@
  "Height": "Korkeus",
  "Height, weight, payload and cargo space.": "Korkeus, paino, kantavuus ja tavaratila.",
  "Hi {name},": "Hei {name},",
+ "Hide password": "Piilota salasana",
  "High confidence, {pct}%": "Korkea varmuus, {pct} %",
  "High-voltage system": "Suurjännitejärjestelmä",
  "Hold the phone upright.": "Pidä puhelin pystyssä.",
@@ -1843,6 +1844,7 @@
   "other": "Näytä kaikki {n} pakettiautoa"
  },
  "Show on the van": "Näytä pakettiautossa",
+ "Show password": "Näytä salasana",
  "Show {n} earlier appointments": {
   "one": "Näytä {n} aiempi varattu aika",
   "other": "Näytä {n} aiempaa varattua aikaa"

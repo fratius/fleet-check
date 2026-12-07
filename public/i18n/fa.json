@@ -905,6 +905,7 @@
  "Height": "ارتفاع",
  "Height, weight, payload and cargo space.": "ارتفاع، وزن، ظرفیت بار و فضای بار.",
  "Hi {name},": "سلام {name}،",
+ "Hide password": "پنهان کردن رمز عبور",
  "High confidence, {pct}%": "اطمینان بالا، {pct}%",
  "High-voltage system": "سیستم ولتاژ بالا",
  "Hold the phone upright.": "گوشی را عمودی نگه دارید.",
@@ -1843,6 +1844,7 @@
   "other": "نمایش همه {n} ون"
  },
  "Show on the van": "نمایش روی ون",
+ "Show password": "نمایش رمز عبور",
  "Show {n} earlier appointments": {
   "one": "نمایش {n} نوبت قبلی",
   "other": "نمایش {n} نوبت قبلی"
