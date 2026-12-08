@@ -239,6 +239,12 @@ a decision about what the app must do, so it goes in a pull request of its own t
   full (40 MB free). Free up some space, then try again."), at Use photo, when photos are added or identified, and
   at Save; nothing taken is thrown away. A photo that still can't be opened is named by its number, with the phone's
   reason in small print under the message. All of it in every language.
+- MUST 5.31 (8 Dec 2026, product owner; tester on an Android phone) A sideways frame (corners, a car's sides), the phone
+  held as the screen says: the photo is stored the right way up on Android and iPhone, so the van stands on its wheels
+  in the summary, on the walk-around page, in the review and in the damage check; pick-ups and drop-offs too.
+- MUST 5.32 (8 Dec 2026) After a photo, the review shows it exactly as the camera did, lined up with the outline.
+- MUST 5.33 (8 Dec 2026) Photos stored lying on their side before are turned upright once on the server, with the damage
+  spots marked on them; until a van has an upright photo of a frame, the automatic comparison skips that frame.
 
 ## 6. Review and the damage record
 

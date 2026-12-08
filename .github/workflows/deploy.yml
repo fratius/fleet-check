@@ -337,6 +337,10 @@ jobs:
         env:
           PROJECT: ${{ steps.auth.outputs.project_id }}
         run: node functions/scripts/van-records.cjs
+      - name: Turn upright the walk-around photos an Android bug stored lying on their side (each walk-around once)
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+        run: node --import ./tests/alias.mjs scripts/turn-sideways.mjs
       - name: Give every company its driver link (the ones made before every company had one)
         env:
           PROJECT: ${{ steps.auth.outputs.project_id }}

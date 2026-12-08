@@ -25,12 +25,15 @@ export const MAX_MORE = 2;
 export const MAX_FRAMES = 30;
 
 export type Box = [number, number, number, number];
-export interface WalkPhoto { n: number; label: string; path?: string; takenAt?: number }
+export interface WalkPhoto { n: number; label: string; path?: string; takenAt?: number; w?: number; h?: number }
 export interface WalkLite {
   id: string; createdAt: number; source?: string; photos?: WalkPhoto[]; mediaDeletedAt?: number | null; demo?: boolean;
 }
 /** The earlier photo a frame is compared with. */
 export interface Ref { walkId: string; n: number; label: string; path: string; at: number }
+
+/** Two photos of the same frame, one wider and one taller than wide (sizes known): one of them lies on its side. */
+export const crosswise = (a: WalkPhoto, b: WalkPhoto) => !!(a.w && a.h && b.w && b.h) && (a.w > a.h) !== (b.w > b.h);
 
 /**
  * For each photo of a walk-around, the newest earlier photo of the same frame of the van: frames are matched by their
@@ -45,7 +48,11 @@ export function pickRefs(walk: WalkLite, earlier: WalkLite[]): (Ref | null)[] {
   return (walk.photos || []).map((p) => {
     for (const w of older) {
       const q = (w.photos || []).find((x) => x.label === p.label && x.path);
-      if (q) return { walkId: w.id, n: q.n, label: q.label, path: q.path!, at: typeof q.takenAt === 'number' ? q.takenAt : w.createdAt };
+      if (!q) continue;
+      // A photo lying on its side (an Android bug until 8 Dec 2026, src/lib/sideways.ts) is never compared with one
+      // standing upright: it would only find false damage. An earlier one facing the same way is used, else none.
+      if (crosswise(p, q)) continue;
+      return { walkId: w.id, n: q.n, label: q.label, path: q.path!, at: typeof q.takenAt === 'number' ? q.takenAt : w.createdAt };
     }
     return null;
   });
