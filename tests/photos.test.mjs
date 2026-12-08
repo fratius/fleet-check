@@ -20,13 +20,13 @@ const scan = read('app/scan/[id].tsx');
 test('A1: a walk-around photo is shrunk as soon as it is taken, and the camera\'s full-size file deleted after', () => {
   const shoot = fn(scan, 'const shoot = async () => {');
   const taken = shoot.indexOf('takePictureAsync');
-  assert.ok(shoot.indexOf('await prepare(p.uri', taken) > taken && shoot.indexOf('await upright(p.uri', taken) > taken, 'prepare/upright right after the photo');
-  assert.match(shoot, /setPending\(\{ \.\.\.shot, view: p\.uri \}\)/, 'the shrunk copy is the one used; the full-size file is only shown');
+  assert.ok(shoot.indexOf('await prepare(p.uri', taken) > taken, 'shrunk right after the photo');
+  assert.match(shoot, /setPending\(\{ \.\.\.shot, turned \}\)/, 'the shrunk copy is the one used and shown');
+  assert.match(shoot, /dropTemp\(p\.uri\);\n/, 'the camera\'s full-size file is deleted at once');
   const use = fn(scan, 'const use = () => {');
   assert.match(use, /small: true/, 'marked as already shrunk');
-  assert.match(use, /dropTemp\(pending\.view\)/, 'the camera\'s file goes once the photo is used');
   const retake = fn(scan, 'const retake = () => {');
-  assert.match(retake, /dropTemp\(pending\.view\); dropTemp\(pending\.uri\)/, 'a retake deletes both files');
+  assert.match(retake, /dropTemp\(pending\.uri\)/, 'a retake deletes its photo');
 });
 
 test('A1: each used photo is moved into the draft\'s folder (which Android does not empty) and shown from there', () => {
