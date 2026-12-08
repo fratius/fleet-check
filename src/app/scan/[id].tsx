@@ -88,7 +88,8 @@ export default function ScanScreen() {
   const [camDetail, setCamDetail] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [slots, setSlots] = useState<Slot[]>(() => frames.map(() => null));
-  const [pending, setPending] = useState<{ uri: string; w: number; h: number } | null>(null);
+  // `turned`: the photo opened lying on its side and was stored turned upright (lib/sideways.ts).
+  const [pending, setPending] = useState<{ uri: string; w: number; h: number; turned: boolean } | null>(null);
   // The photo check of the photo under review (lib/quality.ts): 'checking' until it's measured, null if it couldn't be.
   const [quality, setQuality] = useState<PhotoQuality | null | 'checking'>(null);
   const checkSeq = useRef(0);
@@ -329,14 +330,15 @@ export default function ScanScreen() {
         // newest photo of a walk-around was left); the camera's own file is deleted. A sideways frame's photo is stored
         // the right way up: turned when it opens lying on its side, decided on the photo as it opens, not on the
         // camera's numbers (lib/sideways.ts: an Android photo was turned twice).
-        let shot: { uri: string; w: number; h: number };
+        let shot: { uri: string; w: number; h: number }, turned = false;
         try {
           shot = await prepare(p.uri, p.width, p.height);
-          if (liesOnSide(land, shot.w, shot.h)) { const up = await upright(shot.uri); dropTemp(shot.uri); shot = up; }
+          turned = liesOnSide(land, shot.w, shot.h);
+          if (turned) { const up = await upright(shot.uri); dropTemp(shot.uri); shot = up; }
         } catch (e) { dropTemp(p.uri); setCamErr(whyFailed(e)); setCamDetail(failDetail(e)); return; }
         dropTemp(p.uri);
         setCamErr(null); setCamDetail(null);
-        setPending(shot); setPhase('review');
+        setPending({ ...shot, turned }); setPhase('review');
         const seq = ++checkSeq.current;
         setQuality('checking');
         checkPhoto(shot.uri).then((q) => { if (seq === checkSeq.current) setQuality(q); });
@@ -534,9 +536,11 @@ export default function ScanScreen() {
           <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" ratio="4:3" enableTorch={torch && phase === 'aim'} animateShutter
             onCameraReady={() => setReady(true)} onMountError={(e) => setCamErr(e.message || t('The camera couldn\'t start.'))} />
           {phase === 'review' && pending ? (
-            // As the camera showed it: a sideways frame's photo (stored upright) is turned a quarter clockwise in the
-            // upright box, as the outline is drawn; only a browser that turned the page shows it flat.
-            land && !wide
+            // As the camera showed it: in the phone apps (screen kept upright) a sideways frame's preview always lies
+            // on its side, so the stored upright photo is turned a quarter clockwise in the upright box, as the outline
+            // is drawn. In a browser the preview is the camera's picture as it comes: turned back only if it came
+            // lying on its side; a browser that turned the page shows it flat.
+            land && !wide && (Platform.OS !== 'web' || pending.turned)
               ? <Image source={{ uri: pending.uri }} contentFit="cover"
                   style={{ position: 'absolute', width: boxH, height: boxW, left: (boxW - boxH) / 2, top: (boxH - boxW) / 2, transform: [{ rotate: '90deg' }] }} />
               : <Image source={{ uri: pending.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />

@@ -22,12 +22,12 @@ test('A1/A4 (Android and iPhone): turned only when the photo, as it opens, lies 
   assert.equal(liesOnSide(false, 1800, 2400), false);
   // The decision is made on the shrunk photo as it opened, not on the camera's numbers (p.width, p.height).
   assert.doesNotMatch(shoot, /p\.width < p\.height/);
-  assert.match(shoot, /shot = await prepare\(p\.uri, p\.width, p\.height\);\n\s+if \(liesOnSide\(land, shot\.w, shot\.h\)\) \{ const up = await upright\(shot\.uri\)/);
+  assert.match(shoot, /shot = await prepare\(p\.uri, p\.width, p\.height\);\n\s+turned = liesOnSide\(land, shot\.w, shot\.h\);\n\s+if \(turned\) \{ const up = await upright\(shot\.uri\)/);
 });
 
 test('A2: the review shows the photo as the camera did: a sideways frame\'s upright photo turned a quarter clockwise in the upright box', () => {
   const review = scan.slice(scan.indexOf("{phase === 'review' && pending ? ("), scan.indexOf('<View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg xml={xml}'));
-  assert.match(review, /land && !wide/);
+  assert.match(review, /land && !wide && \(Platform\.OS !== 'web' \|\| pending\.turned\)/, 'phones always; a browser only when its picture came lying on its side');
   assert.match(review, /width: boxH, height: boxW, left: \(boxW - boxH\) \/ 2, top: \(boxH - boxW\) \/ 2, transform: \[\{ rotate: '90deg' \}\]/);
   assert.doesNotMatch(review, /pending\.view/, 'the stored photo, not the camera\'s file (which Android shows upright)');
   // The other way round from upright(): that turns a photo lying on its side a quarter anticlockwise.

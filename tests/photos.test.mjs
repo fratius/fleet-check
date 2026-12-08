@@ -21,7 +21,7 @@ test('A1: a walk-around photo is shrunk as soon as it is taken, and the camera\'
   const shoot = fn(scan, 'const shoot = async () => {');
   const taken = shoot.indexOf('takePictureAsync');
   assert.ok(shoot.indexOf('await prepare(p.uri', taken) > taken, 'shrunk right after the photo');
-  assert.match(shoot, /setPending\(shot\)/, 'the shrunk copy is the one used and shown');
+  assert.match(shoot, /setPending\(\{ \.\.\.shot, turned \}\)/, 'the shrunk copy is the one used and shown');
   assert.match(shoot, /dropTemp\(p\.uri\);\n/, 'the camera\'s full-size file is deleted at once');
   const use = fn(scan, 'const use = () => {');
   assert.match(use, /small: true/, 'marked as already shrunk');
