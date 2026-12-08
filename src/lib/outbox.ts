@@ -6,8 +6,8 @@ import { Platform } from 'react-native';
 import { fb } from './firebase';
 import { flash } from './flash';
 import { again, source, t, type Source } from './i18n';
-import { newId, prepare, putBlob } from './images';
-import { dropKept, keepFile, keptBlob, keptSize, sweepKept } from './keep';
+import { newId, photoError, prepare, putBlob } from './images';
+import { dropKept, keepFile, keptBlob, keptSize, needSpace, sweepKept, sweepPicked } from './keep';
 import { pruneDrafts } from './walkdraft';
 import { awake, nap, netKind, retrying } from './net';
 import { Outbox, staleRecord, type Change, type Job, type Live, type OutFile, type Then } from './outboxcore';
@@ -112,6 +112,7 @@ function ready() {
       if (Array.isArray(list)) outbox.load(list as Job[]);
       await sweepKept(new Set(outbox.jobs.map((j) => j.id)));
       await pruneDrafts();
+      sweepPicked();
     }).catch(() => {});
   }
   return loading;
@@ -275,11 +276,16 @@ export async function queueWalk(o: {
   const files: OutFile[] = [];
   const photos: Photo[] = [];
   try {
+    needSpace();
     for (let i = 0; i < o.shots.length; i++) {
       const s = o.shots[i];
-      const p = await prepare(s.uri, s.w, s.h);
       const name = `${String(s.n).padStart(2, '0')}.jpg`;
-      const key = await keepFile(id, name, { uri: p.uri, move: true });
+      let p: { uri: string; w: number; h: number }, key: string;
+      try {
+        // Shrunk when it was taken (`small`): copied as it is from the draft, which goes once this is queued.
+        p = s.small ? { uri: s.uri, w: s.w, h: s.h } : await prepare(s.uri, s.w, s.h);
+        key = await keepFile(id, name, { uri: p.uri, move: !s.small });
+      } catch (e) { throw photoError(e, s.n); }
       const path = `orgs/${o.orgId}/walkarounds/${id}/${name}`;
       files.push({ key, path, mime: 'image/jpeg', size: await keptSize(key) });
       photos.push({ n: s.n, label: s.label, w: p.w, h: p.h, takenAt: s.takenAt, path, ...(s.q ? { q: s.q } : {}) });

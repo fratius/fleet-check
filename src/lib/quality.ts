@@ -8,10 +8,11 @@
  *
  * The limits below are a first guess and must be checked against the pilot companies' photos.
  */
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat, type ImageManipulatorContext, type ImageRef } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 
 import { N_ } from './i18n';
+import { dropTemp } from './keep';
 import type { PhotoQuality } from './types';
 
 /** Width of the copy that is measured (a phone photo is about 3000 px: 1 px here is about 5 there). */
@@ -28,17 +29,25 @@ export const LIMITS = {
 
 /** Measures one photo. Null when it couldn't be read (the photo is used as it is; the reason goes to the console). */
 export async function checkPhoto(uri: string): Promise<PhotoQuality | null> {
+  let ctx: ImageManipulatorContext | null = null;
+  let img: ImageRef | null = null;
   try {
-    const ctx = ImageManipulator.manipulate(uri);
+    // Opened at most twice the measured size (never the full photo in memory), then made exactly SIZE wide, as the
+    // limits were set; the memory is let go right after, and the small copy written for the measuring is deleted.
+    ctx = ImageManipulator.manipulate(uri, { maxWidth: SIZE * 2, maxHeight: SIZE * 2 });
     ctx.resize({ width: SIZE });
-    const img = await ctx.renderAsync();
+    img = await ctx.renderAsync();
     const out = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.92, base64: true });
+    dropTemp(out.uri);
     if (!out.base64) return null;
     const raw = decode(fromBase64(out.base64), { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 64 });
     return measure(raw.data, raw.width, raw.height);
   } catch (e) {
     console.warn('The photo check could not read the photo', e);
     return null;
+  } finally {
+    try { img?.release(); } catch { /* already gone */ }
+    try { ctx?.release(); } catch { /* already gone */ }
   }
 }
 

@@ -11,13 +11,14 @@ import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Row, Screen, T, Zoo
 import { buildDamages, likelySame, manualPos, spotPos } from '@/lib/damage';
 import { comma, fmtTime, loc, N_, t, tp } from '@/lib/i18n';
 import { newId, prepare, upload } from '@/lib/images';
+import { dropTemp } from '@/lib/keep';
 import { retrying } from '@/lib/net';
 import { day, deleteFrom } from '@/lib/media';
 import { watchCheck } from '@/lib/people';
 import { Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
-import { AiError, ai, failText } from '@/lib/store';
+import { AiError, ai, failText, whyFailed } from '@/lib/store';
 import { sendCall } from '@/lib/outbox';
 import { useWaitingFor, Waiting } from '@/components/uploads';
 import { TIER_NAME, type Check, type Review, type Usage, type VerdictKind } from '@/lib/types';
@@ -124,11 +125,12 @@ function CheckView({ id }: { id: string }) {
       if (r.canceled) return;
       const a = r.assets[0];
       const prep = await prepare(a.uri, a.width, a.height);
+      dropTemp(a.uri); // the camera's full-size file: the shrunk copy is what's sent
       setLocal((L) => { const cur = (L[spot] || [null, null]).slice(); cur[slot] = prep.uri; return { ...L, [spot]: cur }; });
     } catch (e) {
       // The camera that didn't open, or a photo that couldn't be got ready afterwards: not the same thing.
       console.warn('A close-up failed:', e);
-      setErr((e as { code?: string } | null)?.code === 'photo/unreadable' ? t('Couldn\'t open the photos.') : t('Couldn\'t open the camera.'));
+      setErr(String((e as { code?: unknown } | null)?.code || '').startsWith('photo/') ? whyFailed(e) : t('Couldn\'t open the camera.'));
     }
   };
 

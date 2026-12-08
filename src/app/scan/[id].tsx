@@ -14,8 +14,10 @@ import { outbox, outboxReady, queueWalk, useOutbox, type PickInfo } from '@/lib/
 import { toVansTab, usePickVan } from '@/lib/pickvan';
 import { isBehind, stateText } from '@/components/uploads';
 import { saveWalk, type LocalShot } from '@/lib/walks';
-import { newId, upright } from '@/lib/images';
-import { draftKey, dropDraft, keepDraftPhoto, loadDraft, saveDraft, type DraftSlot, type WalkDraft } from '@/lib/walkdraft';
+import { newId, photoError, prepare, upright } from '@/lib/images';
+import { dropTemp, needSpace } from '@/lib/keep';
+import { failDetail, whyFailed } from '@/lib/store';
+import { draftKey, draftPhotoUri, dropDraft, keepDraftPhoto, loadDraft, saveDraft, type DraftSlot, type WalkDraft } from '@/lib/walkdraft';
 import { ISSUE_TEXT, checkPhoto } from '@/lib/quality';
 import type { PhotoQuality } from '@/lib/types';
 import { loc, t, tp, lang } from '@/lib/i18n';
@@ -81,6 +83,8 @@ export default function ScanScreen() {
   const cam = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
   const [camErr, setCamErr] = useState<string | null>(null);
+  // The phone's own reason when a photo couldn't be shrunk or kept, in small print (lib/store.ts failDetail).
+  const [camDetail, setCamDetail] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [slots, setSlots] = useState<Slot[]>(() => frames.map(() => null));
   const [pending, setPending] = useState<{ uri: string; w: number; h: number; view: string } | null>(null);
@@ -96,6 +100,7 @@ export default function ScanScreen() {
   const [busyShot, setBusyShot] = useState(false);
   const [progress, setProgress] = useState('');
   const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [saveDetail, setSaveDetail] = useState<string | null>(null);
   // The walk-around in the outbox (lib/outbox.ts): kept on the phone, uploading, then the pick-up or drop-off.
   const [walkId, setWalkId] = useState<string | null>(null);
   const ob = useOutbox();
@@ -108,7 +113,8 @@ export default function ScanScreen() {
   const what = ho || 'walkaround';
   const dkey = s.mode === 'firebase' && s.user && s.org && id ? draftKey({ uid: s.user.uid, orgId: s.org.id, vehicleId: id, what, assignmentId: assignment || null }) : null;
   const draft = useRef<WalkDraft | null>(null);
-  const kept = useRef(new Map<number, { key: string; uri: string }>());
+  // Each photo's key in the draft, where it is now, and the address it had before it was moved there.
+  const kept = useRef(new Map<number, { key: string; uri: string; from?: string }>());
   const keeping = useRef<Promise<void>>(Promise.resolve());
   // Which draft was looked for (the account may load a moment after the screen).
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
@@ -257,7 +263,25 @@ export default function ScanScreen() {
       for (const x of next) {
         if (!x || x === 'skip') { out.push(x); continue; }
         let k = kept.current.get(x.n);
-        if (!k || k.uri !== x.uri) { k = { key: await keepDraftPhoto(d.id, x.n, x.uri), uri: x.uri }; kept.current.set(x.n, k); }
+        if (!k || (k.uri !== x.uri && k.from !== x.uri)) {
+          // The camera's shrunk photo (`small`) is moved into the draft's folder, which Android doesn't empty, and
+          // shown and sent from there; anything else is copied (tester, 8 Dec 2026).
+          let key: string;
+          try { key = await keepDraftPhoto(d.id, x.n, x.uri, !!x.small); } catch (e) {
+            const err = photoError(e, x.n);
+            console.warn('Photo not kept on this phone', err);
+            setCamErr(whyFailed(err)); setCamDetail(failDetail(err));
+            out.push(null);
+            continue;
+          }
+          const now = draftPhotoUri(key);
+          k = { key, uri: now || x.uri, from: x.uri };
+          kept.current.set(x.n, k);
+          if (now && now !== x.uri) {
+            const was = x.uri;
+            setSlots((cur) => cur.map((y) => (y && y !== 'skip' && y.n === x.n && y.uri === was ? { ...y, uri: now } : y)));
+          }
+        }
         const { uri: _uri, ...rest } = x;
         out.push({ ...rest, key: k.key });
       }
@@ -299,9 +323,16 @@ export default function ScanScreen() {
     try {
       const p = await cam.current.takePictureAsync({ quality: 0.9 });
       if (p?.uri) {
-        // Taken sideways while the screen stayed upright, the photo lies on its side: it's stored the right way up
-        // (the review shows it as the camera did).
-        const shot = land && p.width < p.height ? await upright(p.uri) : { uri: p.uri, w: p.width, h: p.height };
+        // Shrunk at once to the size it's sent at (opened already shrunk, lib/images.ts), so a full-size photo never
+        // waits in the temporary folder that Android empties when storage runs low (tester, 8 Dec 2026: only the
+        // newest photo of a walk-around was left). The camera's own file is only shown while the driver looks at it
+        // and deleted after. Taken sideways while the screen stayed upright, the photo lies on its side: it's stored
+        // the right way up (the review shows it as the camera did).
+        let shot: { uri: string; w: number; h: number };
+        try {
+          shot = land && p.width < p.height ? await upright(p.uri) : await prepare(p.uri, p.width, p.height);
+        } catch (e) { dropTemp(p.uri); setCamErr(whyFailed(e)); setCamDetail(failDetail(e)); return; }
+        setCamErr(null); setCamDetail(null);
         setPending({ ...shot, view: p.uri }); setPhase('review');
         const seq = ++checkSeq.current;
         setQuality('checking');
@@ -312,23 +343,30 @@ export default function ScanScreen() {
   };
   const use = () => {
     if (!pending) return;
+    // The phone has no room to keep it: said now, and the photo stays on the screen until there is (nothing lost).
+    try { needSpace(); } catch (e) { setCamErr(whyFailed(e)); setCamDetail(null); return; }
+    setCamErr(null); setCamDetail(null);
     const prev = slots[i];
     const shot: LocalShot = { n: f.n, label: f.label, uri: pending.uri, w: pending.w, h: pending.h, takenAt: Date.now(),
-      retakes: prev && prev !== 'skip' ? (prev.retakes || 0) + 1 : 0, q: quality && quality !== 'checking' ? quality : null };
+      retakes: prev && prev !== 'skip' ? (prev.retakes || 0) + 1 : 0, q: quality && quality !== 'checking' ? quality : null, small: true };
+    if (pending.view !== pending.uri) dropTemp(pending.view);
     checkSeq.current++; setQuality(null);
     if (prev && prev !== 'skip') setRetakes((r) => r + 1);
     const next = slots.slice(); next[i] = shot; setSlots(next); setPending(null); setResumed(null);
     keep(next);
     advance(next);
   };
-  const retake = () => { checkSeq.current++; setQuality(null); setPending(null); setRetakes((r) => r + 1); setPhase('aim'); };
+  const retake = () => {
+    if (pending) { dropTemp(pending.view); dropTemp(pending.uri); }
+    checkSeq.current++; setQuality(null); setPending(null); setRetakes((r) => r + 1); setPhase('aim');
+  };
   const skip = () => { const next = slots.slice(); next[i] = 'skip'; setSlots(next); keep(next); advance(next); };
   const save = async () => {
     const shots = slots.filter((x): x is LocalShot => !!x && x !== 'skip');
     if (!shots.length) { goAway(); return; }
     if (ho && shots.length < frames.length) return;
     if (job) { outbox.retry(job.id); return; }
-    setPhase('saving'); setSaveErr(null);
+    setPhase('saving'); setSaveErr(null); setSaveDetail(null);
     const meta = { source: 'camera' as const, frames: frames.length, skipped: slots.filter((x) => x === 'skip').length, retakes, totalMs: totalMs.current,
       ...(sp.ver >= 2 ? { overlay: sp.ver as 2 | 3 | 4 } : {}) };
     if (s.mode !== 'firebase') {
@@ -346,7 +384,9 @@ export default function ScanScreen() {
     try {
       // Every photo kept first, so the walk-around takes the draft's id: one walk-around, however often this is pressed.
       await keeping.current;
-      const wid = await queueWalk({ orgId: s.org!.id, uid: s.user!.uid, v, shots, what: ho || 'walkaround', assignmentId: assignment || null, meta, id: draft.current?.id, pick },
+      // The photos as kept in the draft (moved there after they were taken).
+      const kshots = shots.map((x) => { const k = kept.current.get(x.n); return k && (k.from === x.uri || k.uri === x.uri) ? { ...x, uri: k.uri } : x; });
+      const wid = await queueWalk({ orgId: s.org!.id, uid: s.user!.uid, v, shots: kshots, what: ho || 'walkaround', assignmentId: assignment || null, meta, id: draft.current?.id, pick },
         (d, n) => setProgress(t('Saving {done} of {total} on this phone', { done: d, total: n })));
       // Now in the outbox with its own copy of the photos: the draft goes.
       const d = draft.current;
@@ -354,8 +394,12 @@ export default function ScanScreen() {
       if (dkey) await dropDraft(dkey, d).catch(() => {});
       setWalkId(wid);
       setPhase('summary');
-    } catch {
-      setPhase('summary'); setSaveErr(t('Couldn\'t save the photos on this phone. Try again.'));
+    } catch (e) {
+      // Which photo and why (the phone is full, a photo isn't there any more), else the general words.
+      console.warn('Walk-around not kept on this phone', e);
+      setPhase('summary');
+      setSaveErr(String((e as { code?: unknown } | null)?.code || '').startsWith('photo/') ? whyFailed(e) : t('Couldn\'t save the photos on this phone. Try again.'));
+      setSaveDetail(failDetail(e));
     }
   };
   const header = (
@@ -444,6 +488,7 @@ export default function ScanScreen() {
             })}
           </View>
           {saveErr ? <Text style={[st.note, { color: '#FF8A80' }]}>{saveErr}</Text> : null}
+          {saveErr && saveDetail ? <Text style={st.note}>{t('Details: {why}', { why: saveDetail })}</Text> : null}
           {job ? (
             <>
               <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -495,6 +540,7 @@ export default function ScanScreen() {
       {wide ? header : null}
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, gap: 10, minHeight: wide ? 0 : 196 }}>
         {camErr ? <Text style={[st.hint, { color: '#FF8A80' }]}>{camErr}</Text> : null}
+        {camErr && camDetail ? <Text style={st.note}>{t('Details: {why}', { why: camDetail })}</Text> : null}
         {phase === 'review' && warned ? (
           <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
             {warned.map((k) => <Text key={k} style={[st.hint, { color: '#FFB74D', fontFamily: F.semi }]}>{t(ISSUE_TEXT[k])}</Text>)}

@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Plate, Row, Screen, T, hs, useColors } from '@/components/ui';
@@ -9,11 +9,12 @@ import { CONTRACT, COSTS, DUE, HELP, INSURANCE, MILEAGE, OTHER, SIZE, VEHICLE, s
 import { CLASSES, CLS } from '@/lib/frames';
 import { importPhotoPath, pickFleetFile, uploadFleetFile, type Picked } from '@/lib/fleetfile';
 import { comma, N_, t, tp } from '@/lib/i18n';
-import { newId, prepare, upload } from '@/lib/images';
+import { newId, sendPicked, shrinkPicked } from '@/lib/images';
+import { dropPicked } from '@/lib/keep';
 import { QUEUED, sendCall } from '@/lib/outbox';
 import { useWaitingFor, Waiting } from '@/components/uploads';
 import { useSession } from '@/lib/session';
-import { ai, failText, type FleetAdded, type FleetRead, type FleetRow } from '@/lib/store';
+import { ai, failDetail, failText, type FleetAdded, type FleetRead, type FleetRow } from '@/lib/store';
 import { plateKey } from '@/lib/vans';
 
 /**
@@ -58,6 +59,7 @@ function AddFleetPage() {
   const [shots, setShots] = useState<Shot[]>([]);
   const [step, setStep] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [errDetail, setErrDetail] = useState<string | null>(null);
   const [read, setRead] = useState<FleetRead | null>(null);
   const [file, setFile] = useState<string | null>(null);
   const [off, setOff] = useState<Record<number, boolean>>({});
@@ -99,7 +101,7 @@ function AddFleetPage() {
     if (!p) return;
     if (p.size > MAX_MB * 1024 * 1024) { setErr(t('The file is bigger than {n} MB. Upload the list on its own, as .xlsx or CSV.', { n: MAX_MB })); return; }
     // A photo chosen as the file: like the photos of a printed list.
-    if (p.mime.startsWith('image/')) { setShots((x) => [...x, { uri: p.uri, w: 0, h: 0 }].slice(0, 6)); return; }
+    if (p.mime.startsWith('image/')) { await addPicked([{ uri: p.uri, width: 0, height: 0 }]); return; }
     try {
       setStep(t('Uploading the file…'));
       const path = await uploadFleetFile(s.org!.id, s.user!.uid, p);
@@ -107,32 +109,46 @@ function AddFleetPage() {
       begin(await ai.readFleetFile({ orgId: s.org!.id, paths: [path], name: p.name }), p.name);
     } catch (e) { setErr(failText(e, 'Reading the fleet list')); } finally { setStep(null); }
   };
+  // Photos are shrunk at once and kept in the app's own folder until they're sent (lib/images.ts shrinkPicked);
+  // deleted when removed or when this screen closes (tester, 8 Dec 2026: Android had emptied them away).
+  const shotsNow = useRef<Shot[]>([]);
+  useEffect(() => { shotsNow.current = shots; }, [shots]);
+  useEffect(() => () => { for (const sh of shotsNow.current) dropPicked(sh.uri); }, []);
+  const fail = (e: unknown, where: string) => { setErr(failText(e, where)); setErrDetail(failDetail(e)); };
+  const addPicked = async (assets: { uri: string; width: number; height: number }[]) => {
+    setStep(t('Getting the photos ready'));
+    try {
+      const { done, error } = await shrinkPicked(assets.slice(0, 6 - shots.length), shots.length + 1, 2400, 0.9);
+      setShots((x) => [...x, ...done.map((d) => ({ uri: d.uri, w: d.w, h: d.h }))].slice(0, 6));
+      if (error) fail(error, 'Getting the photos ready');
+    } finally { setStep(null); }
+  };
   const addShots = async (camera: boolean) => {
-    setErr(null);
+    setErr(null); setErrDetail(null);
+    let r: ImagePicker.ImagePickerResult;
     try {
       if (camera && Platform.OS !== 'web') {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
         if (!perm.granted) { setErr(t('Allow camera access in Settings to take photos.')); return; }
       }
-      const r = camera
+      r = camera
         ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 })
         : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsMultipleSelection: true, selectionLimit: 6 - shots.length, orderedSelection: true });
-      if (r.canceled) return;
-      setShots((x) => [...x, ...r.assets.map((a) => ({ uri: a.uri, w: a.width, h: a.height }))].slice(0, 6));
-    } catch { setErr(t('Couldn\'t open the camera or photos.')); }
+    } catch { setErr(t('Couldn\'t open the camera or photos.')); return; }
+    if (r.canceled) return;
+    await addPicked(r.assets);
   };
+  const removeShot = (i: number) => { dropPicked(shots[i]?.uri); setShots(shots.filter((_, k) => k !== i)); };
   const readShots = async () => {
-    setErr(null);
+    setErr(null); setErrDetail(null);
     try {
       setStep(t('Uploading photos'));
       const batch = newId();
-      const paths = await Promise.all(shots.map(async (sh, i) => {
-        const small = await prepare(sh.uri, sh.w, sh.h, 2400, 0.9);
-        return upload(small.uri, importPhotoPath(s.org!.id, s.user!.uid, batch, i + 1));
-      }));
+      // Already shrunk when they were added: sent as they are, one after another.
+      const paths = await sendPicked(shots.map((sh) => sh.uri), (i) => importPhotoPath(s.org!.id, s.user!.uid, batch, i + 1));
       setStep(t('Reading the list…'));
       begin(await ai.readFleetFile({ orgId: s.org!.id, paths, name: null }), null);
-    } catch (e) { setErr(failText(e, 'Reading the fleet list')); } finally { setStep(null); }
+    } catch (e) { fail(e, 'Reading the fleet list'); } finally { setStep(null); }
   };
 
   if (s.mode !== 'firebase') {
@@ -187,7 +203,7 @@ function AddFleetPage() {
           {shots.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {shots.map((p, i) => (
-                <Pressable key={p.uri + i} accessibilityLabel={t('Remove photo {n}', { n: i + 1 })} onPress={() => setShots(shots.filter((_, k) => k !== i))} style={{ alignItems: 'center', gap: 2 }}>
+                <Pressable key={p.uri + i} accessibilityLabel={t('Remove photo {n}', { n: i + 1 })} onPress={() => removeShot(i)} style={{ alignItems: 'center', gap: 2 }}>
                   <Image source={{ uri: p.uri }} style={{ width: 72, height: 96, borderRadius: 3, backgroundColor: '#000' }} contentFit="cover" />
                   <T v="small">{t('Page {n}', { n: i + 1 })} ×</T>
                 </Pressable>
@@ -201,6 +217,7 @@ function AddFleetPage() {
           {shots.length ? <Button v="primary" wide title={tp(shots.length, 'Read the list ({n} page)', 'Read the list ({n} pages)')} loading={!!step} disabled={!!step} onPress={readShots} /> : null}
         </Card>
         {err ? <Notice tone="bad" text={err} /> : null}
+        {err && errDetail ? <T v="small">{t('Details: {why}', { why: errDetail })}</T> : null}
         <T v="small">{t('The file is deleted straight after reading. Vans aren\'t given to drivers from a file.')}</T>
       </Screen>
     );

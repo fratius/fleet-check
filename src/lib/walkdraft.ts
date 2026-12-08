@@ -13,7 +13,7 @@ import type { LocalShot } from './walks';
  * queueWalk). One draft per person, company, van and kind (walk-around, pick-up, drop-off, a manager's pick-up).
  */
 
-export type DraftSlot = { n: number; label: string; key: string; w: number; h: number; takenAt: number; retakes?: number; q?: PhotoQuality | null } | 'skip' | null;
+export type DraftSlot = { n: number; label: string; key: string; w: number; h: number; takenAt: number; retakes?: number; q?: PhotoQuality | null; small?: boolean } | 'skip' | null;
 export interface WalkDraft { id: string; slots: DraftSlot[]; retakes: number; elapsedMs: number; totalMs: number | null; savedAt: number }
 export type Slot = LocalShot | 'skip' | null;
 
@@ -65,10 +65,16 @@ export async function loadDraft(key: string, frames: number, handover: boolean):
   return { draft: d, slots, dropped };
 }
 
-/** Keeps one photo of the draft on the phone; returns its key. The camera's file stays where it is (the screen shows it). */
-export function keepDraftPhoto(id: string, n: number, uri: string): Promise<string> {
-  return keepFile(draftDir(id), `${String(n).padStart(2, '0')}.jpg`, { uri, move: false });
+/**
+ * Keeps one photo of the draft on the phone and returns its key. `move`: the photo is the app's own shrunk copy in the
+ * temporary folder (the camera, since 8 Dec 2026), moved into the draft's folder, which Android doesn't empty; a
+ * photo from anywhere else is copied.
+ */
+export function keepDraftPhoto(id: string, n: number, uri: string, move = false): Promise<string> {
+  return keepFile(draftDir(id), `${String(n).padStart(2, '0')}.jpg`, { uri, move });
 }
+/** Where a kept draft photo is now, to show and send it (null in the web app, which keeps its own address). */
+export const draftPhotoUri = (key: string) => (Platform.OS === 'web' ? null : keptUri(key));
 
 export async function saveDraft(key: string, d: WalkDraft) {
   await AsyncStorage.setItem(key, JSON.stringify({ ...d, savedAt: Date.now() }));
