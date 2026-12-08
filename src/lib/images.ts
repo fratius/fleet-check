@@ -1,7 +1,9 @@
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat, type ImageManipulatorContext, type ImageRef } from 'expo-image-manipulator';
 import { getDownloadURL, getMetadata, ref, uploadBytesResumable, type StorageReference } from 'firebase/storage';
 
 import { fb } from './firebase';
+import { dropTemp, fileThere, keepPicked, needSpace } from './keep';
+import { photoError } from './photoerr';
 import { onWake, retrying, setWaiting } from './net';
 
 /** Longest edge sent to storage and to the AI. Claude's high-resolution tier reads up to 2576 px. */
@@ -10,38 +12,77 @@ export const MAX_EDGE = 2400;
 export interface Prepared { uri: string; w: number; h: number }
 
 /**
- * Resizes to at most MAX_EDGE on the long side and re-encodes as JPEG. Only the long side is given, the other
- * follows the photo's shape. Never `null` for the other side: the web app's resize takes it for zero and fails,
- * so no photo bigger than `maxEdge` (every phone camera's) got through there.
+ * Shrinks a photo to at most `maxEdge` on its long side and re-encodes it as JPEG. The photo is opened already shrunk
+ * (`maxWidth`/`maxHeight` of `manipulate`: the full-size photo is never decoded into memory; a 50 MP photo is 200 MB
+ * opened whole) and the memory is let go as soon as the copy is written (`release()`), not whenever the phone gets
+ * round to it (tester, 8 Dec 2026: photos "couldn't be opened" on a phone low on memory and storage). `w`/`h` are
+ * the photo's size as reported, kept for the callers; the result says the size it has.
  */
-export async function prepare(uri: string, w: number, h: number, maxEdge = MAX_EDGE, compress = 0.85): Promise<Prepared> {
-  try {
-    const ctx = ImageManipulator.manipulate(uri);
-    if (w && h && Math.max(w, h) > maxEdge) ctx.resize(w >= h ? { width: maxEdge } : { height: maxEdge });
-    const img = await ctx.renderAsync();
-    const out = await img.saveAsync({ format: SaveFormat.JPEG, compress });
-    return { uri: out.uri, w: out.width, h: out.height };
-  } catch (e) { throw unreadable(e); }
+export async function prepare(uri: string, _w: number, _h: number, maxEdge = MAX_EDGE, compress = 0.85): Promise<Prepared> {
+  return manip(uri, maxEdge, null, compress);
 }
 /**
  * A photo taken with the phone held sideways (its top to the left) while the screen stayed upright comes out
- * lying on its side: this turns it a quarter anticlockwise, so it's stored the right way up.
+ * lying on its side: this turns it a quarter anticlockwise, so it's stored the right way up. Shrunk to `maxEdge`
+ * on the way, opened already shrunk like prepare().
  */
-export async function upright(uri: string): Promise<Prepared> {
-  try {
-    const ctx = ImageManipulator.manipulate(uri);
-    ctx.rotate(-90);
-    const img = await ctx.renderAsync();
-    const out = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.92 });
-    return { uri: out.uri, w: out.width, h: out.height };
-  } catch (e) { throw unreadable(e); }
+export async function upright(uri: string, maxEdge = MAX_EDGE): Promise<Prepared> {
+  return manip(uri, maxEdge, -90, 0.9);
 }
+async function manip(uri: string, maxEdge: number, rotate: number | null, compress: number): Promise<Prepared> {
+  needSpace();
+  // Android's own message for a file that's gone is only "Could not load the image": asked first, so it's said as it is.
+  if (!fileThere(uri)) throw Object.assign(new Error('The photo is not on this phone any more'), { code: 'photo/missing' });
+  let ctx: ImageManipulatorContext | null = null;
+  let img: ImageRef | null = null;
+  try {
+    ctx = ImageManipulator.manipulate(uri, { maxWidth: maxEdge, maxHeight: maxEdge });
+    if (rotate) ctx.rotate(rotate);
+    img = await ctx.renderAsync();
+    const out = await img.saveAsync({ format: SaveFormat.JPEG, compress });
+    return { uri: out.uri, w: out.width, h: out.height };
+  } catch (e) {
+    // Writing the shrunk copy fails when the phone is full, with no word of it in the error: asked after.
+    needSpace();
+    throw photoError(e);
+  } finally {
+    try { img?.release(); } catch { /* already gone */ }
+    try { ctx?.release(); } catch { /* already gone */ }
+  }
+}
+export { photoError } from './photoerr';
+
 /**
- * A photo this phone or browser couldn't open or shrink (a format it doesn't read, a file that's gone, too big for
- * its memory). It happens on the phone, before anything is sent: the screens say so (whyFailed in lib/store.ts),
- * not "check the connection".
+ * Photos picked or taken on a screen that sends them later (Add vehicle, a fleet list from photos): each one is shrunk
+ * right away, one after another, and the shrunk copy is moved to the app's own folder (lib/keep.ts keepPicked), so
+ * Android can't empty it away while the person is still on the screen; the camera's or picker's full-size file is
+ * deleted (tester, 8 Dec 2026). `first` is the number of the first one on the screen, for the message. Returns the
+ * ones done, and the error that stopped the rest (the ones done stay).
  */
-const unreadable = (cause: unknown) => Object.assign(new Error('The photo could not be opened'), { code: 'photo/unreadable', cause });
+export async function shrinkPicked(assets: { uri: string; width: number; height: number }[], first = 1, maxEdge = MAX_EDGE, compress = 0.85): Promise<{ done: Prepared[]; error: Error | null }> {
+  const done: Prepared[] = [];
+  for (let i = 0; i < assets.length; i++) {
+    const a = assets[i];
+    try {
+      const p = await prepare(a.uri, a.width, a.height, maxEdge, compress);
+      dropTemp(a.uri);
+      done.push({ ...p, uri: await keepPicked(p.uri) });
+    } catch (e) { return { done, error: photoError(e, first + i) }; }
+  }
+  return { done, error: null };
+}
+/** Uploads photos kept by shrinkPicked, one after another; a photo that isn't on the phone any more says which. */
+export async function sendPicked(uris: string[], pathOf: (i: number) => string): Promise<string[]> {
+  const paths: string[] = [];
+  for (let i = 0; i < uris.length; i++) {
+    if (!fileThere(uris[i])) throw Object.assign(new Error('The photo is not on this phone any more'), { code: 'photo/missing', n: i + 1 });
+    try { paths.push(await upload(uris[i], pathOf(i))); } catch (e) {
+      if (String((e as { code?: unknown } | null)?.code || '').startsWith('photo/')) throw photoError(e, i + 1);
+      throw e;
+    }
+  }
+  return paths;
+}
 
 /**
  * Uploads a local image to Firebase Storage. Without a connection it waits and tries again by itself until it's
@@ -49,7 +90,7 @@ const unreadable = (cause: unknown) => Object.assign(new Error('The photo could 
  */
 export async function upload(uri: string, path: string, onProgress?: (f: number) => void): Promise<string> {
   // Reading the file is on the phone too (no connection involved).
-  const blob = await fetch(uri).then((r) => r.blob()).catch((e) => { throw unreadable(e); });
+  const blob = await fetch(uri).then((r) => r.blob()).catch((e) => { throw photoError(e); });
   let tried = false;
   const key = `u:${path}`;
   await retrying(async () => {

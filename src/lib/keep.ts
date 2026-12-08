@@ -145,6 +145,81 @@ export async function sweepDrafts(draftDirs: Set<string>) {
   } catch { /* only tidying up */ }
 }
 
+/* ---------- Room on the phone, and the camera's and the picker's own files ---------- */
+
+/**
+ * Below this much free storage nothing new is written (a shrunk photo is about 1 MB): the person is told the phone is
+ * almost full, instead of a photo that "couldn't be opened" (tester, 8 Dec 2026).
+ */
+export const MIN_FREE = 30 * 1024 * 1024;
+/** Free storage on this phone in bytes, or null where it isn't known (the web app). */
+export function freeBytes(): number | null {
+  if (isWeb) return null;
+  try { const n = Paths.availableDiskSpace; return typeof n === 'number' && n >= 0 ? n : null; } catch { return null; }
+}
+/** Throws `photo/nospace` (with `free`) when the phone has less than `need` bytes free. */
+export function needSpace(need = MIN_FREE) {
+  const free = freeBytes();
+  if (free != null && free < need) throw Object.assign(new Error('The phone is almost full'), { code: 'photo/nospace', free });
+}
+/**
+ * Deletes a file the camera, the photo picker or the image tools wrote to the app's temporary folder, once a shrunk copy
+ * is kept: Android empties that folder by itself when storage runs low (tester, 8 Dec 2026: only the newest photo of a
+ * walk-around was still there), so nothing is left there to be needed later, and full-size files don't fill the phone.
+ * Anything outside that folder (a photo in the gallery) is never touched.
+ */
+export function dropTemp(uri: string | null | undefined) {
+  if (isWeb || !uri) return;
+  try {
+    const tmp = Paths.cache.uri;
+    if (!uri.startsWith(tmp)) return;
+    const f = new File(uri);
+    if (f.exists) f.delete();
+  } catch { /* only tidying up */ }
+}
+/** Whether a local photo is still there (always yes in the web app, where it's in memory). */
+export function fileThere(uri: string): boolean {
+  if (isWeb || !/^file:/.test(uri)) return true;
+  try { return new File(uri).exists; } catch { return true; }
+}
+
+/* ---------- Photos picked on a screen (Add vehicle, a fleet list from photos) until they're sent ---------- */
+
+const PICKED = 'picked';
+/**
+ * Moves a shrunk photo into the app's own folder (the documents folder, which Android doesn't empty) and returns
+ * its address there. The web app keeps it as it is.
+ */
+export async function keepPicked(uri: string): Promise<string> {
+  if (isWeb) return uri;
+  const dir = new Directory(Paths.document, PICKED);
+  dir.create({ intermediates: true, idempotent: true });
+  const to = new File(Paths.document, PICKED, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`);
+  await new File(uri).move(to);
+  return to.uri;
+}
+/** Deletes a picked photo (removed, sent, or the screen left). */
+export function dropPicked(uri: string | null | undefined) {
+  if (isWeb || !uri) return;
+  try {
+    if (!uri.startsWith(new Directory(Paths.document, PICKED).uri)) return;
+    const f = new File(uri);
+    if (f.exists) f.delete();
+  } catch { /* only tidying up */ }
+}
+/** On start: picked photos older than a day (the app was closed on that screen) go. */
+export function sweepPicked(maxAgeMs = 24 * 60 * 60_000) {
+  if (isWeb) return;
+  try {
+    const dir = new Directory(Paths.document, PICKED);
+    if (!dir.exists) return;
+    for (const f of dir.list()) {
+      const t = f instanceof File ? (f.info().modificationTime ?? f.info().creationTime ?? 0) : 0;
+      if (!t || Date.now() - t > maxAgeMs) f.delete();
+    }
+  } catch { /* only tidying up */ }
+}
+
 /* ---------- The web app's other things kept in the same IndexedDB (lib/offline.ts) ---------- */
 export const idbGet = <T>(key: string) => tx<T>('readonly', (s) => s.get(key));
 export const idbPut = (key: string, value: unknown) => tx('readwrite', (s) => s.put(value, key)).then(() => undefined);

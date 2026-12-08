@@ -1,16 +1,17 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { FramesPanel } from '@/components/frames';
 import { Button, Card, Chip, F, Field, MARKER, Notice, Photo, Pill, Row, Screen, Segmented, T, hs, secs, useColors } from '@/components/ui';
 import { CLASSES, CLS, attrPills, defaultAttrs, makeSpec, type VehicleAttrs } from '@/lib/frames';
 import { fwd, t } from '@/lib/i18n';
-import { newId, prepare, upload } from '@/lib/images';
+import { newId, sendPicked, shrinkPicked } from '@/lib/images';
+import { dropPicked } from '@/lib/keep';
 import { retrying } from '@/lib/net';
 import { useSession } from '@/lib/session';
-import { ai, failText } from '@/lib/store';
+import { ai, failDetail, failText } from '@/lib/store';
 import { TIERS, TIER_NAME, type IdentifyResult } from '@/lib/types';
 import { plateKey, vanName } from '@/lib/vans';
 
@@ -32,6 +33,8 @@ function AddVehiclePage() {
   const [shots, setShots] = useState<Shot[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // The phone's own reason when a photo couldn't be opened, in small print (lib/store.ts failDetail).
+  const [errDetail, setErrDetail] = useState<string | null>(null);
   const [res, setRes] = useState<(IdentifyResult & { uploadMs: number; totalMs: number }) | null>(null);
   const [cls, setCls] = useState<string | null>(null);
   const [attrs, setAttrs] = useState<VehicleAttrs>(defaultAttrs());
@@ -51,32 +54,43 @@ function AddVehiclePage() {
 
   const choose = (id: string, a: VehicleAttrs) => { setCls(id); setAttrs(a); };
 
+  // Picked photos are shrunk at once and kept in the app's own folder until they're sent (lib/images.ts shrinkPicked);
+  // they're deleted when removed or when this screen closes (tester, 8 Dec 2026: Android had emptied them away).
+  const shotsNow = useRef<Shot[]>([]);
+  useEffect(() => { shotsNow.current = shots; }, [shots]);
+  useEffect(() => () => { for (const sh of shotsNow.current) dropPicked(sh.uri); }, []);
+  const fail = (e: unknown, where: string) => { setErr(failText(e, where)); setErrDetail(failDetail(e)); };
   const addShots = async (from: 'camera' | 'library') => {
-    setErr(null);
+    setErr(null); setErrDetail(null);
+    let r: ImagePicker.ImagePickerResult;
     try {
       if (from === 'camera') {
         const p = await ImagePicker.requestCameraPermissionsAsync();
         if (!p.granted) { setErr(t('Allow camera access in Settings to take photos.')); return; }
       }
-      const r = from === 'camera'
+      r = from === 'camera'
         ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 })
         : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 3 - shots.length, quality: 0.9 });
-      if (r.canceled) return;
-      setShots((prev) => [...prev, ...r.assets.map((a) => ({ uri: a.uri, w: a.width, h: a.height }))].slice(0, 3));
-    } catch { setErr(t('Couldn\'t open the camera or photos.')); }
+    } catch { setErr(t('Couldn\'t open the camera or photos.')); return; }
+    if (r.canceled) return;
+    setBusy(t('Getting the photos ready'));
+    try {
+      const { done, error } = await shrinkPicked(r.assets.slice(0, 3 - shots.length), shots.length + 1);
+      setShots((prev) => [...prev, ...done.map((p) => ({ uri: p.uri, w: p.w, h: p.h }))].slice(0, 3));
+      if (error) fail(error, 'Getting the photos ready');
+    } finally { setBusy(null); }
   };
+  const removeShot = (i: number) => { dropPicked(shots[i]?.uri); setShots(shots.filter((_, k) => k !== i)); };
 
   const identify = async () => {
     if (!shots.length) { setErr(t('Add at least one photo of the vehicle first.')); return; }
-    setErr(null); setRes(null);
+    setErr(null); setErrDetail(null); setRes(null);
     const t0 = Date.now();
     try {
       setBusy(t('Uploading photos'));
       const scanId = newId();
-      const paths = await Promise.all(shots.map(async (sh, i) => {
-        const p = await prepare(sh.uri, sh.w, sh.h);
-        return upload(p.uri, `orgs/${s.store!.orgId}/scans/${scanId}/${i + 1}.jpg`);
-      }));
+      // Already shrunk when they were added: sent as they are, one after another.
+      const paths = await sendPicked(shots.map((sh) => sh.uri), (i) => `orgs/${s.store!.orgId}/scans/${scanId}/${i + 1}.jpg`);
       const uploadMs = Date.now() - t0;
       setBusy(t('Identifying'));
       const r = await retrying(() => ai.identify({ orgId: s.store!.orgId, scanId, paths, tier: s.tier, stationId }));
@@ -96,7 +110,7 @@ function AddVehiclePage() {
       }
     } catch (e) {
       // A photo that can't be opened, a refused upload, the server: each in its own words (lib/store.ts).
-      setErr(failText(e, 'Identifying the vehicle type'));
+      fail(e, 'Identifying the vehicle type');
     } finally { setBusy(null); }
   };
 
@@ -177,7 +191,7 @@ function AddVehiclePage() {
             <T v="hint">{t('One photo from a front corner, with the number plate in view, works best. Add the side or the rear to pick up door details.')}</T>
             <Row>
               {shots.map((sh, i) => (
-                <Pressable key={sh.uri} accessibilityLabel={t('Remove photo {n}', { n: i + 1 })} onPress={() => setShots(shots.filter((_, k) => k !== i))}>
+                <Pressable key={sh.uri} accessibilityLabel={t('Remove photo {n}', { n: i + 1 })} onPress={() => removeShot(i)}>
                   <Photo src={{ uri: sh.uri }} style={{ width: 96, height: 72 }} />
                   <View style={{ position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff', borderWidth: 2, borderColor: '#000', alignItems: 'center', justifyContent: 'center' }}><T v="medium" color="#000" style={{ lineHeight: 18 }}>×</T></View>
                 </Pressable>
@@ -195,6 +209,7 @@ function AddVehiclePage() {
           <T v="hint">{t('Identifying from photos needs the Firebase backend. Until it\'s connected, pick the type below.')}</T>
         )}
         {err ? <T v="hint" color={c.alert}>{err}</T> : null}
+        {err && errDetail ? <T v="small">{t('Details: {why}', { why: errDetail })}</T> : null}
       </Card>
 
       {sc ? (

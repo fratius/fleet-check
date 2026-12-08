@@ -242,6 +242,9 @@ jobs:
       # Tester, 7 Dec 2026: Android capitalised the first letter of passwords behind the dots.
       - name: Password boxes never capitalise or correct, and show what was typed
         run: node --test tests/password.test.mjs
+      # Tester, 8 Dec 2026: photos lost on a phone low on storage and memory (Add vehicle, walk-around).
+      - name: Photos are shrunk at once, kept safe, and a full phone is said plainly
+        run: node --import ./tests/alias.mjs --test tests/photos.test.mjs
       - name: Dates, times, sentences, names and search in every language
         run: node --import ./tests/alias.mjs --test tests/formats.test.mjs
       # Blind test, 26 Nov 2026, "Other": the version line, Deploy's payment step, the demo's VINs, the video hint.

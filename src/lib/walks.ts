@@ -6,7 +6,11 @@ import { LOCAL_STATION, type Store } from './store';
 import type { Photo, PhotoQuality, Vehicle, Walkaround } from './types';
 import { vanName } from '@/lib/vans';
 
-export interface LocalShot { n: number; label: string; uri: string; w: number; h: number; takenAt: number; retakes?: number; q?: PhotoQuality | null }
+/**
+ * A walk-around photo on this phone. `small`: already shrunk to its size for sending when it was taken (the camera,
+ * since 8 Dec 2026), so it isn't opened and re-encoded a second time when it's saved.
+ */
+export interface LocalShot { n: number; label: string; uri: string; w: number; h: number; takenAt: number; retakes?: number; q?: PhotoQuality | null; small?: boolean }
 
 async function pool<T>(items: T[], n: number, fn: (t: T, i: number) => Promise<void>) {
   let next = 0;
@@ -29,7 +33,7 @@ export async function saveWalk(store: Store, v: Vehicle, uid: string | null, sho
     let done = 0;
     onProgress?.(0, shots.length);
     await pool(shots, 3, async (s, i) => {
-      const p = await prepare(s.uri, s.w, s.h);
+      const p = s.small ? { uri: s.uri, w: s.w, h: s.h } : await prepare(s.uri, s.w, s.h);
       const path = await upload(p.uri, `orgs/${store.orgId}/walkarounds/${id}/${String(s.n).padStart(2, '0')}.jpg`);
       photos[i] = { ...photos[i], path, w: p.w, h: p.h };
       onProgress?.(++done, shots.length);

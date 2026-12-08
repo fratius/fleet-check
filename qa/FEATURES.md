@@ -230,6 +230,15 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 5.27 (2026-11-26) Only the driver who took a walk-around's photos, or a fleet manager or owner of its station,
   can start a damage check on it, add close-ups or send it. Another driver sees the check but gets no buttons, even by
   link, and the server refuses.
+- MUST 5.28 (8 Dec 2026, product owner; tester on an Android phone low on storage) Every walk-around photo, pick-ups
+  and drop-offs too, is kept as soon as **Use photo** is tapped, also after a retake: the summary shows every photo
+  taken, none goes blank, and **Save** keeps them all on the phone.
+- MUST 5.29 (8 Dec 2026) **Add vehicle → Identify the type** and a fleet list from photos work with 1 to 3 (list: 6)
+  photos from the camera or the gallery, large ones too; the photos stay shown until removed or sent.
+- MUST 5.30 (8 Dec 2026) When the phone is almost full, it says so plainly with how much is free ("Your phone is almost
+  full (40 MB free). Free up some space, then try again."), at Use photo, when photos are added or identified, and
+  at Save; nothing taken is thrown away. A photo that still can't be opened is named by its number, with the phone's
+  reason in small print under the message. All of it in every language.
 
 ## 6. Review and the damage record
 

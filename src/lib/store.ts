@@ -7,6 +7,7 @@ import { httpsCallable } from 'firebase/functions';
 import { fb } from './firebase';
 import { N_, t } from './i18n';
 import { newId } from './images';
+import { freeBytes } from './keep';
 import { netKind, retrying } from './net';
 import type { AccountCompany, Assignment, BillingConfig, BillingStarted, OfferInput, Org, BuyKind, Check, CheckUsage, CmpSummary, Compare, DashValues, Purchase, ReceiptRead, DriverRecord, IdentifyResult, Incident, Tour, VehicleCosts, VehicleDetails, DriverLink, Invite, InvitePeek, JoinDetails, Role, Routine, RoutineDone, RoutineHow, RoutineTodo, Scan, ServiceAppointment, Spot, Station, Tier, Usage, Vehicle, Verdict, Video, Walkaround } from './types';
 
@@ -333,7 +334,18 @@ export function aiMessage(code: string, raw?: string): string {
 export function whyFailed(e: unknown): string {
   if (e instanceof AiError) return e.message;
   const code = String((e as { code?: unknown } | null)?.code || '');
-  if (code === 'photo/unreadable') return t('Couldn\'t open the photos.');
+  if (code.startsWith('photo/')) {
+    const n = (e as { n?: unknown }).n;
+    const num = typeof n === 'number' ? n : null;
+    if (code === 'photo/nospace') {
+      const free = typeof (e as { free?: unknown }).free === 'number' ? (e as { free: number }).free : freeBytes();
+      return free != null
+        ? t('Your phone is almost full ({mb} MB free). Free up some space, then try again.', { mb: Math.max(0, Math.round(free / 1048576)) })
+        : t('Your phone is almost full. Free up some space, then try again.');
+    }
+    if (code === 'photo/missing') return num != null ? t('Photo {n} isn\'t on this phone any more. Take or add it again.', { n: num }) : t('A photo isn\'t on this phone any more. Take or add it again.');
+    return num != null ? t('Couldn\'t open photo {n}.', { n: num }) : t('Couldn\'t open the photos.');
+  }
   if (code === 'outbox/missing') return t('The photos or the video aren\'t on this phone any more.');
   if (code === 'permission-denied' || code === 'firestore/permission-denied') return t('This change was refused. Check that you still belong to this company and may change it.');
   if (code === 'not-found' || code === 'firestore/not-found') return t('What this change was for isn\'t there any more.');
@@ -344,6 +356,15 @@ export function whyFailed(e: unknown): string {
   return t('Something went wrong. Try again.');
 }
 /** The same for a screen: the text for the person, and the real reason in the console for whoever looks into it. */
+/**
+ * The phone's own reason, shortened, when a photo couldn't be opened or kept (lib/images.ts photoError): shown in
+ * small print under the message, so a report says what happened (tester, 8 Dec 2026). Null for everything else.
+ */
+export function failDetail(e: unknown): string | null {
+  const c = e as { code?: unknown; detail?: unknown } | null;
+  return c && typeof c.code === 'string' && c.code.startsWith('photo/') && c.code !== 'photo/nospace' && typeof c.detail === 'string' && c.detail ? c.detail : null;
+}
+
 export function failText(e: unknown, where: string): string {
   console.warn(`${where} failed:`, e);
   return whyFailed(e);
