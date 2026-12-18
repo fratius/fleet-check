@@ -22,7 +22,6 @@ import { usePayMode } from '@/components/billinggate';
 import { OffersCard } from '@/components/offers';
 import { AcceptTerms } from '@/components/terms';
 import { useOutbox } from '@/lib/outbox';
-import { isApk } from '@/lib/apk';
 import { versionText } from '@/lib/version';
 
 const unsentText = (n: number) => tp(n, '{n} thing made on this phone isn\'t sent yet. If you sign out, it waits here and goes through when you sign in again on this phone.', '{n} things made on this phone aren\'t sent yet. If you sign out, they wait here and go through when you sign in again on this phone.');
@@ -365,6 +364,6 @@ function FleetSettings() {
  */
 function versionLine() {
   const b = (Constants.expoConfig?.extra as { build?: { sha?: string; at?: string; release?: unknown } } | undefined)?.build;
-  const where = Platform.OS === 'web' ? t('web app') : Constants.appOwnership === 'expo' ? 'Expo Go' : isApk() ? t('Android test version') : t('phone app');
+  const where = Platform.OS === 'web' ? t('web app') : Constants.appOwnership === 'expo' ? 'Expo Go' : t('phone app');
   return versionText({ version: Constants.expoConfig?.version || '', release: b?.release, sha: b?.sha, at: b?.at, where });
 }

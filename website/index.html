@@ -4,14 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fratius · Fleet management for delivery partners</title>
-<meta name="description" content="Fratius Fleet management: every van, every driver, right now. Handovers with photo proof, fuel card checks, deadlines and a van history nobody can rewrite, for delivery partners who run their own vans.">
+<meta name="description" content="Fratius is the fleet app for delivery partners with their own vans. AI damage checks at every handover, service costs per van and fleet data, on iPhone, Android and the web.">
 <link rel="canonical" href="https://fratius.com/">
-<meta name="theme-color" content="#ECEEF1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fratius">
-<meta property="og:title" content="Fratius · Every van. Every driver. Right now.">
-<meta property="og:description" content="Fleet management for delivery partners who run their own vans: handovers with proof, fuel card checks, deadlines and a van history nobody can rewrite.">
+<meta property="og:title" content="Fratius · See what every van costs you.">
+<meta property="og:description" content="The fleet app for delivery partners with their own vans: AI damage checks at every handover, service costs per van and fleet data.">
 <meta property="og:url" content="https://fratius.com/">
 <meta property="og:image" content="https://fratius.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -64,19 +63,17 @@
 @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/barlow-condensed-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 
-/* Layout: an inspection sheet. The app's own UI scaled up: cool grey page, white paper cards with 2px ink edges and
-   4px corners, marker yellow only for highlights and the main action. The live station board is the one loud object. */
+/* Layout (product owner, 18 Dec 2026, "B4"): black page, white text, marker yellow for the one action and the
+   labels, for every visitor whatever their phone's light or dark setting. One idea per block: a label, a question,
+   one short sentence, one picture. Nothing to tap but the questions at the end. The ten feature topics the page
+   used to show live on /features (features.html). */
 :root {
-  --page: #ECEEF1; --paper: #FFFFFF; --ink: #000000; --ink2: #565C66; --rule: #CDD1D7;
-  --marker: #E2FF1C; --on-marker: #000000; --marker-edge: #000000;
-  --alert: #C42A1F; --ok: #1B7A3B; --amber: #8A5A00;
-  --band: #000000; --on-band: #F2F3F5; --band-muted: #A2A8B2; --band-rule: #383D45;
-  --plate-bg: #FFFFFF; --plate-ink: #000000; --plate-eu: #1F4FB4;
-  --screen: #16181C; --on-screen: #FFFFFF;
-  --store-bg: #000000; --store-ink: #FFFFFF;
+  --page: #000000; --paper: #15171B; --ink: #F2F3F5; --ink2: #A2A8B2; --soft: #C9CDD3; --rule: #383D45; --edge: #565C66;
+  --marker: #E2FF1C; --on-marker: #000000;
   --display: "Tessera Display", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --body: "Tessera", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --r: 4px;
+  color-scheme: dark;
 }
 /* Lithuanian (į ų), Latvian (ģ ķ ļ ņ), Slovak (ĺ) and Vietnamese need letters Tessera doesn't have: they keep Barlow,
    so no word mixes two fonts (the app does the same, components/ui.tsx BARLOW_LANGS). Romanian ș ț were added to our
@@ -85,105 +82,54 @@
   --display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
   --body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --page: #111316; --paper: #1B1E23; --ink: #F2F3F5; --ink2: #A2A8B2; --rule: #383D45;
-    --alert: #FF7468; --ok: #5FD18E; --amber: #F2B54A;
-    --band: #ECEEF1; --on-band: #000000; --band-muted: #565C66; --band-rule: #CDD1D7;
-    --screen: #000000;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --page: #111316; --paper: #1B1E23; --ink: #F2F3F5; --ink2: #A2A8B2; --rule: #383D45;
-  --alert: #FF7468; --ok: #5FD18E; --amber: #F2B54A;
-  --band: #ECEEF1; --on-band: #000000; --band-muted: #565C66; --band-rule: #CDD1D7;
-  --screen: #000000;
-  color-scheme: dark;
-}
 
 *, *::before, *::after { box-sizing: border-box; }
-img { max-width: 100%; }
 [hidden] { display: none !important; }
-.hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--page); }
 body {
   margin: 0; background: var(--page); color: var(--ink);
-  font-family: var(--body); font-size: 17px; line-height: 1.55;
+  font-family: var(--body); font-size: 17px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--page); }
-h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.02; text-wrap: balance; }
-p { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+p, figure, dl, dd { margin: 0; }
 a { color: inherit; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-section[id], [id="live"] { scroll-margin-top: 84px; }
-
+:focus-visible { outline: 3px solid var(--marker); outline-offset: 3px; }
+section[id] { scroll-margin-top: 84px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wrap {
-  width: 100%; max-width: 1240px; margin-inline: auto;
-  padding-left: max(20px, env(safe-area-inset-left, 0px));
-  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  width: 100%; max-width: 1208px; margin-inline: auto;
+  padding-left: max(24px, env(safe-area-inset-left, 0px));
+  padding-right: max(24px, env(safe-area-inset-right, 0px));
 }
-.sec { padding-block: clamp(72px, 10vw, 128px); }
-.eyebrow { font-family: var(--body); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
-.sec-head { display: grid; gap: 16px; max-width: 780px; margin-bottom: clamp(36px, 5vw, 60px); }
-h2 { font-size: clamp(40px, 5.2vw, 66px); font-weight: 700; line-height: .98; letter-spacing: -.005em; }
-.sec-lede { font-size: clamp(18px, 1.5vw, 20px); color: var(--ink2); max-width: 62ch; }
-.mark { background: var(--marker); color: var(--on-marker); padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.muted { color: var(--ink2); font-size: 14px; }
 
-/* Buttons, pills, plates: the app's components */
+/* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 48px; padding: 10px 20px; border: 2px solid var(--ink); border-radius: var(--r);
-  background: var(--paper); color: var(--ink); font-family: var(--display); font-weight: 600; font-size: 20px; line-height: 1;
-  text-decoration: none; cursor: pointer; text-align: center; text-wrap: balance;
-  transition: transform .12s ease, box-shadow .12s ease;
+  min-height: 48px; padding: 10px 20px; border: 0; border-radius: var(--r);
+  font: 600 20px/1 var(--display); text-decoration: none; cursor: pointer; text-align: center; text-wrap: balance;
 }
-.btn:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--ink); }
-.btn:active { transform: none; box-shadow: none; }
-.btn-marker { background: var(--marker); color: var(--on-marker); border-color: var(--marker-edge); }
-.btn-primary { background: var(--ink); color: var(--paper); }
+.btn-marker { background: var(--marker); color: var(--on-marker); }
+.btn-marker:hover { filter: brightness(.92); }
 .btn-lg { min-height: 58px; font-size: 23px; padding: 12px 26px; }
 .btn-sm { min-height: 40px; font-size: 17px; padding: 6px 14px; }
-.btn.danger { color: var(--alert); border-color: var(--alert); }
-.btn.fake { pointer-events: none; }
-.btn[disabled] { opacity: .45; cursor: default; transform: none; box-shadow: none; }
-
-.pill {
-  display: inline-flex; align-items: center; border: 1.5px solid currentColor; border-radius: 999px;
-  padding: 2px 10px; font: 500 13px/17px var(--body); color: var(--ink); max-width: 100%;
-}
-.pill.ok { color: var(--ok); }
-.pill.bad { color: var(--alert); }
-.pill.amber { color: var(--amber); }
-.pill.dim { color: var(--ink2); }
-.pill.solid { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.pill.mk { background: var(--marker); color: var(--on-marker); border-color: var(--marker-edge); }
-
-.plate {
-  display: inline-flex; align-items: stretch; gap: 6px; padding-right: 7px;
-  border: 2px solid var(--plate-ink); border-radius: 4px; background: var(--plate-bg); color: var(--plate-ink);
-  overflow: hidden; font: 600 16px/22px var(--display); letter-spacing: .07em; white-space: nowrap; flex: none;
-}
-.plate::before { content: ""; width: 9px; background: var(--plate-eu); }
-
-.tick { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 2px; background: var(--marker); border: 1.5px solid var(--marker-edge); flex: none; }
-.tick::after { content: ""; width: 8px; height: 4px; border-left: 2px solid var(--on-marker); border-bottom: 2px solid var(--on-marker); transform: translateY(-1px) rotate(-45deg); }
+.more { font: 600 18px/44px var(--display); text-underline-offset: 5px; }
 
 /* Top bar */
-.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--page); border-bottom: 2px solid var(--ink); }
-.top-in { display: flex; align-items: center; gap: 28px; min-height: 66px; }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--page); border-bottom: 1px solid var(--rule); }
+.top-in { display: flex; align-items: center; gap: 22px; min-height: 66px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
 .brand-text { display: grid; gap: 3px; }
 .brand-text b { font: 700 27px/.9 var(--display); letter-spacing: .01em; }
 .brand-text small { font: 600 10.5px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--ink2); white-space: nowrap; }
-.logo { width: 36px; height: 36px; border-radius: 8px; border: 2px solid var(--marker-edge); flex: none; display: block; }
+.logo { width: 36px; height: 36px; border-radius: 8px; flex: none; display: block; }
 .nav { display: flex; gap: 24px; margin-inline-start: auto; }
-.nav a { text-decoration: none; font: 600 18px/1 var(--display); }
-.nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
-.top .btn .short { display: none; }
-.top .cta, .top .login { white-space: nowrap; }
+.nav a, .login { text-decoration: none; font: 600 18px/1 var(--display); white-space: nowrap; }
+.nav a:hover, .login:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.login { display: inline-flex; align-items: center; min-height: 44px; }
+.top .cta { white-space: nowrap; }
+.top .cta .short { display: none; }
 @media (max-width: 1180px) {
   .nav { display: none; }
   .lang { margin-inline-start: auto; }
@@ -192,44 +138,48 @@ h2 { font-size: clamp(40px, 5.2vw, 66px); font-weight: 700; line-height: .98; le
 @media (max-width: 860px) {
   .top .cta .long { display: none; }
   .top .cta .short { display: inline; }
-  .top .login { display: none; } /* the hero has the log-in link right under the header */
 }
-@media (max-width: 700px) {
-  .brand-text small { display: none; }
+/* On phones the header holds the name, the languages and Log in; the big button to start is right under it. */
+@media (max-width: 560px) {
+  .top .cta { display: none; }
+}
+@media (max-width: 360px) {
+  .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 }
 /* Set by fitHeader() in the script when a language's words don't fit in one line. */
 .top-in.t-nav .nav { display: none; }
 .top-in.t-nav .lang { margin-inline-start: auto; }
 .top-in.t-short .cta .long { display: none; }
 .top-in.t-short .cta .short { display: inline; }
-.top-in.t-login .login, .top-in.t-cta .cta, .top-in.t-small .brand-text small { display: none; }
-/* On phones the header holds the name and the languages; the big button to start is right under it in the hero. */
-@media (max-width: 480px) {
-  .top .cta { display: none; }
-}
+.top-in.t-cta .cta, .top-in.t-small .brand-text small, .top-in.t-login .login { display: none; }
+.top-in.t-lang1 .lb[data-lang][aria-pressed="false"] { display: none; }
+.top-in.t-tight { gap: 8px; }
+.top-in.t-tight .logo { width: 32px; height: 32px; }
+.top-in.t-tight .brand { gap: 8px; }
+.top-in.t-tight .brand-text b { font-size: 22px; }
+.top-in.t-tight .login { font-size: 16px; }
+.top-in.t-tight .lb { min-width: 36px; padding: 0 8px; }
+.top-in.t-globe .lb[data-lang] { display: none; }
 
 /* Language switcher: the visitor's language, English, and a button for all languages */
 .lang { position: relative; flex: none; }
-.lang-bar { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--paper); }
-.lb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 40px; padding: 0 12px; border: 0; border-inline-start: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: 600 16px/1 var(--display); cursor: pointer; white-space: nowrap; }
+.lang-bar { display: flex; border: 1.5px solid var(--edge); border-radius: 999px; overflow: hidden; }
+.lb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 40px; padding: 0 12px; border: 0; border-inline-start: 1.5px solid var(--edge); background: transparent; color: var(--ink); font: 600 15px/1 var(--body); cursor: pointer; white-space: nowrap; }
 .lb:first-child { border-inline-start: 0; }
-.lb:hover { background: var(--page); }
-.lb[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.lb:hover { background: var(--paper); }
+.lb[aria-pressed="true"] { background: var(--ink); color: var(--page); }
 .lb .code { display: none; text-transform: uppercase; letter-spacing: .04em; }
-.lb.more { padding: 0 10px; }
+.lb.more { padding: 0 10px; font: inherit; line-height: 1; }
 .lb.more[aria-expanded="true"] { background: var(--marker); color: var(--on-marker); }
-.lang-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 10px); z-index: 20; width: min(560px, calc(100vw - 32px)); background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); box-shadow: 6px 6px 0 var(--ink); padding: 14px; display: grid; gap: 10px; }
+.lang-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 10px); z-index: 20; width: min(560px, calc(100vw - 32px)); background: var(--paper); border: 1.5px solid var(--edge); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; }
 .lang-title { font: 600 13px/1.3 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); }
 .lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: min(60vh, 440px); overflow-y: auto; }
-.lang-grid button { text-align: start; min-height: 40px; padding: 6px 10px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper); color: var(--ink); font: 500 16px/1.2 var(--body); cursor: pointer; }
+.lang-grid button { text-align: start; min-height: 40px; padding: 6px 10px; border: 1.5px solid var(--rule); border-radius: var(--r); background: transparent; color: var(--ink); font: 500 16px/1.2 var(--body); cursor: pointer; }
 .lang-grid button:hover { border-color: var(--ink); }
-.lang-grid button[aria-current="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.lang-grid small { display: block; font-size: 12px; color: var(--ink2); }
-.lang-grid button[aria-current="true"] small { color: var(--paper); opacity: .8; }
+.lang-grid button[aria-current="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
 @media (max-width: 640px) {
   .lb .name { display: none; }
   .lb .code { display: inline; }
-  .lb { min-width: 38px; padding: 0 9px; font-size: 15px; }
   .lang-menu { position: fixed; inset-inline: 16px; width: auto; top: 76px; }
   .lang-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -237,338 +187,105 @@ h2 { font-size: clamp(40px, 5.2vw, 66px); font-weight: 700; line-height: .98; le
 /* While a translation loads, the English page isn't shown for a blink first. */
 html.i18n-wait body { visibility: hidden; }
 
-/* Right to left (Arabic, Persian): the slider keeps its left-to-right mechanics, its content reads right to left. */
-[dir="rtl"] .tabs, [dir="rtl"] .track, [dir="rtl"] .slider-foot { direction: ltr; }
-[dir="rtl"] .tab, [dir="rtl"] .slide { direction: rtl; }
-[dir="rtl"] .board { margin-right: 0; margin-left: 14px; box-shadow: -12px 12px 0 0 var(--marker), -12px 12px 0 2px var(--marker-edge); }
+/* Hero: the headline, one line, the one button, the price. It fills the first screen under the header (product
+   owner, 18 Dec 2026: a first look shows only this), the text in the middle; --top-h is the header's height. */
+.hero { display: grid; align-items: center; min-height: min(calc(100vh - var(--top-h, 67px)), 900px); }
+@supports (height: 100svh) { .hero { min-height: min(calc(100svh - var(--top-h, 67px)), 900px); } }
+.hero-in { padding-block: clamp(56px, 9vw, 128px) clamp(48px, 7vw, 96px); display: grid; gap: 26px; justify-items: start; }
+@media (max-height: 700px) { .hero-in { padding-block: 32px; } }
+h1 { font-size: clamp(44px, 14.36vw, 60px); line-height: .93; letter-spacing: -.012em; }
+.hl { color: var(--marker); }
+.lede { font-size: clamp(19px, 1.7vw, 24px); line-height: 1.4; max-width: 30ch; }
+.cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.from { font-size: 15px; color: var(--ink2); }
 
-/* Hero */
-.hero { padding-block: clamp(40px, 6vw, 88px) clamp(72px, 9vw, 120px); }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(44px, 5vw, 80px); align-items: center; }
-.hero-copy { display: grid; gap: 26px; align-content: center; }
-h1 { font-size: clamp(56px, 7.6vw, 110px); font-weight: 700; line-height: .93; letter-spacing: -.012em; position: relative; z-index: 0; }
-h1 .mark { position: relative; z-index: -1; }
-.lede { font-size: clamp(18px, 1.55vw, 21px); max-width: 52ch; }
-.cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
-.login-line { margin: 0; font-size: 16px; color: var(--ink2); }
-.login-line a { color: var(--ink); font-weight: 600; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.meta { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; padding: 0; margin: 0; color: var(--ink2); font-size: 15px; }
-.meta li { display: inline-flex; align-items: center; gap: 8px; }
-@media (max-width: 1000px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
-
-/* Live board */
-.board {
-  background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r);
-  box-shadow: 12px 12px 0 0 var(--marker), 12px 12px 0 2px var(--marker-edge);
-  margin-right: 14px;
+/* One block per idea: a white line, a yellow label, a question, one sentence, one picture */
+.blk { border-top: 2px solid var(--ink); padding-block: clamp(20px, 2.4vw, 28px) clamp(52px, 7vw, 104px); display: grid; gap: clamp(18px, 2.6vw, 32px); justify-items: start; }
+.blk > * { min-width: 0; }
+.blk > .two, .blk > .faq, .blk > .stores { justify-self: stretch; }
+.label { font: 700 17px/1.2 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--marker); }
+h2 { font-size: clamp(32px, 10.26vw, 44px); line-height: .96; letter-spacing: -.008em; }
+@media (min-width: 600px) {
+  h1 { font-size: clamp(56px, 7.6vw, 110px); }
+  h2 { font-size: clamp(40px, 6vw, 80px); }
 }
-.board-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 2px solid var(--ink); }
-.label { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); font-weight: 600; line-height: 1.3; }
-.station { font: 700 26px/1.05 var(--display); }
-.live { display: inline-flex; align-items: center; gap: 8px; font: 700 16px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; }
-.live time { font-variant-numeric: tabular-nums; color: var(--ink2); letter-spacing: .02em; }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--alert); animation: ping 1.6s ease-out infinite; }
-@keyframes ping {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--alert) 55%, transparent); }
-  100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--alert) 0%, transparent); }
-}
-.pulse { display: block; width: 100%; height: 92px; border-bottom: 2px solid var(--ink); }
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-bottom: 2px solid var(--ink); }
-.stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; padding: 12px 14px; border-inline-start: 2px solid var(--ink); min-width: 0; }
-.stats > div:first-child { border-inline-start: 0; }
-.stats dd { margin: 0; margin-inline-start: -4px; padding: 0 4px; align-self: flex-start; border-radius: 2px; font: 700 38px/1 var(--display); font-variant-numeric: tabular-nums; }
-.stats dt { font-size: 13px; line-height: 1.25; color: var(--ink2); }
-.bump { animation: bump 1.1s ease-out; }
-@keyframes bump { 0%, 30% { background: var(--marker); color: var(--on-marker); } 100% { background: transparent; } }
-.feed { list-style: none; margin: 0; padding: 4px 0; min-height: 270px; }
-.ev { display: grid; grid-template-columns: 44px auto minmax(0, 1fr); gap: 6px 12px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--rule); }
-.ev:first-child { border-top: 0; }
-.ev time { font: 600 15px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--ink2); }
-.ev-body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
-.ev-text { font-size: 15px; line-height: 1.3; }
-.ev.new { animation: evin .7s cubic-bezier(.2, .7, .2, 1); }
-@keyframes evin { from { background: var(--marker); color: var(--on-marker); transform: translateY(-8px); } to { background: transparent; transform: none; } }
-.board-foot { padding: 10px 16px; border-top: 2px solid var(--ink); font-size: 13px; color: var(--ink2); }
-@media (max-width: 520px) {
-  [dir="rtl"] .board { margin-left: 8px; box-shadow: -8px 8px 0 0 var(--marker), -8px 8px 0 2px var(--marker-edge); }
-  .board { margin-right: 8px; box-shadow: 8px 8px 0 0 var(--marker), 8px 8px 0 2px var(--marker-edge); }
-  .stats > div { padding: 10px 8px; }
-  .stats dd { font-size: 30px; }
-  .stats dt { font-size: 12px; }
-  .ev { grid-template-columns: auto minmax(0, 1fr); padding: 10px 12px; }
-  .ev .plate { justify-self: start; }
-  .ev-body { grid-column: 1 / -1; }
-  .feed { min-height: 330px; }
-}
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: clamp(22px, 5vw, 72px); align-items: center; }
+.two.up { align-items: start; }
+.say { font-size: 19px; line-height: 1.45; max-width: 32ch; color: var(--soft); }
+.cap, .shots figcaption { font-size: 14px; line-height: 1.3; color: var(--ink2); }
 
-/* Feature slider: one card, a tab strip on top, slides that snap side by side, arrows and a counter below */
-.paper-band { background: var(--paper); border-block: 2px solid var(--ink); }
-.slider { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); overflow: hidden; }
-.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 12px; border-bottom: 2px solid var(--ink); scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab { flex: none; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); font: 600 17px/1 var(--display); padding: 8px 14px; cursor: pointer; white-space: nowrap; }
-.tab:hover { background: var(--page); }
-.tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
-.tab.soon { border-style: dashed; }
-.track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-.track::-webkit-scrollbar { display: none; }
-.track:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
-.slide { scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: clamp(28px, 4vw, 60px); align-items: center; padding: clamp(20px, 4vw, 48px); min-width: 0; }
-.slide-copy { display: grid; gap: 14px; align-content: start; max-width: 56ch; min-width: 0; }
-.kicker { font: 600 13px/1.3 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); }
-.kicker b { color: var(--ink); font-weight: 700; }
-.slide h3 { font-size: clamp(32px, 3.4vw, 48px); font-weight: 700; line-height: .98; }
-.slide-copy > p { color: var(--ink2); font-size: 17px; }
-.points { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 9px; }
-.points li { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; line-height: 1.4; }
-.points .tick { margin-top: 2px; }
-.steps-mini { margin: 4px 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 8px; }
-.steps-mini li { counter-increment: s; display: flex; gap: 10px; align-items: center; font-size: 16px; line-height: 1.35; }
-.steps-mini li::before { content: counter(s); flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; font: 700 15px/1 var(--display); }
-.slide-vis { min-width: 0; }
-.slider-foot { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-top: 2px solid var(--ink); }
-.count { font: 600 19px/1 var(--display); font-variant-numeric: tabular-nums; min-width: 56px; }
-.progress { flex: 1; height: 4px; background: var(--rule); border-radius: 2px; overflow: hidden; }
-.progress i { display: block; height: 100%; width: 10%; background: var(--ink); transition: width .3s ease; }
-.arrows { display: flex; gap: 8px; }
-.arrow { width: 46px; height: 46px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
-.arrow:hover { background: var(--marker); color: var(--on-marker); border-color: var(--marker-edge); }
-@media (max-width: 860px) {
-  .slide { grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; }
-  .slide h3 { font-size: 32px; }
-}
+/* 01 Damage: the same corner of a van, before and now */
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.shots figure { display: grid; gap: 8px; }
+.shots svg { width: 100%; height: auto; display: block; border-radius: 4px; background: #DDE1E6; }
+/* 02 Costs: three services and the year's total */
+.costs { display: grid; font-size: 17px; line-height: 1.3; }
+.costs div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.costs .sum { align-items: baseline; padding-bottom: 0; border-top: 2px solid var(--marker); color: var(--marker); }
+.costs .sum dt { font-weight: 600; }
+.costs .sum dd { font: 700 40px/1 var(--display); font-variant-numeric: tabular-nums; }
+/* 03 Data: three vans of one model, side by side */
+.bars { display: grid; gap: 12px; }
+.bar { display: flex; align-items: center; gap: 12px; color: var(--ink2); }
+.bar .pl { flex: none; width: 96px; font: 600 16px/1 var(--display); letter-spacing: .04em; white-space: nowrap; }
+.bar i { flex: 1; min-width: 0; display: block; }
+.bar i::before { content: ""; display: block; width: var(--w); height: 28px; border-radius: 3px; background: var(--edge); }
+.bar b { flex: none; width: 44px; text-align: end; font: 700 18px/1 var(--display); font-variant-numeric: tabular-nums; }
+.bar.first { color: var(--ink); }
+.bar.first i::before { background: var(--marker); }
 
-/* Mock screens */
-.mock { background: var(--page); border: 2px solid var(--ink); border-radius: 14px; padding: 14px; display: grid; gap: 12px; align-content: start; }
-.mock-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.mock-title { font: 600 20px/1.1 var(--display); }
-.mock-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
-.mcard { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); padding: 12px; display: grid; gap: 10px; }
-.mcard.row-card { display: flex; gap: 16px; align-items: center; }
-.qlist { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); }
-.qlist li { display: grid; gap: 5px; padding: 10px 12px; border-top: 1px solid var(--rule); }
-.qlist li:first-child { border-top: 0; }
-.qlist .q { font-size: 13px; color: var(--ink2); }
-.qlist .a { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 15px; line-height: 1.3; }
-.qlist .a b { font: 600 19px/1 var(--display); }
-.frames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.frame { position: relative; aspect-ratio: 4 / 3; max-width: 100%; border: 2px dashed var(--ink2); border-radius: 3px; background: var(--paper); display: flex; align-items: flex-end; padding: 4px 5px; font-size: 11px; line-height: 1.1; color: var(--ink2); overflow: hidden; }
-.frame .tick { position: absolute; top: 4px; right: 4px; }
-.frame svg { position: absolute; left: 10%; top: 18%; width: 62%; height: auto; color: var(--rule); }
-.odo { display: flex; gap: 3px; align-items: flex-end; flex-wrap: wrap; direction: ltr; }
-.odo span { display: grid; place-items: center; width: 30px; height: 40px; background: var(--screen); color: var(--on-screen); font: 700 26px/1 var(--display); border-radius: 3px; }
-.odo em { font: 600 16px/1 var(--display); font-style: normal; margin-inline-start: 6px; color: var(--ink2); }
-.gauge { display: flex; align-items: center; gap: 8px; font: 600 15px/1 var(--display); }
-.gbar { flex: 1; height: 12px; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--paper); }
-.gbar i { display: block; height: 100%; width: 72%; background: var(--ink); }
-.lights { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.stop { background: var(--paper); border: 2px solid var(--alert); border-radius: var(--r); padding: 12px; display: grid; gap: 8px; justify-items: start; }
-.stop-title { font: 700 23px/1.05 var(--display); color: var(--alert); }
-.stop p { font-size: 15px; line-height: 1.4; }
-.two-btn { display: flex; gap: 8px; flex-wrap: wrap; }
-.rlist { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); }
-.rlist li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--rule); font-size: 15px; }
-.rlist li:first-child { border-top: 0; }
-.rlist b { min-width: 28px; height: 24px; display: grid; place-items: center; padding: 0 8px; border-radius: 999px; background: var(--ink); color: var(--paper); font: 700 15px/1 var(--display); }
-.rlist b.hot { background: var(--alert); color: var(--paper); }
-.hu { flex: none; }
-.hu text { font-family: var(--display); }
-.vlist { display: grid; gap: 6px; font-size: 14px; min-width: 0; }
-.vlist div { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.vlist b { font: 600 16px/1 var(--display); }
-.doc { width: 64px; height: 82px; flex: none; border: 2px solid var(--ink); border-radius: 3px; background: var(--page); padding: 10px 8px; display: grid; gap: 6px; align-content: start; }
-.doc i { display: block; height: 3px; background: var(--rule); border-radius: 2px; }
-.doc i:nth-child(2n) { width: 70%; }
-.mini { border-collapse: collapse; font-size: 13px; width: 100%; font-variant-numeric: tabular-nums; }
-.mini th { text-align: start; font-weight: 600; color: var(--ink2); padding: 0 6px 6px 0; border-bottom: 2px solid var(--ink); white-space: nowrap; }
-.mini td { padding: 5px 6px 5px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
-.mini td.up { color: var(--alert); font-weight: 600; }
-.mini td.dn { color: var(--ok); font-weight: 600; }
-.rolelist { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); }
-.rolelist li { display: grid; gap: 2px; padding: 10px 12px; border-top: 1px solid var(--rule); }
-.rolelist li:first-child { border-top: 0; }
-.rolelist b { font: 700 20px/1.05 var(--display); }
-.rolelist span { font-size: 14px; color: var(--ink2); }
-.langs { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; padding: 0; margin: 0; }
-.langs li { border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 9px; font: 500 13px/1.35 var(--body); background: var(--paper); }
+/* Pricing: the only place prices are shown. The early bird with its time left, then one row per plan */
+.side { display: grid; gap: 14px; justify-items: start; }
+.early { display: grid; gap: 10px; justify-items: start; }
+.early-t { background: var(--marker); color: var(--on-marker); border-radius: var(--r); padding: 8px 12px; font-weight: 600; line-height: 1.3; }
+.count { display: grid; grid-template-columns: repeat(4, minmax(60px, auto)); gap: 8px; text-align: center; }
+.count div { border: 1px solid var(--rule); border-radius: var(--r); padding: 8px 6px 6px; }
+.count b { display: block; font: 700 30px/1 var(--display); font-variant-numeric: tabular-nums; }
+.count span { display: block; margin-top: 4px; font-size: 12px; color: var(--ink2); overflow-wrap: anywhere; }
+.seg { display: inline-flex; border: 1.5px solid var(--edge); border-radius: var(--r); overflow: hidden; margin: 0 0 14px; max-width: 100%; flex-wrap: wrap; }
+.seg button { font: inherit; font-weight: 600; background: transparent; color: var(--ink); border: 0; padding: 10px 16px; cursor: pointer; }
+.seg button + button { border-inline-start: 1.5px solid var(--edge); }
+.seg button[aria-checked="true"] { background: var(--ink); color: var(--page); }
+.plans { display: grid; border-bottom: 1px solid var(--rule); }
+.plan { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--rule); text-decoration: none; color: var(--ink); }
+.pn { display: grid; gap: 5px; min-width: 0; }
+.pn b { font: 700 24px/1 var(--display); }
+.pn small { font-size: 15px; line-height: 1.2; color: var(--ink2); }
+.pp { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 8px; text-align: end; }
+.pp s { font-size: 15px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.pp b { font: 700 28px/1 var(--display); font-variant-numeric: tabular-nums; }
+.pp small { font-size: 14px; color: var(--ink2); }
+.pp .then { flex-basis: 100%; }
+.go { flex: none; width: 9px; height: 16px; color: var(--ink2); }
+[dir="rtl"] .go { transform: scaleX(-1); }
+.plan:hover .pn b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.plan:hover .go { color: var(--marker); }
+.notes { font-size: 14px; line-height: 1.5; color: var(--ink2); max-width: 60ch; }
+#price-note { margin-top: 14px; }
 
-/* AI damage visual */
-.soon-badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border: 2px dashed var(--ink); border-radius: 999px; font: 700 14px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
-.dmg-visual { background: var(--page); border: 2px solid var(--ink); border-radius: 14px; padding: clamp(14px, 2.5vw, 22px); display: grid; gap: 16px; }
-.vansvg { width: 100%; height: auto; color: var(--ink); display: block; }
-.vansvg text { font-family: var(--display); font-weight: 700; }
-.spot { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: center; padding-top: 16px; border-top: 2px dashed var(--rule); }
-.crop { aspect-ratio: 1; max-width: 100%; border-radius: 4px; background: var(--screen); position: relative; overflow: hidden; }
-.crop::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 40% at 55% 55%, rgba(255, 255, 255, .22), transparent 70%), linear-gradient(160deg, #3A3F47, #22262C); }
-.crop::after { content: ""; position: absolute; inset: 22% 18%; border: 2px dashed var(--marker); border-radius: 3px; }
-.spot-text { display: grid; gap: 6px; min-width: 0; }
-.spot-text strong { font: 600 20px/1.1 var(--display); }
-.spot-text .row { display: flex; flex-wrap: wrap; gap: 6px; }
-
-/* History ledger (an ink card inside the slider) */
-.band { background: var(--band); color: var(--on-band); }
-.ledger { border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; }
-.ledger-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 2px solid var(--band-rule); }
-.ledger-head strong { font: 600 22px/1 var(--display); }
-.lrow { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 4px 14px; padding: 11px 16px; border-top: 1px solid var(--band-rule); align-items: center; }
-.ledger-head + .lrow { border-top: 0; }
-.lday { font: 600 16px/1.15 var(--display); color: var(--band-muted); }
-.lwho { display: grid; gap: 2px; min-width: 0; }
-.lwho b { font: 600 20px/1.1 var(--display); }
-.lwho span { font-size: 13px; color: var(--band-muted); font-variant-numeric: tabular-nums; }
-.lproof { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.band .pill { color: var(--on-band); }
-.band .pill.mk { color: var(--on-marker); }
-.lrow.hit { background: color-mix(in srgb, var(--marker) 14%, transparent); }
-.lnote { grid-column: 2 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
-.ledger-foot { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-top: 2px solid var(--band-rule); font-size: 13px; color: var(--band-muted); }
-.ledger-foot svg { flex: none; }
-@media (max-width: 560px) {
-  .lrow { grid-template-columns: minmax(0, 1fr) auto; }
-  .lday, .lnote { grid-column: 1 / -1; }
-}
-
-/* Download band */
-.dl { background: var(--marker); color: var(--on-marker); border-block: 2px solid var(--marker-edge); }
-.dl .eyebrow, .dl .sec-lede { color: var(--on-marker); }
-.dl-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: center; }
-.app-icon { width: clamp(104px, 15vw, 176px); height: auto; aspect-ratio: 1; border: 2px solid var(--marker-edge); border-radius: 23%; box-shadow: 8px 8px 0 var(--marker-edge); display: block; }
-.dl .sec-head { margin-bottom: 26px; }
-.stores { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.store { display: inline-flex; align-items: center; gap: 12px; min-height: 62px; padding: 10px 20px 10px 14px; border-radius: 10px; background: var(--store-bg); color: var(--store-ink); text-decoration: none; border: 2px solid var(--store-bg); }
-.store small { display: block; font: 500 12px/1.2 var(--body); letter-spacing: .02em; opacity: .8; }
+/* Download */
+.stores { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+.store { display: inline-flex; align-items: center; gap: 12px; min-height: 62px; padding-block: 10px; padding-inline: 14px 20px; border-radius: 10px; background: var(--ink); color: var(--page); text-decoration: none; }
+.store:hover { background: #fff; }
+.store small { display: block; font: 500 12px/1.2 var(--body); letter-spacing: .02em; }
 .store b { display: block; font: 600 25px/1 var(--display); }
-.store.soon { cursor: default; }
-.dl .btn { background: transparent; color: var(--on-marker); border-color: var(--marker-edge); }
-.dl .btn:hover { box-shadow: 3px 3px 0 var(--marker-edge); }
-.dl .note { margin-top: 18px; font-size: 15px; }
-@media (max-width: 640px) { .dl-grid { grid-template-columns: minmax(0, 1fr); } }
+.store.soon { cursor: default; opacity: .6; }
+.stores .more { flex-basis: 100%; }
 
-/* Pricing */
-.seg { display: inline-flex; border: 2px solid var(--ink); border-radius: var(--r); overflow: hidden; margin: 0 0 20px; max-width: 100%; flex-wrap: wrap; }
-.seg[hidden] { display: none; }
-.seg button { font: inherit; font-weight: 600; background: var(--paper); color: var(--ink); border: 0; padding: 10px 16px; cursor: pointer; }
-.seg button + button { border-inline-start: 2px solid var(--ink); }
-.seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
-@media (max-width: 560px) {
-  .seg { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
-  .seg button { text-align: start; }
-  .seg button + button { border-inline-start: 0; border-top: 2px solid var(--ink); }
-}
-.plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.plan { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); padding: 24px; display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 14px; }
-.plan h3 { font-size: 34px; font-weight: 700; hyphens: auto; overflow-wrap: anywhere; }
-.plan { min-width: 0; }
-.limit { font: 600 21px/1.1 var(--display); }
-.price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.price b { font: 700 66px/.9 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.price span { color: var(--ink2); font-size: 16px; }
-.price .then { flex-basis: 100%; }
-.plan .btn { width: 100%; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Sign up, then Download: one line between the two bands, not two. */
-.paper-band + .dl { border-top: 0; }
-.price-box { display: grid; gap: 6px; align-content: start; }
-.was { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 26px; }
-.was s { font: 600 24px/1 var(--display); color: var(--ink2); font-variant-numeric: tabular-nums; text-decoration-thickness: 2px; }
-.per-van { font-size: 15px; font-weight: 600; }
-/* The early-bird offer: what it is, and the time left. */
-.early { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: center; margin: 0 0 20px; padding: 20px 24px; background: var(--marker); color: var(--on-marker); border: 2px solid var(--marker-edge); border-radius: var(--r); }
-.early[hidden] { display: none; }
-.early h3 { font-size: 34px; font-weight: 700; }
-.early p { margin-top: 6px; font-size: 17px; line-height: 1.4; max-width: 56ch; }
-.count { display: grid; grid-template-columns: repeat(4, minmax(64px, auto)); gap: 8px; text-align: center; }
-.count div { background: var(--paper); color: var(--ink); border: 2px solid var(--marker-edge); border-radius: var(--r); padding: 8px 6px 6px; }
-.count b { display: block; font: 700 38px/1 var(--display); font-variant-numeric: tabular-nums; }
-.count span { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; overflow-wrap: anywhere; }
-@media (max-width: 860px) { .early { grid-template-columns: minmax(0, 1fr); } .count { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 420px) { .early { padding: 16px; } .early h3 { font-size: 28px; } .count b { font-size: 30px; } }
-/* The AI plan: one wide card under the plans. */
-.plan.ai { margin-top: 16px; background: transparent; border-style: dashed; border-color: var(--ink2); grid-template-rows: none; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; row-gap: 8px; align-items: center; }
-.plan.ai > * { grid-column: 1; }
-.plan.ai .price b { font-size: 40px; line-height: 1; }
-.plan.ai p.desc { font-size: 15px; color: var(--ink2); }
-.plan.ai .btn { grid-column: 2; grid-row: 1 / span 4; width: auto; }
-@media (max-width: 760px) { .plan.ai { grid-template-columns: minmax(0, 1fr); row-gap: 14px; } .plan.ai .btn { grid-column: 1; grid-row: auto; width: 100%; } }
-@supports (grid-template-rows: subgrid) {
-  .plans { row-gap: 16px; }
-  .plans .plan { grid-row: span 5; grid-template-rows: subgrid; row-gap: 14px; }
-}
-.includes { margin-top: 32px; padding-top: 26px; border-top: 2px solid var(--ink); display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px 32px; }
-.includes h3 { font-size: 26px; font-weight: 600; }
-.includes ul { columns: 3 220px; column-gap: 32px; list-style: none; margin: 0; padding: 0; }
-.includes li { break-inside: avoid; display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 16px; line-height: 1.35; }
-.includes li .tick { margin-top: 2px; }
-.price-note { margin-top: 18px; font-size: 14px; color: var(--ink2); }
-@media (max-width: 1100px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .includes { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) { .plans { grid-template-columns: minmax(0, 1fr); } }
-
-/* Sign-up */
-.signup-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(36px, 5vw, 76px); align-items: start; }
-.need { list-style: none; padding: 0; margin: 24px 0 0; }
-.need li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 16px; }
-.need li .tick { margin-top: 3px; }
-.start-cta { margin: 24px 0 12px; }
-.form-card { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); }
-.preview-note { margin: 16px 16px 0; padding: 12px 14px; border: 2px dashed var(--ink2); border-radius: var(--r); font-size: 14px; color: var(--ink2); }
-.stepper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; margin: 16px 0 0; padding: 0; border-block: 2px solid var(--ink); }
-.stepper li { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-inline-start: 2px solid var(--ink); font: 600 18px/1 var(--display); color: var(--ink2); min-width: 0; }
-.stepper li:first-child { border-inline-start: 0; }
-.stepper .n { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid currentColor; display: grid; place-items: center; font-size: 15px; }
-.stepper li.done { color: var(--ink); }
-.stepper li.done .n { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.stepper li.on { background: var(--marker); color: var(--on-marker); }
-.step-pane { padding: clamp(18px, 3vw, 28px); display: grid; gap: 20px; }
-.step-pane h3 { font-size: 28px; font-weight: 600; outline: none; }
-.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.field { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.field.full { grid-column: 1 / -1; }
-.field label { font-weight: 500; font-size: 16px; }
-.field input, .field select {
-  width: 100%; min-height: 50px; border: 2px solid var(--ink); border-radius: var(--r);
-  background: var(--paper); color: var(--ink); font: 400 18px/1.2 var(--body); padding: 10px 12px;
-}
-.field input:focus, .field select:focus { outline: none; box-shadow: 0 0 0 4px var(--marker); }
-.field input[aria-invalid="true"] { border-color: var(--alert); }
-.err { color: var(--alert); font-size: 14px; }
-.hint { color: var(--ink2); font-size: 15px; }
-.check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; cursor: pointer; }
-.check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--ink); }
-.actions { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.fit { border: 2px solid var(--ink); background: var(--page); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 4px; font-size: 15px; }
-.fit b { font: 700 22px/1.1 var(--display); }
-.fit a { font-weight: 500; }
-.summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 20px; margin: 0; font-size: 16px; }
-.summary dt { color: var(--ink2); }
-.summary dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
-.pay { border: 2px dashed var(--ink2); border-radius: var(--r); padding: 16px; display: grid; gap: 6px; background: var(--page); }
-.pay strong { font: 600 22px/1.1 var(--display); }
-.pay p { font-size: 15px; color: var(--ink2); }
-.done-box { display: grid; gap: 14px; justify-items: start; }
-.done-box .big { font: 700 40px/1 var(--display); }
-@media (max-width: 1000px) { .signup-grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) {
-  .fields { grid-template-columns: minmax(0, 1fr); }
-  .stepper li { padding: 10px 8px; font-size: 16px; gap: 6px; }
-  .stepper .n { width: 22px; height: 22px; font-size: 13px; }
-}
-
-/* FAQ */
-.faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; align-items: start; }
-.faq details { border-top: 2px solid var(--ink); }
-.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; font: 600 23px/1.15 var(--display); }
+/* Good to know: closed until tapped */
+.faq { display: grid; max-width: 760px; border-bottom: 1px solid var(--rule); }
+.faq details { border-top: 1px solid var(--rule); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 15px 0; font-weight: 600; line-height: 1.3; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: "+"; flex: none; font: 600 30px/1 var(--display); }
+.faq summary::after { content: "+"; flex: none; font: 600 26px/1 var(--display); color: var(--marker); }
 .faq details[open] summary::after { content: "\2212"; }
-.faq details p { padding: 0 0 20px; color: var(--ink2); max-width: 60ch; }
-@media (max-width: 760px) { .faq { grid-template-columns: minmax(0, 1fr); } }
+.faq details p { padding: 0 0 16px; font-size: 16px; color: var(--soft); max-width: 60ch; }
 
 /* Footer */
-.foot { border-top: 2px solid var(--ink); padding-block: 36px 44px; }
-.foot-grid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px 40px; align-items: flex-start; }
-.foot p { font-size: 14px; color: var(--ink2); max-width: 60ch; }
-.foot .legal { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+.foot { border-top: 1px solid var(--rule); padding-block: 28px 44px; }
+.foot-in { display: grid; gap: 10px; }
+.foot p { font-size: 14px; color: var(--ink2); max-width: 70ch; }
+.legal { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 14px; color: var(--ink2); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -578,13 +295,6 @@ h1 .mark { position: relative; z-index: -1; }
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <symbol id="van" viewBox="130 300 760 420">
-    <path d="M155 625V497L282 337Q300 318 328 318H826Q866 318 866 360V625Z" style="fill:var(--van-body,none)" stroke="currentColor" stroke-width="30" stroke-linejoin="round"/>
-    <path d="M228 497L307 395Q320 377 348 377H398V497Z" fill="currentColor"/>
-    <path d="M468 580V377H668V580" fill="none" stroke="currentColor" stroke-width="18" stroke-dasharray="40 36"/>
-    <circle cx="298" cy="640" r="50" style="fill:var(--van-bg,transparent)" stroke="currentColor" stroke-width="30"/>
-    <circle cx="740" cy="640" r="50" style="fill:var(--van-bg,transparent)" stroke="currentColor" stroke-width="30"/>
-  </symbol>
   <symbol id="appicon" viewBox="0 0 1024 1024">
     <rect width="1024" height="1024" fill="#E2FF1C"/>
     <path d="M155 625V497L282 337Q300 318 328 318H826Q866 318 866 360V625Z" fill="none" stroke="#000" stroke-width="30" stroke-linejoin="round"/>
@@ -603,7 +313,7 @@ h1 .mark { position: relative; z-index: -1; }
       <span class="brand-text"><b translate="no">Fratius</b><small>Fleet management</small></span>
     </a>
     <nav class="nav" aria-label="Sections">
-      <a href="#features">Features</a>
+      <a href="/features">Features</a>
       <a href="#pricing">Pricing</a>
       <a href="#download">Download</a>
       <a href="#faq">FAQ</a>
@@ -615,432 +325,120 @@ h1 .mark { position: relative; z-index: -1; }
         <div class="lang-grid" id="lang-grid"></div>
       </div>
     </div>
-    <a class="btn btn-sm login" href="https://app.fratius.com/" data-login>Log in</a>
-    <a class="btn btn-marker btn-sm cta" href="#start" data-signup><span class="long">Start 30 days free</span><span class="short">Try free</span></a>
+    <a class="login" href="https://app.fratius.com/" data-login>Log in</a>
+    <a class="btn btn-marker btn-sm cta" href="https://app.fratius.com/start" data-signup><span class="long">Start 30 days free</span><span class="short">Try free</span></a>
   </div>
 </header>
 
 <main>
+<!-- The first screen (A1): the headline, one line, the one button and the price. Nothing else. -->
 <section class="hero" id="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <p class="eyebrow">For delivery partners who run their own vans</p>
-      <h1>Every van. Every driver. <span class="mark">Right now.</span></h1>
-      <p class="lede">Feel the pulse of your fleet in real time. Who has which van, every handover with photos, fuel at the pump, warning lights and deadlines, all on one screen. Backed by a history nobody can rewrite.</p>
-      <div class="cta-row">
-        <a class="btn btn-marker btn-lg" href="#start" data-signup>Start 30 days free</a>
-        <a class="btn btn-lg" href="#features">See the features</a>
-      </div>
-      <p class="login-line">Already using Fratius? <a href="https://app.fratius.com/" data-login>Log in</a></p>
-      <ul class="meta">
-        <li><span class="tick" aria-hidden="true"></span>30 days free on every plan</li>
-        <li><span class="tick" aria-hidden="true"></span>iPhone, Android and web</li>
-        <li><span class="tick" aria-hidden="true"></span>32 languages</li>
-      </ul>
+  <div class="wrap hero-in">
+    <h1>See what every van <span class="hl">costs you.</span></h1>
+    <p class="lede">The fleet app for delivery partners with their own vans.</p>
+    <div class="cta-row">
+      <a class="btn btn-marker btn-lg" href="https://app.fratius.com/start" data-signup>Start 30 days free</a>
+      <!-- Drawn by the script in the visitor's language (CONFIG.perVanFrom); this line is what shows before it runs. -->
+      <p class="from" data-from translate="no">From €0.99 per van a month</p>
     </div>
+  </div>
+</section>
 
-    <div class="board" id="live" role="region" aria-label="Example of the live station board">
-      <div class="board-head">
-        <div><span class="label">Station</span><strong class="station" translate="no">Berlin Spandau</strong></div>
-        <div class="live"><span class="dot" aria-hidden="true"></span>Live <time id="clock">17:35</time></div>
+<!-- Three categories, all open, nothing to tap (A2): a number and a name, one question, one sentence, one picture. -->
+<section class="wrap" id="damage">
+  <div class="blk">
+    <p class="label"><span translate="no">01 · </span>Damage</p>
+    <h2>Who damaged the van?</h2>
+    <div class="two">
+      <p class="say">AI compares the photos of every pick-up and drop-off with the ones before.</p>
+      <div class="shots">
+        <figure>
+          <svg viewBox="0 0 160 110" aria-hidden="true"><path d="M-5 28H128Q150 28 150 52V110H-5Z" fill="#F4F5F7" stroke="#565C66" stroke-width="2"/><path d="M20 110A30 30 0 0 1 80 110" fill="#DDE1E6" stroke="#565C66" stroke-width="2"/><path d="M100 28V110" stroke="#A2A8B2" stroke-width="2"/></svg>
+          <figcaption>Before</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 160 110" aria-hidden="true"><path d="M-5 28H128Q150 28 150 52V110H-5Z" fill="#F4F5F7" stroke="#565C66" stroke-width="2"/><path d="M20 110A30 30 0 0 1 80 110" fill="#DDE1E6" stroke="#565C66" stroke-width="2"/><path d="M100 28V110" stroke="#A2A8B2" stroke-width="2"/><path d="M106 62L126 52M110 68L130 60" stroke="#000" stroke-width="2" stroke-linecap="round"/><circle cx="118" cy="60" r="20" fill="none" stroke="#C42A1F" stroke-width="4"/></svg>
+          <figcaption>Now</figcaption>
+        </figure>
       </div>
-      <canvas id="pulse" class="pulse" aria-hidden="true"></canvas>
-      <dl class="stats">
-        <div><dt>Out with a driver</dt><dd id="s-out">21</dd></div>
-        <div><dt>Free</dt><dd id="s-free">3</dd></div>
-        <div><dt>At the pump</dt><dd id="s-pump">0</dd></div>
-        <div><dt>To review</dt><dd id="s-review">2</dd></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="costs">
+  <div class="blk">
+    <p class="label"><span translate="no">02 · </span>Costs</p>
+    <h2>What did it cost?</h2>
+    <div class="two">
+      <p class="say">Every service is saved to the van, with km and cost.</p>
+      <dl class="costs">
+        <div><dt>Brakes</dt><dd data-eur="412" translate="no">€412</dd></div>
+        <div><dt>Tyres</dt><dd data-eur="520" translate="no">€520</dd></div>
+        <div><dt>Oil change</dt><dd data-eur="289" translate="no">€289</dd></div>
+        <div class="sum"><dt>This year</dt><dd data-eur="1221" translate="no">€1,221</dd></div>
       </dl>
-      <ol class="feed" id="feed"></ol>
-      <p class="board-foot">Example data. Your board shows your own vans and drivers as things happen.</p>
     </div>
   </div>
 </section>
 
-<section class="sec" id="features">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Features</p>
-      <h2>What Fratius does</h2>
-      <p class="sec-lede">From the first pick-up of the day to the fine that arrives three weeks later. Swipe through, or pick a topic.</p>
+<section class="wrap" id="data">
+  <div class="blk">
+    <p class="label"><span translate="no">03 · </span>Data</p>
+    <h2>Which van costs more?</h2>
+    <div class="two">
+      <p class="say">Fuel and service for every van, side by side.</p>
+      <div class="bars">
+        <div class="bar first"><span class="pl" translate="no">M FR 2041</span><i aria-hidden="true" style="--w:100%"></i><b data-n1="10.4" translate="no">10.4</b></div>
+        <div class="bar"><span class="pl" translate="no">M FR 2052</span><i aria-hidden="true" style="--w:88.5%"></i><b data-n1="9.2" translate="no">9.2</b></div>
+        <div class="bar"><span class="pl" translate="no">M FR 2038</span><i aria-hidden="true" style="--w:86.5%"></i><b data-n1="9" translate="no">9.0</b></div>
+        <p class="cap">Diesel per 100 km</p>
+      </div>
     </div>
+    <a class="more" href="/features">All features</a>
+  </div>
+</section>
 
-    <div class="slider" id="slider">
-      <div class="tabs" role="tablist" aria-label="Features" id="tabs">
-        <button class="tab" role="tab" id="t-1" aria-controls="f-1" type="button">At a glance</button>
-        <button class="tab" role="tab" id="t-2" aria-controls="f-2" type="button">Handovers</button>
-        <button class="tab" role="tab" id="t-3" aria-controls="f-3" type="button">Tours</button>
-        <button class="tab" role="tab" id="t-4" aria-controls="f-4" type="button">At the pump</button>
-        <button class="tab" role="tab" id="t-5" aria-controls="f-5" type="button">Review</button>
-        <button class="tab" role="tab" id="t-6" aria-controls="f-6" type="button">History</button>
-        <button class="tab" role="tab" id="t-7" aria-controls="f-7" type="button">Deadlines</button>
-        <button class="tab" role="tab" id="t-8" aria-controls="f-8" type="button">Paperwork &amp; data</button>
-        <button class="tab" role="tab" id="t-9" aria-controls="f-9" type="button">Team &amp; languages</button>
-        <button class="tab soon" role="tab" id="t-10" aria-controls="f-10" type="button">AI damage · soon</button>
+<!-- Then, in this order (A3): Pricing, Sign up, Download, Good to know. -->
+<section class="wrap" id="pricing">
+  <div class="blk">
+    <p class="label">Pricing</p>
+    <h2 data-from translate="no">From €0.99 per van a month</h2>
+    <div class="two up">
+      <div class="side">
+        <p class="say">Every feature in every plan. 30 days free.</p>
+        <div class="early" id="early" hidden></div>
       </div>
-
-      <div class="track" id="track" tabindex="0" aria-label="Features, use the arrow keys to move">
-        <article class="slide" role="tabpanel" id="f-1" aria-labelledby="t-1">
-          <div class="slide-copy">
-            <p class="kicker"><b>At any moment</b> · owners and managers</p>
-            <h3>The answers you used to phone around for</h3>
-            <p>Every van and every driver as it happens. No spreadsheets, no group chats, no ringing round the drivers.</p>
-          </div>
-          <div class="slide-vis">
-            <div class="mock" aria-label="Example answers">
-              <div class="mock-head"><span class="mock-title" translate="no">Berlin Spandau</span><span class="pill ok">Live</span></div>
-              <ul class="qlist">
-                <li><span class="q">Who has B-FC 2041 right now?</span><span class="a"><b translate="no">Andrei M.</b> since 05:45 <span class="pill ok">Proof on record</span></span></li>
-                <li><span class="q">Which vans are free?</span><span class="a"><span class="plate" translate="no">B-FC 776</span><span class="plate" translate="no">B-FC 1187</span><span class="plate" translate="no">P-DL 552</span></span></li>
-                <li><span class="q">Was that the van's fuel card?</span><span class="a">Card ending 4471 matched · 62.4 l · €108.20</span></li>
-                <li><span class="q">What falls due this month?</span><span class="a">HU for 1 van · UVV for 4 · 2 licence checks</span></li>
-                <li><span class="q">Which van should see the workshop?</span><span class="a"><span class="plate" translate="no">B-FC 3310</span> 14% more diesel than its twins</span></li>
-              </ul>
-            </div>
-          </div>
-        </article>
-
-        <article class="slide" role="tabpanel" id="f-2" aria-labelledby="t-2">
-          <div class="slide-copy">
-            <p class="kicker"><b>05:45 and 16:40</b> · driver</p>
-            <h3>Pick-up and drop-off with proof</h3>
-            <p>The driver walks around the van with the app: a photo in every guide frame, or one walk-around video. Any new damage gets a name and a time: whoever had the van between two walk-arounds.</p>
-            <ul class="points">
-              <li><span class="tick" aria-hidden="true"></span>Drivers pick up vans themselves, or managers hand them out. Your choice per station.</li>
-              <li><span class="tick" aria-hidden="true"></span>Video for vans that two or three drivers share in a day.</li>
-              <li><span class="tick" aria-hidden="true"></span>Drop-offs without proof show up in the review.</li>
-            </ul>
-          </div>
-          <div class="slide-vis">
-            <div class="mock" aria-label="Example pick-up screen">
-              <div class="mock-head"><span class="mock-title">Pick-up</span><span class="plate" translate="no">B-FC 2041</span></div>
-              <div class="frames" id="frames"></div>
-              <div class="mock-foot"><span class="pill ok">Full photo set</span><span class="muted">05:45 · Andrei M.</span></div>
-            </div>
-          </div>
-        </article>
-
-        <article class="slide" role="tabpanel" id="f-3" aria-labelledby="t-3">
-          <div class="slide-copy">
-            <p class="kicker"><b>06:05</b> · driver</p>
-            <h3>The tour starts with a dashboard photo</h3>
-            <p>One photo at the start, one at the end. The AI reads the odometer, fuel or battery, range and warning lights, and the driver confirms.</p>
-            <ul class="points">
-              <li><span class="tick" aria-hidden="true"></span>Kilometres, hours and fuel for every tour.</li>
-              <li><span class="tick" aria-hidden="true"></span>Warning lights reach the manager the same day.</li>
-              <li><span class="tick" aria-hidden="true"></span>On or off per company.</li>
-            </ul>
-          </div>
-          <div class="slide-vis">
-            <div class="mock" aria-label="Example dashboard reading">
-              <div class="mock-head"><span class="mock-title">Tour start</span><span class="plate" translate="no">B-FC 2041</span></div>
-              <div class="mcard">
-                <div class="odo" aria-label="Odometer 84,213 km"><span>0</span><span>8</span><span>4</span><span>2</span><span>1</span><span>3</span><em>km</em></div>
-                <div class="gauge" aria-label="Fuel about three quarters"><span translate="no">E</span><div class="gbar"><i></i></div><span translate="no">F</span></div>
-                <div class="lights"><span class="pill amber">Warning light: AdBlue</span><span class="muted">Range 410 km</span></div>
-              </div>
-              <div class="mock-foot"><span class="btn btn-primary btn-sm fake">Confirm reading</span><span class="muted">Read from the photo</span></div>
-            </div>
-          </div>
-        </article>
-
-        <article class="slide" role="tabpanel" id="f-4" aria-labelledby="t-4">
-          <div class="slide-copy">
-            <p class="kicker"><b>11:20</b> · driver and manager</p>
-            <h3>Every refuel checked at the pump</h3>
-            <p>Dashboard first, then the fuel card. If it's the van's card, the receipt is read and the manager gets the litres, the total and anything odd. If it isn't, the driver is told to stop, and the manager allows or refuses from their phone.</p>
-            <ul class="points">
-              <li><span class="tick" aria-hidden="true"></span>Also for washes and parts.</li>
-              <li><span class="tick" aria-hidden="true"></span>Flags such as more litres than the tank holds, or the wrong fuel.</li>
-              <li><span class="tick" aria-hidden="true"></span>Card photos are never kept, only the last four digits.</li>
-            </ul>
-          </div>
-          <div class="slide-vis">
-            <div class="mock" aria-label="Example of a stopped refuel">
-              <div class="stop">
-                <p class="stop-title">Stop. Don't start the pump.</p>
-                <p>The card ending 7702 isn't the card of B-FC 2041. Your manager decides.</p>
-                <span class="btn btn-sm fake">Call Sofia K.</span>
-              </div>
-              <div class="mcard">
-                <div class="mock-head"><span class="mock-title">At the pump</span><span class="pill bad">Waiting</span></div>
-                <p class="muted">Andrei M. · B-FC 2041 · card ending 7702</p>
-                <div class="two-btn"><span class="btn btn-primary btn-sm fake">Allow</span><span class="btn btn-sm fake danger">Refuse</span></div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="slide" role="tabpanel" id="f-5" aria-labelledby="t-5">
-          <div class="slide-copy">
-            <p class="kicker"><b>17:15</b> · manager</p>
-            <h3>One list at the end of the day</h3>
-            <p>Damage to approve, drop-offs without proof, vans out longer than 14 hours, warning lights, flagged refuels and what falls due soon.</p>
-            <ul class="points">
-              <li><span class="tick" aria-hidden="true"></span>Managers have the final word on every damage spot.</li>
-            </ul>
-          </div>
-          <div class="slide-vis">
-            <div class="mock" aria-label="Example review list">
-              <div class="mock-head"><span class="mock-title">Review</span><span class="muted" translate="no">Berlin Spandau</span></div>
-              <ul class="rlist">
-                <li><span>Damage to approve</span><b>2</b></li>
-                <li><span>Missing proof</span><b class="hot">1</b></li>
-                <li><span>Warning lights</span><b>1</b></li>
-                <li><span>Fuel, wash, parts</span><b>7</b></li>
-                <li><span>Due soon</span><b>3</b></li>
-              </ul>
-            </div>
-          </div>
-        </article>
-
-        <article class="slide" role="tabpanel" id="f-6" aria-labelledby="t-6">
-          <div class="slide-copy">
-            <p class="kicker"><b>Weeks later</b> · owner or manager</p>
-            <h3>The van history nobody can rewrite</h3>
-            <p>Who had the van, from when to when, and what damage was found stays on record for good. A speeding ticket for 3 October at 10:20? Enter the van, the day and the time, and the history names the driver.</p>
-            <ul class="points">
-              <li><span class="tick" aria-hidden="true"></span>Every handover is a record the server writes. Nobody edits or deletes it.</li>
-              <li><span class="tick" aria-hidden="true"></span>One driver per van, one van per driver.</li>
-              <li><span class="tick" aria-hidden="true"></span>Photos and videos go on the 15th of the month after, never while the van is still with its driver.</li>
-              <li><span class="tick" aria-hidden="true"></span>Vans are retired, never deleted. People who leave keep their history.</li>
-            </ul>
-          </div>
-          <div class="slide-vis">
-            <div class="ledger band" role="table" aria-label="Example history of van B-FC 2041">
-              <div class="ledger-head" role="row"><span class="plate" translate="no">B-FC 2041</span><strong role="columnheader">Week 43</strong></div>
-              <div class="lrow" role="row"><span class="lday" role="cell">Tue 20 Oct</span><span class="lwho" role="cell"><b translate="no">Andrei M.</b><span>05:47 → 17:03</span></span><span class="lproof" role="cell"><span class="pill">Photos</span><span class="pill">Photos</span></span></div>
-              <div class="lrow" role="row"><span class="lday" role="cell">Wed 21 Oct</span><span class="lwho" role="cell"><b translate="no">Elif D.</b><span>06:02 → 17:10</span></span><span class="lproof" role="cell"><span class="pill">Video</span><span class="pill">Video</span></span></div>
-              <div class="lrow hit" role="row"><span class="lday" role="cell">Thu 22 Oct</span><span class="lwho" role="cell"><b translate="no">Mehmet Y.</b><span>05:51 → 16:38</span></span><span class="lproof" role="cell"><span class="pill">Photos</span><span class="pill">Photos</span></span>
-                <span class="lnote" role="cell"><span class="pill mk">New damage</span>Sliding door, found at drop-off. Photos kept 90 days.</span></div>
-              <div class="lrow" role="row"><span class="lday" role="cell">Fri 23 Oct</span><span class="lwho" role="cell"><b translate="no">Andrei M.</b><span>05:40 → 16:21</span></span><span class="lproof" role="cell"><span class="pill">Photos</span><span class="pill">Photos</span></span></div>
-              <div class="ledger-foot">
-                <svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><rect x="2" y="8" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 8V5.5a4 4 0 0 1 8 0V8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-                Records written by the server. No edits, no deletes.
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="slide" role="tabpanel" id="f-7" aria-labelledby="t-7">
-          <div class="slide-copy">
-            <p class="kicker"><b>Every week</b> · owner and manager</p>
-            <h3>Deadlines and driver records</h3>
-            <p>HU, UVV, service by date and kilometres, tyres, tax, insurance and contract end show up before they're late. Each driver has a record: licence classes and expiry, licence checks every 3, 6 or 12 months, briefings, accidents, fines and complaints.</p>
-            <ul class="points">
-              <li><span class="tick" aria-hidden="true"></span>No licence copies, birth dates or home addresses.</li>
-            </ul>
-          </div>
-          <div class="slide-vis">
-            <div class="mock" aria-label="Example deadlines and driver record">
-              <div class="mcard row-card">
-                <span class="hu" id="hu"></span>
-                <div class="vlist">
-                  <div><b translate="no">HU</b> March 2027</div>
-                  <div><b translate="no">UVV</b> 12 Nov</div>
-                  <div><b>Service</b> at 90,000 km</div>
-                  <div><span class="pill amber">Due soon</span></div>
-                </div>
-              </div>
-              <div class="mcard">
-                <div class="mock-head"><span class="mock-title" translate="no">Ivana P.</span><span class="pill ok">Licence check fine</span></div>
-                <div class="vlist">
-                  <div><b>Classes</b> B, C1 · valid to 2031</div>
-                  <div><b>Next check</b> April 2027</div>
-                  <div><b>Safety briefing</b> done 2 Sep</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="slide" role="tabpanel" id="f-8" aria-labelledby="t-8">
-          <div class="slide-copy">
-            <p class="kicker"><b>In the office</b> · owner and manager</p>
-            <h3>Paperwork from a photo, numbers to Excel</h3>
-            <p>Photograph the registration certificate, the lease contract or the insurance policy. The fields fill in, you check them and save, and the photo is deleted. Drivers, tours, vans and fuel come as tables for 7, 30 or 90 days.</p>
-            <ul class="points">
-              <li><span class="tick" aria-hidden="true"></span>Fuel per 100 km against vans of the same model.</li>
-              <li><span class="tick" aria-hidden="true"></span>One tap to Excel.</li>
-            </ul>
-          </div>
-          <div class="slide-vis">
-            <div class="mock" aria-label="Example document reading and data table">
-              <div class="mcard row-card">
-                <div class="doc" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <div class="vlist">
-                  <div><b translate="no">Fahrzeugschein</b></div>
-                  <div><span class="tick" aria-hidden="true"></span>VIN</div>
-                  <div><span class="tick" aria-hidden="true"></span>First registration</div>
-                  <div><span class="tick" aria-hidden="true"></span>HU due</div>
-                </div>
-              </div>
-              <div class="mcard">
-                <table class="mini" aria-label="Example driver table">
-                  <thead><tr><th>Driver</th><th>km</th><th>l/100</th><th>vs model</th></tr></thead>
-                  <tbody>
-                    <tr><td translate="no">Andrei M.</td><td data-n="2140">2,140</td><td data-n="10.8">10.8</td><td class="dn">−3%</td></tr>
-                    <tr><td translate="no">Elif D.</td><td data-n="1860">1,860</td><td data-n="11.1">11.1</td><td>±0%</td></tr>
-                    <tr><td translate="no">Mehmet Y.</td><td data-n="1980">1,980</td><td data-n="12.1">12.1</td><td class="up">+9%</td></tr>
-                  </tbody>
-                </table>
-                <div class="mock-foot"><span class="muted">Last 30 days</span><span class="btn btn-sm fake">Download for Excel</span></div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="slide" role="tabpanel" id="f-9" aria-labelledby="t-9">
-          <div class="slide-copy">
-            <p class="kicker"><b>Everyone</b> · owner, manager, driver</p>
-            <h3>Each role sees what it needs, in its own language</h3>
-            <p>Owners see every station and what the vans cost. Managers run their station and have the final word on damage. Drivers see their van and their own records, never anyone else's.</p>
-            <ul class="points">
-              <li><span class="tick" aria-hidden="true"></span>Drivers sign up with your company's link and start once you approve them. Fleet managers join by a one-time invite link.</li>
-              <li><span class="tick" aria-hidden="true"></span>32 languages. The app opens in the phone's language.</li>
-              <li><span class="tick" aria-hidden="true"></span>iPhone, Android and the web.</li>
-            </ul>
-          </div>
-          <div class="slide-vis">
-            <div class="mock" aria-label="Roles and languages">
-              <ul class="rolelist">
-                <li><b>Owner</b><span>Every station and company, and what the vans cost</span></li>
-                <li><b>Manager</b><span>One station, final word on damage</span></li>
-                <li><b>Driver</b><span>Their van and their own records</span></li>
-              </ul>
-              <ul class="langs" id="langs"></ul>
-            </div>
-          </div>
-        </article>
-
-        <article class="slide" role="tabpanel" id="f-10" aria-labelledby="t-10">
-          <div class="slide-copy">
-            <p class="kicker"><span class="soon-badge">Coming soon · its own plan</span></p>
-            <h3>AI damage detection</h3>
-            <p>The next version checks every walk-around for new dents, scratches and broken parts, so damage is found at the handover, not at the end of the lease.</p>
-            <ol class="steps-mini">
-              <li>Guide frames for every panel of the van type</li>
-              <li>The AI marks possible damage on each photo</li>
-              <li>Close-ups at the van rule out dirt and reflections</li>
-              <li>Your manager approves or rejects each spot</li>
-              <li>Approved damage gets a numbered dot on the van</li>
-            </ol>
-          </div>
-          <div class="slide-vis">
-            <div class="dmg-visual">
-              <svg class="vansvg" viewBox="0 0 800 380" role="img" aria-label="Side view of a van with three numbered damage spots">
-                <g stroke="currentColor" stroke-width="4" fill="none" opacity=".45">
-                  <path d="M20 64V20H64"/><path d="M736 20H780V64"/><path d="M20 316V360H64"/><path d="M736 360H780V316"/>
-                </g>
-                <path d="M70 290V178L178 66Q195 48 222 48H698Q736 48 736 86V290Z" style="fill:var(--paper)" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/>
-                <path d="M128 178L196 94Q207 80 230 80H286V178Z" fill="currentColor"/>
-                <path d="M344 282V84H544V282" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="16 14"/>
-                <path d="M70 232H118M690 232H736" stroke="currentColor" stroke-width="6"/>
-                <circle cx="216" cy="298" r="42" style="fill:var(--paper)" stroke="currentColor" stroke-width="10"/>
-                <circle cx="216" cy="298" r="12" fill="currentColor"/>
-                <circle cx="622" cy="298" r="42" style="fill:var(--paper)" stroke="currentColor" stroke-width="10"/>
-                <circle cx="622" cy="298" r="12" fill="currentColor"/>
-                <rect x="428" y="168" width="84" height="70" rx="4" fill="none" style="stroke:var(--alert)" stroke-width="4" stroke-dasharray="10 7"/>
-                <g><circle cx="470" cy="203" r="22" fill="#E2FF1C" stroke="#000" stroke-width="3"/><text x="470" y="212" font-size="26" fill="#000" text-anchor="middle">2</text></g>
-                <g><circle cx="704" cy="160" r="22" fill="#E2FF1C" stroke="#000" stroke-width="3"/><text x="704" y="169" font-size="26" fill="#000" text-anchor="middle">1</text></g>
-                <g><circle cx="98" cy="262" r="22" fill="#E2FF1C" stroke="#000" stroke-width="3"/><text x="98" y="271" font-size="26" fill="#000" text-anchor="middle">3</text></g>
-              </svg>
-              <div class="spot">
-                <div class="crop" aria-hidden="true"></div>
-                <div class="spot-text">
-                  <strong>Spot 2 · sliding door · dent</strong>
-                  <p class="muted">Found at Thursday's drop-off. Mehmet Y. had the van.</p>
-                  <div class="row"><span class="pill ok">Approved by Sofia K.</span><span class="pill">Photos kept 90 days</span></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <div class="slider-foot">
-        <span class="count" id="count" aria-live="polite">1 / 10</span>
-        <div class="progress" aria-hidden="true"><i id="progress"></i></div>
-        <div class="arrows">
-          <button class="arrow" type="button" id="prev" aria-label="Previous feature"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <button class="arrow" type="button" id="next" aria-label="Next feature"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </div>
+      <div>
+        <div class="seg" id="billing-toggle" role="radiogroup" aria-label="Billing" hidden></div>
+        <div class="plans" id="plans"></div>
+        <p class="notes" id="price-note"></p>
       </div>
     </div>
   </div>
 </section>
 
-<section class="sec" id="pricing">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Pricing</p>
-      <h2>Pick a plan by the size of your fleet. Try it 30 days free.</h2>
-      <p class="sec-lede">Every plan comes with every feature and as many stations as you run. The only difference is how many vans you have.</p>
-    </div>
-    <div class="early" id="early" hidden></div>
-    <div class="seg" id="billing-toggle" role="radiogroup" aria-label="Billing" hidden></div>
-    <div class="plans" id="plans"></div>
-    <div id="ai-plan"></div>
-    <div class="includes">
-      <h3>Every plan includes</h3>
-      <ul>
-        <li><span class="tick" aria-hidden="true"></span>Unlimited drivers</li>
-        <li><span class="tick" aria-hidden="true"></span>Live fleet board</li>
-        <li><span class="tick" aria-hidden="true"></span>Handovers with photos or video</li>
-        <li><span class="tick" aria-hidden="true"></span>Permanent van and driver history</li>
-        <li><span class="tick" aria-hidden="true"></span>Tours from dashboard photos</li>
-        <li><span class="tick" aria-hidden="true"></span>Refuel, wash and parts with card check</li>
-        <li><span class="tick" aria-hidden="true"></span>Deadlines: HU, UVV, service, tyres</li>
-        <li><span class="tick" aria-hidden="true"></span>Driver records and licence checks</li>
-        <li><span class="tick" aria-hidden="true"></span>Paperwork from a photo</li>
-        <li><span class="tick" aria-hidden="true"></span>Data tables and Excel export</li>
-        <li><span class="tick" aria-hidden="true"></span>Owner, manager and driver roles</li>
-        <li><span class="tick" aria-hidden="true"></span>32 languages</li>
-        <li><span class="tick" aria-hidden="true"></span>iPhone, Android and web</li>
-      </ul>
-    </div>
-    <p class="price-note" id="price-note"></p>
+<section class="wrap" id="start">
+  <div class="blk">
+    <p class="label">Sign up</p>
+    <h2>Start your 30 days</h2>
+    <p class="say">Two minutes to sign up. Nothing is charged for 30 days.</p>
+    <a class="btn btn-marker btn-lg" href="https://app.fratius.com/start" data-signup>Create your account</a>
+    <p class="notes" id="card-note"></p>
   </div>
 </section>
 
-<section class="sec paper-band" id="start">
-  <div class="wrap">
-    <div class="sec-head" style="margin-bottom:0">
-      <p class="eyebrow">Sign up</p>
-      <h2>Start your 30 days</h2>
-      <p class="sec-lede">Your account, your company and a card, in one step and about two minutes. Nothing is charged before the 30 days end; cancel any time before then.</p>
-    </div>
-    <ul class="need">
-      <li><span class="tick" aria-hidden="true"></span>Your name and a work email</li>
-      <li><span class="tick" aria-hidden="true"></span>Your company's name and billing address</li>
-      <li><span class="tick" aria-hidden="true"></span>A card, charged only after the 30 days</li>
-    </ul>
-    <p class="start-cta"><a class="btn btn-marker btn-lg" href="https://app.fratius.com/start" data-signup>Create your account</a></p>
-    <p class="hint">Questions first? Write to <a href="mailto:info@fratius.com" translate="no">info@fratius.com</a>.</p>
+<section class="wrap" id="download">
+  <div class="blk">
+    <p class="label">Download</p>
+    <h2>Get Fratius</h2>
+    <div class="stores" id="stores"></div>
   </div>
 </section>
 
-<section class="sec dl" id="download">
-  <div class="wrap dl-grid">
-    <svg class="app-icon" viewBox="0 0 1024 1024" role="img" aria-label="Fratius app icon"><use href="#appicon"/></svg>
-    <div>
-      <div class="sec-head">
-        <p class="eyebrow">Download</p>
-        <h2>Get Fratius</h2>
-        <p class="sec-lede" id="dl-lede">The apps for iPhone and Android are on their way to the App Store and Google Play.</p>
-      </div>
-      <div class="stores" id="stores"></div>
-      <p class="note" id="webapp-note"></p>
-    </div>
-  </div>
-</section>
-
-<section class="sec" id="faq">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Questions</p>
-      <h2>Good to know</h2>
-    </div>
+<section class="wrap" id="faq">
+  <div class="blk">
+    <p class="label">Questions</p>
+    <h2>Good to know</h2>
     <div class="faq">
       <details><summary>Does Fratius replace the DVIC?</summary><p>No. The DVIC stays in Amazon's tools. Fratius covers your own vans between drivers: handovers with proof, damage, fuel, deadlines and paperwork.</p></details>
       <details><summary>What counts as a station?</summary><p>A place your vans run from. Each station has its own managers, drivers and vans. Owners see all stations; managers and drivers see their own.</p></details>
@@ -1056,16 +454,10 @@ h1 .mark { position: relative; z-index: -1; }
 </main>
 
 <footer class="foot">
-  <div class="wrap foot-grid">
-    <div style="display:grid;gap:10px">
-      <a class="brand" href="#hero"><svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#appicon"/></svg><span class="brand-text"><b translate="no">Fratius</b><small>Fleet management</small></span></a>
-      <p>Handovers, damage and van history for delivery partners who run their own vans.</p>
-    </div>
-    <div style="display:grid;gap:10px;justify-items:start">
-      <nav class="legal" id="legal" aria-label="Legal"></nav>
-      <p>Fratius is an independent product. It is not affiliated with, endorsed by or sponsored by Amazon.</p>
-      <p translate="no">© <span id="year">2026</span> Fratius</p>
-    </div>
+  <div class="wrap foot-in">
+    <nav class="legal" id="legal" aria-label="Legal"></nav>
+    <p>Fratius is an independent product. It is not affiliated with, endorsed by or sponsored by Amazon.</p>
+    <p translate="no">© <span id="year">2026</span> Fratius</p>
   </div>
 </footer>
 
@@ -1075,7 +467,6 @@ h1 .mark { position: relative; z-index: -1; }
      is only defined (lists, settings). scripts/site-i18n.mjs finds both, and every text node of the page. */
   const N_ = (s) => s;
 
-  /* ───────── Everything you'll want to change lives here ───────── */
   const CONFIG = {
     currency: 'EUR',
     trialDays: 30,
@@ -1097,13 +488,14 @@ h1 .mark { position: relative; z-index: -1; }
        then leaves the page by itself. A real deadline: don't move it to keep the counter running. */
     earlyBird: { end: Date.UTC(2027, 2, 31, 22, 0, 0), off: 60 },
     earlyNote: N_('Early-bird prices are for sign-ups until {date}. After that, new sign-ups pay the regular prices.'),
-    aiPlan: { name: N_('AI damage detection'), text: N_('Automatic damage checks on every walk-around. Price to follow.') },
+    /* "From … per van a month" under the first button and as the pricing heading: the product owner's figure while
+       the early bird runs (18 Dec 2026: €0.99; a full plan works out at €0.80, so the page never promises less than
+       a plan costs: see perVan() below). After the early bird it is worked out from the regular prices. The two
+       lines marked data-from in the page carry the same figure for the moment before this script runs. */
+    perVanFrom: 0.99,
     stores: {
       appStore: 'https://apps.apple.com/app/id6829174647', // live since 6 Nov 2026 (Apple ID 6829174647)
-      googlePlay: null,   // Google Play link once the Android app is live
-      // The Android test version for the pilot DSPs (android.html). Shown only while googlePlay is null; delete this
-      // line with the page once the app is in Google Play (store/README.md, "Android test version").
-      androidTest: '/android',
+      googlePlay: 'https://play.google.com/store/apps/details?id=com.fratius.app', // live since 18 Dec 2026
       webApp: 'https://app.fratius.com',
     },
     /* The web app (sign-up with a card is its /start page). Deploy points this at the project's own address until
@@ -1119,7 +511,7 @@ h1 .mark { position: relative; z-index: -1; }
   const LOCALE = { en: 'en-GB', nb: 'nb-NO', sr: 'sr-Latn-RS', ar: 'ar-u-nu-latn', fa: 'fa-u-nu-latn' };
   /* Texts that only exist outside this page: the page title, the description, and the form's server answers. */
   const PAGE_TITLE = N_('Fratius · Fleet management for delivery partners');
-  const PAGE_DESC = N_('Fratius Fleet management: every van, every driver, right now. Handovers with photo proof, fuel card checks, deadlines and a van history nobody can rewrite, for delivery partners who run their own vans.');
+  const PAGE_DESC = N_('Fratius is the fleet app for delivery partners with their own vans. AI damage checks at every handover, service costs per van and fleet data, on iPhone, Android and the web.');
   N_('Pick a plan.'); N_('Enter your first and last name.'); N_('Send the form from the website.'); N_('Too many requests today. Write to info@fratius.com instead.');
 
   const boot = window.__fratiusLang || { lang: 'en', detected: 'en', load: () => Promise.resolve({}), dict: Promise.resolve({}) };
@@ -1138,10 +530,11 @@ h1 .mark { position: relative; z-index: -1; }
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = (n) => new Intl.NumberFormat(loc(), { style: 'currency', currency: CONFIG.currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 }).format(n);
+  const cents = (n) => new Intl.NumberFormat(loc(), { style: 'currency', currency: CONFIG.currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   const num = (n) => new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(n);
+  const num1 = (n) => new Intl.NumberFormat(loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const limitText = (p) => (p.vans ? t('Up to {n} vans', { n: num(p.vans) }) : t('Unlimited vans'));
-  const hhmm = (d) => d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
 
   /* ───────── The page's own texts: every text node and label, with its English kept to switch back ───────── */
   const norm = (s) => s.replace(/\s+/g, ' ').trim();
@@ -1168,7 +561,10 @@ h1 .mark { position: relative; z-index: -1; }
   function translatePage() {
     for (const x of nodes) x.n.nodeValue = x.lead + t(x.key) + x.trail;
     for (const x of attrs) x.el.setAttribute(x.a, t(x.key));
+    // Example figures, written the way the visitor's language writes numbers and money.
     $$('[data-n]').forEach((el) => { el.textContent = num(+el.dataset.n); });
+    $$('[data-n1]').forEach((el) => { el.textContent = num1(+el.dataset.n1); });
+    $$('[data-eur]').forEach((el) => { el.textContent = money(+el.dataset.eur); });
     document.title = t(PAGE_TITLE);
     if (descMeta) descMeta.content = t(PAGE_DESC);
     const h = document.documentElement;
@@ -1176,7 +572,7 @@ h1 .mark { position: relative; z-index: -1; }
     h.dir = RTL.includes(lang) ? 'rtl' : 'ltr';
   }
 
-  /* ───────── In-page links (also pick the plan when a pricing button is used) ───────── */
+  /* ───────── In-page links ───────── */
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
     if (!a) return;
@@ -1206,7 +602,17 @@ h1 .mark { position: relative; z-index: -1; }
     renderPlans();
   }).catch(() => {});
 
-  /* ───────── Pricing (the only place prices are shown), store buttons, legal links ───────── */
+  /* "From … per van a month". While the early bird runs: the product owner's figure, but never less than the
+     cheapest full plan really works out at. After it: the cheapest regular price per van. */
+  const lowest = (key) => Math.min(...CONFIG.plans.filter((p) => p.vans).map((p) => p[key] / p.vans));
+  const perVan = () => (earlyOn() ? Math.max(CONFIG.perVanFrom || 0, lowest('early')) : lowest('price'));
+  function renderFrom() {
+    const text = t('From {price} per van a month', { price: cents(perVan()) });
+    $$('[data-from]').forEach((el) => { el.textContent = text; });
+  }
+
+  /* ───────── Pricing (the only place plan prices are shown), store buttons, legal links ───────── */
+  const chevron = '<svg class="go" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5 7.5 8l-6 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function renderPlans() {
     // Monthly or yearly: yearly plans only while the app creator offers them (they're paid at sign-up).
     const yearly = pay.yearly && interval === 'year';
@@ -1216,53 +622,37 @@ h1 .mark { position: relative; z-index: -1; }
     $('#billing-toggle').innerHTML = [['month', t('Monthly')], ['year', launch ? t('Yearly: {n} % off the first year', { n: pay.yearlyOff }) : t('Yearly')]]
       .map(([k, label]) => `<button type="button" role="radio" aria-checked="${interval === k}" data-interval="${k}">${esc(label)}</button>`).join('');
     renderEarly();
+    renderFrom();
+    // One row per plan; the row opens sign-up with that plan.
     $('#plans').innerHTML = CONFIG.plans.map((p) => {
-      // What a new sign-up pays: the early-bird price while it runs, with the regular price crossed out above it.
+      // What a new sign-up pays: the early-bird price while it runs, with the regular price crossed out before it.
       const month = early ? p.early : p.price;
       const year = month * 12, first = launch ? Math.round(year * (100 - pay.yearlyOff) / 100) : year;
-      const was = early
-        ? `<p class="was"><span class="sr">${esc(t('Regular price: {price}', { price: money(yearly ? p.price * 12 : p.price) }))}</span><s aria-hidden="true">${esc(money(yearly ? p.price * 12 : p.price))}</s><span class="pill solid">${esc(t('{n} % off', { n: CONFIG.earlyBird.off }))}</span></p>`
-        : '';
-      const price = yearly
-        ? `<p class="price"><b>${esc(money(first))}</b><span>${esc(launch ? t('the first year') : t('a year'))}</span>${launch ? `<span class="then">${esc(t('then {price} a year', { price: money(year) }))}</span>` : ''}</p>`
-        : `<p class="price"><b>${esc(money(month))}</b><span>${esc(t('a month'))}</span></p>`;
-      const perVan = p.vans ? `<p class="per-van">${esc(t('From {price} per van', { price: cents(month / p.vans) }))}</p>` : '';
-      const pill = yearly ? (launch ? t('{n} % off the first year', { n: pay.yearlyOff }) : t('Paid yearly')) : t('{n} days free', { n: CONFIG.trialDays });
+      const regular = money(yearly ? p.price * 12 : p.price);
+      const was = early ? `<span class="sr">${esc(t('Regular price: {price}', { price: regular }))}</span><s aria-hidden="true">${esc(regular)}</s>` : '';
+      const now = `<b>${esc(money(yearly ? first : month))}</b>`;
+      const per = yearly ? `<small>${esc(launch ? t('the first year') : t('a year'))}</small>${launch ? `<small class="then">${esc(t('then {price} a year', { price: money(year) }))}</small>` : ''}` : '';
       return `
-      <article class="plan">
-        <h3 translate="no">${esc(p.name)}</h3>
-        <p class="limit">${esc(limitText(p))}<br><span class="muted">${esc(t('Unlimited drivers'))}</span></p>
-        <div class="price-box">${was}${price}${perVan}</div>
-        <p><span class="pill mk">${esc(pill)}</span></p>
-        <a class="btn btn-marker" href="${esc(signupUrl(p.id))}" data-plan="${p.id}">${esc(t('Start with {plan}', { plan: p.name }))}</a>
-      </article>`;
+      <a class="plan" href="${esc(signupUrl(p.id))}" data-plan="${p.id}">
+        <span class="pn"><b translate="no">${esc(p.name)}</b><small>${esc(limitText(p))}</small></span>
+        <span class="pp">${was}${now}${per}</span>
+        <span class="sr">${esc(t('Start with {plan}', { plan: p.name }))}</span>${chevron}
+      </a>`;
     }).join('');
-    $('#ai-plan').innerHTML = `
-      <article class="plan ai">
-        <h3>${esc(t(CONFIG.aiPlan.name))}</h3>
-        <p class="limit">${esc(t('Its own plan'))}</p>
-        <p class="price"><b>${esc(t('Coming soon'))}</b></p>
-        <p class="desc">${esc(t(CONFIG.aiPlan.text))}</p>
-        <a class="btn" href="mailto:info@fratius.com?subject=AI%20damage%20detection">${esc(t("Tell me when it's ready"))}</a>
-      </article>`;
-    $('#price-note').textContent = [t(yearly ? CONFIG.priceNoteYear : CONFIG.priceNote), early ? t(CONFIG.earlyNote, { date: earlyDate() }) : '', t(CONFIG.addonNote), !yearly ? t(CONFIG.cardNote) : ''].filter(Boolean).join(' ');
+    $('#price-note').textContent = [t(yearly ? CONFIG.priceNoteYear : CONFIG.priceNote), early ? t(CONFIG.earlyNote, { date: earlyDate() }) : '', t(CONFIG.addonNote)].filter(Boolean).join(' ');
+    $('#card-note').textContent = yearly ? '' : t(CONFIG.cardNote);
   }
 
-  /* The early-bird offer above the plans, with the time left. It ends for everyone at the same moment (midnight in
+  /* The early-bird offer beside the plans, with the time left. It ends for everyone at the same moment (midnight in
      Germany after the last day), so the date is written in German time. */
   const earlyDate = () => new Date(pay.earlyEnd - 1).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
-  const cents = (n) => new Intl.NumberFormat(loc(), { style: 'currency', currency: CONFIG.currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   const two = (n) => String(n).padStart(2, '0');
   function renderEarly() {
     const box = $('#early');
     box.hidden = !earlyOn();
     if (box.hidden) { box.innerHTML = ''; return; }
-    const low = Math.min(...CONFIG.plans.map((p) => p.early / p.vans));
     box.innerHTML = `
-      <div>
-        <h3>${esc(t('Early bird: {n} % off every plan', { n: CONFIG.earlyBird.off }))}</h3>
-        <p>${esc(t('From {price} per van a month. Sign up by {date} and keep that price for as long as your plan runs.', { price: cents(low), date: earlyDate() }))}</p>
-      </div>
+      <p class="early-t">${esc(t('Early bird: {n} % off until {date}', { n: CONFIG.earlyBird.off, date: earlyDate() }))}</p>
       <div class="count" role="timer" aria-label="${esc(t('Time left'))}">
         ${[['d', t('days')], ['h', t('hours')], ['m', t('minutes')], ['s', t('seconds')]].map(([k, label]) => `<div><b data-count="${k}">00</b><span>${esc(label)}</span></div>`).join('')}
       </div>`;
@@ -1270,7 +660,7 @@ h1 .mark { position: relative; z-index: -1; }
   }
   function tick() {
     const left = pay.earlyEnd - Date.now();
-    // Over: the offer leaves the page and the plans show the regular prices.
+    // Over: the offer leaves the page, the plans show the regular prices and "From …" follows them.
     if (left <= 0) { if (!$('#early').hidden) renderPlans(); return; }
     const sec = Math.floor(left / 1000);
     const v = { d: String(Math.floor(sec / 86400)), h: two(Math.floor(sec / 3600) % 24), m: two(Math.floor(sec / 60) % 60), s: two(sec % 60) };
@@ -1285,59 +675,23 @@ h1 .mark { position: relative; z-index: -1; }
   });
 
   const phone = '<svg width="26" height="34" viewBox="0 0 26 34" aria-hidden="true"><rect x="2" y="1.5" width="22" height="31" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M10 28h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-  const phoneDown = '<svg width="26" height="34" viewBox="0 0 26 34" aria-hidden="true"><rect x="2" y="1.5" width="22" height="31" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13 9v10M8.8 15 13 19.2 17.2 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 28h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   const store = (url, before, name) => url
     ? `<a class="store" href="${esc(url)}" target="_blank" rel="noopener">${phone}<span><small>${esc(t(before.live))}</small><b>${name}</b></span></a>`
     : `<span class="store soon" aria-label="${esc(t('{store}: coming soon', { store: name }))}">${phone}<span><small>${esc(t(before.soon))}</small><b>${name}</b></span></span>`;
   function renderLinks() {
-    // Until the app is in Google Play: the Android test version's page (android.html), on this site.
-    const androidTest = !CONFIG.stores.googlePlay && CONFIG.stores.androidTest;
+    // The two stores and the web app (A4). The same links are in the app (src/lib/stores.ts) and the driver's welcome
+    // email (functions/src/joinmail.ts): tests/stores.test.mjs keeps the three in step.
     $('#stores').innerHTML =
       store(CONFIG.stores.appStore, { live: N_('Download on the'), soon: N_('Coming soon to the') }, 'App Store') +
       store(CONFIG.stores.googlePlay, { live: N_('Get it on'), soon: N_('Coming soon on') }, 'Google Play') +
-      (androidTest ? `<a class="store" href="${esc(androidTest)}">${phoneDown}<span><small>${esc(t('Test version'))}</small><b>Android</b></span></a>` : '') +
-      (CONFIG.stores.webApp ? `<a class="btn btn-lg" href="${esc(CONFIG.stores.webApp)}" target="_blank" rel="noopener">${esc(t('Open the web app'))}</a>` : '');
-    // What the download section says follows which store links are set (the first one is the page's own text).
-    const ios = !!CONFIG.stores.appStore, android = !!CONFIG.stores.googlePlay;
-    if (ios || android) {
-      $('#dl-lede').textContent = ios && android ? t('Get the app for iPhone and Android.')
-        : ios ? t('The iPhone app is in the App Store. The Android app is on its way to Google Play.')
-          : t('The Android app is on Google Play. The iPhone app is on its way to the App Store.');
-    }
-    $('#webapp-note').textContent = !CONFIG.stores.webApp || (ios && android) ? ''
-      : ios && androidTest ? t('On Android, install the test version, or use the web app until the Google Play app is out.')
-      : ios ? t("On Android, Fratius runs as a web app until the Google Play app is out: open it in the browser and add it to the home screen.")
-        : android ? t("On iPhone, Fratius runs as a web app until the App Store app is out: open it in Safari and add it to the home screen.")
-          : t("Until then, Fratius runs as a web app: open it in the phone's browser and add it to the home screen.");
+      (CONFIG.stores.webApp ? `<a class="more" href="${esc(CONFIG.stores.webApp)}" target="_blank" rel="noopener">${esc(t('Open the web app'))}</a>` : '');
     // The legal pages themselves stay in German and English: they are the binding versions.
     const legal = [['imprint', 'Impressum'], ['privacy', N_('Privacy')], ['appPrivacy', N_('App privacy')], ['deleteAccount', N_('Delete account')], ['terms', N_('Terms')], ['dpa', N_('Data processing agreement')]].filter(([k]) => CONFIG.legal[k]);
-    $('#legal').innerHTML = legal.map(([k, label]) => `<a href="${esc(CONFIG.legal[k])}">${esc(k === 'imprint' ? label : t(label))}</a>`).join('')
+    $('#legal').innerHTML = `<a href="${esc(CONFIG.app.url)}/">${esc(t('Log in'))}</a>`
+      + legal.map(([k, label]) => `<a href="${esc(CONFIG.legal[k])}">${esc(k === 'imprint' ? label : t(label))}</a>`).join('')
       + (CONFIG.contactEmail ? `<a href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a>` : '');
   }
   $('#year').textContent = new Date().getFullYear();
-
-  $('#langs').innerHTML = LANGS.map(([c, n]) => `<li lang="${c}"${RTL.includes(c) ? ' dir="rtl"' : ''}>${n}</li>`).join('');
-
-  const FRAMES = [N_('Front'), N_('Front left'), N_('Left side'), N_('Rear left'), N_('Rear'), N_('Rear right'), N_('Right side'), N_('Front right')];
-  const renderFrames = () => {
-    $('#frames').innerHTML = FRAMES.map((f) => `<span class="frame"><svg aria-hidden="true" viewBox="130 300 760 420"><use href="#van"/></svg><span class="tick" aria-hidden="true"></span>${esc(t(f))}</span>`).join('');
-  };
-
-  /* The German inspection sticker, drawn the way the app draws it (colour by year, due month at the top). */
-  function huSticker(year, month, size) {
-    const COLS = ['#E58FB8', '#3E9B4F', '#F08A24', '#2F6FC6', '#F2D129', '#8A5A33'];
-    const fill = COLS[(((year - 2023) % 6) + 6) % 6];
-    const ink = fill === '#2F6FC6' || fill === '#8A5A33' ? '#FFFFFF' : '#000000';
-    const r = size / 2;
-    let tx = '';
-    for (let i = 0; i < 12; i++) {
-      const k = ((month - 1 + i) % 12) + 1;
-      const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-      tx += `<text x="${(r + Math.cos(a) * r * 0.74).toFixed(1)}" y="${(r + Math.sin(a) * r * 0.74 + size * 0.045).toFixed(1)}" font-size="${(size * (i ? 0.12 : 0.16)).toFixed(1)}" font-weight="${i ? 500 : 700}" fill="${ink}" text-anchor="middle">${k}</text>`;
-    }
-    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(t('HU sticker, due {date}', { date: `${month}/${year}` }))}"><circle cx="${r}" cy="${r}" r="${r - 1}" fill="${fill}" stroke="#000" stroke-width="2"/><circle cx="${r}" cy="${r}" r="${r * 0.52}" fill="none" stroke="${ink}" stroke-width="1" opacity=".5"/>${tx}<text x="${r}" y="${r + size * 0.11}" font-size="${size * 0.3}" font-weight="700" fill="${ink}" text-anchor="middle">${String(year).slice(2)}</text></svg>`;
-  }
-  const renderHu = () => { $('#hu').innerHTML = huSticker(2027, 3, 84); };
 
   /* ───────── Language switcher: the visitor's language first, English next to it, then all languages ───────── */
   const langName = (c) => (LANGS.find(([k]) => k === c) || [c, c])[1];
@@ -1379,173 +733,19 @@ h1 .mark { position: relative; z-index: -1; }
     renderAll();
   }
 
-  /* ───────── Live board (example data) ───────── */
-  const EVENTS = [
-    { plate: 'B-FC 2041', text: N_('Picked up by Andrei M.'), pill: [N_('Full photo set'), 'ok'], d: { out: 1, free: -1 } },
-    { plate: 'B-FC 2041', text: N_('Tour started at 84,213 km'), pill: [N_('Dashboard read'), ''], d: {} },
-    { plate: 'B-FC 1187', text: N_('Refuel 62.4 l · €108.20'), pill: [N_('Card matched'), 'ok'], d: {} },
-    { plate: 'B-FC 3310', text: N_('Wrong fuel card, driver waiting'), pill: [N_('At the pump'), 'bad'], d: { pump: 1, review: 1 } },
-    { plate: 'B-FC 3310', text: N_('Refuel allowed by Sofia K.'), pill: [N_('Allowed'), 'ok'], d: { pump: -1, review: -1 } },
-    { plate: 'P-DL 552', text: N_('Warning light: AdBlue'), pill: [N_('Check'), 'amber'], d: { review: 1 } },
-    { plate: 'B-FC 776', text: N_('Dropped off by Elif D.'), pill: [N_('Video 1:12'), 'ok'], d: { out: -1, free: 1 } },
-    { plate: 'B-FC 4120', text: N_('Damage approved: rear left door'), pill: [N_('#4 on record'), 'solid'], d: { review: -1 } },
-    { plate: 'B-FC 1187', text: N_('Taken over from Lukas B.'), pill: [N_('Full photo set'), 'ok'], d: {} },
-    { plate: 'B-FC 2958', text: N_('Tour ended · 138 km · 9 h 05'), pill: [N_('11.4 l/100 km'), ''], d: {} },
-    { plate: 'B-FC 776', text: N_('Picked up by Tomasz W.'), pill: [N_('Full photo set'), 'ok'], d: { out: 1, free: -1 } },
-    { plate: 'P-DL 552', text: N_('HU due in March'), pill: [N_('Due soon'), 'amber'], d: {} },
-    { plate: 'B-FC 3310', text: N_('Dropped off without proof'), pill: [N_('Missing proof'), 'bad'], d: { out: -1, free: 1, review: 1 } },
-    { plate: 'B-FC 3310', text: N_('Handover video added by Sofia K.'), pill: [N_('Proof added'), 'ok'], d: { review: -1 } },
-  ];
-  const stats = { out: 21, free: 3, pump: 0, review: 2 };
-  const feed = $('#feed');
-  let shown = []; // [event, time] newest first, so a language switch can redraw them
-  const row = (ev, when, fresh) => {
-    const li = document.createElement('li');
-    li.className = 'ev' + (fresh ? ' new' : '');
-    li.innerHTML = `<time>${hhmm(when)}</time><span class="plate" translate="no">${ev.plate}</span><div class="ev-body"><span class="ev-text">${esc(t(ev.text))}</span><span class="pill ${ev.pill[1]}">${esc(t(ev.pill[0]))}</span></div>`;
-    return li;
-  };
-  const renderFeed = () => { feed.replaceChildren(...shown.map(([ev, when]) => row(ev, when, false))); };
-  const now = Date.now();
-  shown = [2, 6, 11, 17, 24].map((ago, i) => [EVENTS[EVENTS.length - 1 - i], new Date(now - ago * 60000)]);
-  const clock = $('#clock');
-  const tickClock = () => { clock.textContent = hhmm(new Date()); };
-  setInterval(tickClock, 15000);
-
-  let next = 0, visible = true, timer = null;
-  function push() {
-    const ev = EVENTS[next];
-    next = (next + 1) % EVENTS.length;
-    const when = new Date();
-    shown = [[ev, when], ...shown].slice(0, 5);
-    feed.prepend(row(ev, when, !reduce));
-    while (feed.children.length > 5) feed.lastElementChild.remove();
-    for (const [k, v] of Object.entries(ev.d)) {
-      stats[k] = Math.max(0, stats[k] + v);
-      const dd = $('#s-' + k);
-      dd.textContent = stats[k];
-      if (!reduce) { dd.classList.remove('bump'); void dd.offsetWidth; dd.classList.add('bump'); }
-    }
-    beat(true);
-  }
-  const start = () => { if (!timer) timer = setInterval(push, reduce ? 7000 : 3600); };
-  const stop = () => { clearInterval(timer); timer = null; };
-
-  /* The pulse line: ECG paper, a steady heartbeat, and a big beat for every event. */
-  const cv = $('#pulse');
-  const ctx = cv.getContext('2d');
-  let W = 0, H = 0, pts = [], queue = [], col = {}, sinceBeat = 0;
-  const SHAPE = [0, -1, -2, -1, 0, 0, 0, 1, 2, -4, -18, -30, 14, 22, 6, 0, 0, -2, -3, -4, -3, -2, -1, 0];
-  function readColors() {
-    const s = getComputedStyle(document.documentElement);
-    col = { ink: s.getPropertyValue('--ink').trim(), rule: s.getPropertyValue('--rule').trim(), marker: s.getPropertyValue('--marker').trim(), edge: s.getPropertyValue('--marker-edge').trim() };
-  }
-  function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = cv.clientWidth; H = cv.clientHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.ceil(W / 2) + 2;
-    pts = pts.length ? pts.slice(-n) : [];
-    while (pts.length < n) pts.unshift(0);
-  }
-  function beat(big) {
-    const k = big ? 1 : 0.42;
-    for (const v of SHAPE) queue.push(v * k, v * k);
-  }
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = col.rule; ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.55;
-    ctx.beginPath();
-    for (let x = 0.5; x < W; x += 12) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-    for (let y = 0.5; y < H; y += 12) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    const mid = H * 0.58, sc = H / 78;
-    ctx.strokeStyle = col.ink; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    pts.forEach((v, i) => { const x = i * 2, y = mid + v * sc; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    ctx.stroke();
-    const lx = (pts.length - 1) * 2, ly = mid + pts[pts.length - 1] * sc;
-    ctx.beginPath(); ctx.arc(Math.min(lx, W - 7), ly, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = col.marker; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col.edge; ctx.stroke();
-  }
-  function frame() {
-    if (!visible) return;
-    sinceBeat++;
-    if (sinceBeat > 70 && !queue.length) { beat(false); sinceBeat = 0; }
-    pts.push(queue.length ? queue.shift() : (Math.random() - 0.5) * 0.5);
-    pts.shift();
-    draw();
-    requestAnimationFrame(frame);
-  }
-
-  /* ───────── Feature slider ───────── */
-  const track = $('#track');
-  const slides = $$('.slide', track);
-  const tabs = $$('.tab');
-  const tabStrip = $('#tabs');
-  let at = 0;
-  function mark(i) {
-    at = i;
-    tabs.forEach((tb, k) => { tb.setAttribute('aria-selected', String(k === i)); tb.tabIndex = k === i ? 0 : -1; });
-    slides.forEach((sl, k) => { sl.setAttribute('aria-hidden', String(k !== i)); sl.inert = k !== i; });
-    $('#count').textContent = `${i + 1} / ${slides.length}`;
-    $('#progress').style.width = `${((i + 1) / slides.length) * 100}%`;
-    const tb = tabs[i];
-    const left = tb.offsetLeft - (tabStrip.clientWidth - tb.offsetWidth) / 2;
-    tabStrip.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' });
-  }
-  function go(i) {
-    i = (i + slides.length) % slides.length;
-    track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
-    mark(i);
-  }
-  tabs.forEach((tb, k) => tb.addEventListener('click', () => go(k)));
-  $('#prev').addEventListener('click', () => go(at - 1));
-  $('#next').addEventListener('click', () => go(at + 1));
-  tabStrip.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    e.preventDefault();
-    go(at + (e.key === 'ArrowRight' ? 1 : -1));
-    tabs[at].focus();
-  });
-  track.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(at + 1); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(at - 1); }
-  });
-  let settle = null;
-  track.addEventListener('scroll', () => {
-    clearTimeout(settle);
-    settle = setTimeout(() => {
-      const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-      if (i !== at) mark(Math.min(slides.length - 1, Math.max(0, i)));
-    }, 90);
-  }, { passive: true });
-  // Keep the current slide in place when the page or the phone's toolbar changes size (or a language changes the text).
-  const pin = () => { if (Math.abs(track.scrollLeft - at * track.clientWidth) > 2) track.scrollTo({ left: at * track.clientWidth }); };
-  new ResizeObserver(pin).observe(track);
-  let resizing = null;
-  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(pin, 120); });
-
   /* ───────── Draw everything in the current language ───────── */
   function renderAll() {
     translatePage();
     renderSwitcher();
     renderPlans();
     renderLinks();
-    renderFrames();
-    renderHu();
-    renderFeed();
-    tickClock();
-    pin();
     fitHeader();
   }
 
   /* The header in one line in every language: what doesn't fit goes, one step at a time (the sections, the long
-     button text, the log-in button, the tagline, the button). Each is also reachable right below the header. */
-  const FIT_STEPS = ['t-nav', 't-short', 't-login', 't-small', 't-cta'];
+     button text, the button, the tagline, the second language, then everything a little tighter, then the language's
+     own button so the globe is left, and last of all Log in, which is also in the footer). */
+  const FIT_STEPS = ['t-nav', 't-short', 't-cta', 't-small', 't-lang1', 't-tight', 't-globe', 't-login'];
   function fitHeader() {
     const bar = $('.top-in');
     bar.classList.remove(...FIT_STEPS);
@@ -1553,36 +753,14 @@ h1 .mark { position: relative; z-index: -1; }
       if (bar.scrollWidth <= bar.clientWidth) break;
       bar.classList.add(c);
     }
+    // The hero fills what the header leaves of the first screen.
+    document.documentElement.style.setProperty('--top-h', $('.top').offsetHeight + 'px');
   }
   let fitting = 0;
   window.addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitHeader); });
   if (document.fonts) document.fonts.ready.then(fitHeader).catch(() => {});
   renderAll();
   document.documentElement.classList.remove('i18n-wait');
-
-  mark(0);
-
-  readColors(); resize();
-  if (reduce) {
-    // A still trace with a few beats in it.
-    for (let i = 0; i < pts.length; i++) pts[i] = 0;
-    [0.18, 0.46, 0.8].forEach((fr, j) => { const at2 = Math.floor(pts.length * fr); SHAPE.forEach((v, i) => { pts[at2 + i * 2] = pts[at2 + i * 2 + 1] = v * (j === 2 ? 1 : 0.42); }); });
-    draw();
-  }
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); if (reduce) draw(); });
-  new MutationObserver(() => { readColors(); if (reduce) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  new ResizeObserver(() => { resize(); if (reduce) draw(); }).observe(cv);
-
-  const board = $('#live');
-  const setVisible = (v) => {
-    const was = visible;
-    visible = v && document.visibilityState === 'visible';
-    if (visible) { start(); if (!was && !reduce) requestAnimationFrame(frame); } else stop();
-  };
-  visible = false;
-  setVisible(true);
-  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => setVisible(e.isIntersecting)).observe(board);
-  document.addEventListener('visibilitychange', () => setVisible(document.visibilityState === 'visible'));
 })();
 </script>
 </body>

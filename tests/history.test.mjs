@@ -3131,7 +3131,7 @@ test('A6: the driver\'s welcome email: the company, the station, waiting for app
   const o = { name: 'Mara', company: 'DSP One', station: 'DXX1', email: 'mara@test.dev', appUrl: 'https://app.fratius.com' };
   const en = joinMail({ ...o, lang: 'en' });
   assert.match(en.subject, /DSP One/);
-  for (const x of ['DSP One', 'DXX1', 'mara@test.dev', 'https://apps.apple.com/app/id', 'https://fratius.com/android', 'https://app.fratius.com', 'approves you']) {
+  for (const x of ['DSP One', 'DXX1', 'mara@test.dev', 'https://apps.apple.com/app/id', 'https://play.google.com/store/apps/details?id=com.fratius.app', 'https://app.fratius.com', 'approves you']) {
     assert.ok(en.text.includes(x), `the email says ${x}`);
     assert.ok(en.html.includes(x.replace(/&/g, '&amp;')), `the html says ${x}`);
   }

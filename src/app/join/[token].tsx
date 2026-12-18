@@ -9,7 +9,7 @@ import { device } from '@/lib/install';
 import { inviteUrl, loadWebUrl } from '@/lib/people';
 import { authMessage, useSession } from '@/lib/session';
 import { AiError, ai } from '@/lib/store';
-import { APP_STORE, GOOGLE_PLAY, androidUrl, appTarget } from '@/lib/stores';
+import { APP_STORE, GOOGLE_PLAY, appTarget } from '@/lib/stores';
 import { ROLE_NAME, type InvitePeek } from '@/lib/types';
 import { NAME_MAX, nameTooLong } from '@/lib/vans';
 
@@ -318,9 +318,9 @@ function CompanyJoin({ token, peek, onPeek }: { token: string; peek: InvitePeek;
 }
 
 /**
- * "Get Fratius": the App Store on an iPhone, the Android app on an Android phone (Google Play once it's there, the test
- * version on fratius.com until then), both on a computer (product owner, 2026-11-24: the link should open the iPhone or
- * Android app, not the home-screen web app). Nothing inside the app itself.
+ * "Get Fratius": the App Store on an iPhone, Google Play on an Android phone, both on a computer (product owner,
+ * 2026-11-24: the link should open the iPhone or Android app, not the home-screen web app; 2026-12-18: the Android app
+ * is in Google Play, the test version on fratius.com is gone). Nothing inside the app itself.
  */
 function GetApp() {
   const d = device();
@@ -335,8 +335,7 @@ function GetApp() {
         ? t('Install Fratius on your phone and sign in with the same email and password.')
         : t('Install the app and sign in with the same email and password.')}</T>
       {ios ? <Button v="primary" wide title={t('iPhone: open the App Store')} onPress={() => openOut(APP_STORE)} /> : null}
-      {android ? <Button v={target === 'both' ? 'secondary' : 'primary'} wide title={GOOGLE_PLAY ? t('Android: open Google Play') : t('Android: download the app')} onPress={() => openOut(androidUrl())} /> : null}
-      {android && !GOOGLE_PLAY ? <T v="small">{t('Fratius isn\'t in Google Play yet: Android asks once to allow installing it from your browser.')}</T> : null}
+      {android ? <Button v={target === 'both' ? 'secondary' : 'primary'} wide title={t('Android: open Google Play')} onPress={() => openOut(GOOGLE_PLAY)} /> : null}
     </Card>
   );
 }

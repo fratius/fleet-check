@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Texts of the website (website/index.html, and the Android test page website/android.html, which uses the same
- * translations) and its translations (website/i18n/<code>.json).
+ * Texts of the website (the homepage website/index.html and the features page website/features.html, which uses
+ * the same translations) and its translations (website/i18n/<code>.json).
  *
  *   node scripts/site-i18n.mjs            writes i18n/site-keys.json (every English text, with an id) and lists
  *                                         what each language misses
@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PAGES = ['index.html', 'android.html'].filter((f) => existsSync(join(root, 'website', f)));
+const PAGES = ['index.html', 'features.html'].filter((f) => existsSync(join(root, 'website', f)));
 const strict = process.argv.includes('--strict');
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', middot: '·', rarr: '→', minus: '−', ndash: '–', mdash: '—' };

@@ -3,12 +3,10 @@ import { esc, footerText, frame, rtlOf } from './payments';
 
 /**
  * Where drivers get the phone app. Keep in step with the website (`CONFIG.stores` in website/index.html) and the app
- * (src/lib/stores.ts): once Fratius is in Google Play, set GOOGLE_PLAY here too.
+ * (src/lib/stores.ts): tests/stores.test.mjs fails when the three differ.
  */
 export const APP_STORE = 'https://apps.apple.com/app/id6829174647';
-export const GOOGLE_PLAY: string | null = null;
-export const ANDROID_TEST = 'https://fratius.com/android';
-export const androidUrl = () => GOOGLE_PLAY || ANDROID_TEST;
+export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=com.fratius.app'; // in Google Play since 18 Dec 2026
 
 /**
  * The welcome email to a driver who signed up with the company's driver link (product owner, 2026-11-24): what they
@@ -24,7 +22,7 @@ export function joinMail(o: { lang: string; name: string; company: string; stati
     tr(lang, 'A fleet manager of your station or the owner approves you. You get a notification, and Fratius opens your station once you\'re in.'),
   ];
   const get = tr(lang, 'Get the Fratius app now, so it\'s ready when you\'re approved:');
-  const apps = [['iPhone', APP_STORE], ['Android', androidUrl()], [tr(lang, 'In the browser'), o.appUrl]];
+  const apps = [['iPhone', APP_STORE], ['Android', GOOGLE_PLAY], [tr(lang, 'In the browser'), o.appUrl]];
   const login = tr(lang, 'Sign in with {email} and the password you chose.', { email: o.email });
   const forgot = tr(lang, 'Forgot the password? Tap "Forgot your password?" on the sign-in screen.');
   const ask = tr(lang, 'Questions about your request? Ask your fleet manager.');
