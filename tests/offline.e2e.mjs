@@ -737,14 +737,14 @@ test('A1, A5, A6: after the request on an iPhone: the App Store, "Waiting for ap
   } finally { await ctx.close(); }
 });
 
-test('A5: on an Android phone "Get Fratius" offers the Android app; on a computer both', async () => {
+test('A5: on an Android phone "Get Fratius" offers the Android app (Google Play since 18 Dec 2026); on a computer both', async () => {
   await driverLink();
   for (const [kind, ua, mobile] of [['android', UA.android, true], ['desktop', UA.desktop, false]]) {
     const ctx = await browser.newContext({ viewport: mobile ? { width: 412, height: 915 } : { width: 1280, height: 900 }, locale: 'en-GB', userAgent: ua, hasTouch: mobile, isMobile: mobile });
     const page = await ctx.newPage();
     try {
       await signUpDriver(page, { first: 'Radu', last: kind, email: `radu.${kind}.e2e@example.com`, password: 'driver-pass-2' });
-      await button(page, 'Android: download the app').waitFor({ timeout: 10_000 });
+      await button(page, 'Android: open Google Play').waitFor({ timeout: 10_000 });
       assert.equal(await page.locator('[role=button] >> text="iPhone: open the App Store" >> visible=true').count(), kind === 'desktop' ? 1 : 0, kind);
     } finally { await ctx.close(); }
   }

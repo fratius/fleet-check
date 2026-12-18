@@ -91,6 +91,9 @@ a decision about what the app must do, so it goes in a pull request of its own t
   an Android phone, both on a computer. After installing and signing in, the driver sees "Waiting for approval".
 - MUST 2.14 (2026-11-24) The driver gets one welcome email per request (company, station, waiting for approval, where
   to get the app), and a notification when a fleet manager or the owner approves them.
+- MUST 2.13a (A11, 18 Dec 2026, product owner: the Android app is in Google Play) On an Android phone "Get Fratius"
+  is "Android: open Google Play" and opens Fratius in Google Play; "Android" in the welcome email opens it too.
+  Nothing is downloaded from fratius.com any more.
 
 ## 3. Vans and the permanent history
 
@@ -421,6 +424,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 13.12 (7 Dec 2026) Every password box has an **eye button**: tapping it shows what was typed, tapping again hides
   it. Signing in works the same either way. Named in every language.
 
+- MUST 13.13 (A12, 18 Dec 2026) The Android app from Google Play is a phone app like the iPhone's: its Account page
+  calls it "phone app", and it never shows "A new version of the app is ready" with a Download from fratius.com.
+  (Store apps: LIMIT 0.1.)
+
 ## 14. Everywhere
 
 - MUST 14.1 **What failed is said as it is.** On a working connection no screen blames the connection; a refusal says
@@ -519,3 +526,29 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 3.22 (1 Dec 2026) Drivers see nothing new: still only their own van and their own records.
 - SHOULD 14.33 (1 Dec 2026) Once a garage appointment's time has come, the Fleet van card and the driver's garage
   card show that time ("Garage: Today, 09:30") instead of "Garage: Now"; it still goes 12 hours after.
+
+## 15. The website (fratius.com)
+
+The product owner's criteria for the homepage "B4" (18 Dec 2026), in the words he approved them in.
+
+- LIMIT 15.0 The website is not on the test system: the tester gets the web app only and can't open fratius.com.
+  Don't report its lines.
+- MUST 15.1 (A1) A visitor's first screen on a phone shows only the logo, the language, Log in, the headline, one
+  line, the button "Start 30 days free" and "From €0.99 per van a month". (The headline is "See what every van costs
+  you.", the line "The fleet app for delivery partners with their own vans.")
+- MUST 15.2 (A2) Below it three categories, all open with nothing to tap: 01 Damage, 02 Costs, 03 Data, each one
+  question, one short sentence, one picture. (Damage: "Who damaged the van?", "AI compares the photos of every
+  pick-up and drop-off with the ones before." Costs: "What did it cost?", "Every service is saved to the van, with km
+  and cost." Data: "Which van costs more?", "Fuel and service for every van, side by side.")
+- MUST 15.3 (A3) Then in this order: Pricing (four plans, early-bird prices, countdown), Sign up, Download, Good to
+  know (eight questions, closed until tapped), footer.
+- MUST 15.4 (A4) Download shows App Store and Google Play, each opening its store page, and "Open the web app". No
+  "test version" button.
+- MUST 15.5 (A5) The Android download page is removed: fratius.com/android no longer exists (it says "Page not
+  found"), and nothing links to it.
+- MUST 15.6 (A6) The homepage is black with white text and yellow accents for every visitor, in the site's own font,
+  on phone and desktop.
+- MUST 15.7 (A7) The page no longer says AI damage detection is "coming soon" or "its own plan".
+- MUST 15.8 (A8) Today's ten feature topics move to their own page, reached by "All features".
+- MUST 15.9 (A9) Every text is in all 32 languages; Arabic and Persian read right to left.
+- MUST 15.10 (A10) Unchanged: plan prices, sign-up with the card, Log in, language choice, legal pages.

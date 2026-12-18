@@ -1,12 +1,10 @@
 /**
  * Where people get the phone app. Keep in step with the website (`CONFIG.stores` in website/index.html) and the
- * driver's welcome email (functions/src/joinmail.ts): once Fratius is in Google Play, set GOOGLE_PLAY in all three.
+ * driver's welcome email (functions/src/joinmail.ts): tests/stores.test.mjs fails when the three differ.
  */
 export const APP_STORE = 'https://apps.apple.com/app/id6829174647';
-export const GOOGLE_PLAY: string | null = null;
-/** The Android test version on fratius.com, until the app is in Google Play (store/README.md). */
-export const ANDROID_TEST = 'https://fratius.com/android';
-export const androidUrl = () => GOOGLE_PLAY || ANDROID_TEST;
+/** In Google Play since 18 Dec 2026. The Android test version on the website went with it (store/README.md). */
+export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=com.fratius.app';
 
 export type AppTarget = 'ios' | 'android' | 'both' | 'none';
 /** Which app a web page offers: the phone's own store, both on a computer (the screens show none inside the app). */
