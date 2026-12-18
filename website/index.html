@@ -187,8 +187,12 @@ section[id] { scroll-margin-top: 84px; }
 /* While a translation loads, the English page isn't shown for a blink first. */
 html.i18n-wait body { visibility: hidden; }
 
-/* Hero: the headline, one line, the one button, the price */
+/* Hero: the headline, one line, the one button, the price. It fills the first screen under the header (product
+   owner, 18 Dec 2026: a first look shows only this), the text in the middle; --top-h is the header's height. */
+.hero { display: grid; align-items: center; min-height: min(calc(100vh - var(--top-h, 67px)), 900px); }
+@supports (height: 100svh) { .hero { min-height: min(calc(100svh - var(--top-h, 67px)), 900px); } }
 .hero-in { padding-block: clamp(56px, 9vw, 128px) clamp(48px, 7vw, 96px); display: grid; gap: 26px; justify-items: start; }
+@media (max-height: 700px) { .hero-in { padding-block: 32px; } }
 h1 { font-size: clamp(44px, 14.36vw, 60px); line-height: .93; letter-spacing: -.012em; }
 .hl { color: var(--marker); }
 .lede { font-size: clamp(19px, 1.7vw, 24px); line-height: 1.4; max-width: 30ch; }
@@ -749,6 +753,8 @@ h2 { font-size: clamp(32px, 10.26vw, 44px); line-height: .96; letter-spacing: -.
       if (bar.scrollWidth <= bar.clientWidth) break;
       bar.classList.add(c);
     }
+    // The hero fills what the header leaves of the first screen.
+    document.documentElement.style.setProperty('--top-h', $('.top').offsetHeight + 'px');
   }
   let fitting = 0;
   window.addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitHeader); });

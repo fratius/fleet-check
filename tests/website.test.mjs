@@ -34,6 +34,10 @@ test('A1: on a phone the first screen is the logo, the language, Log in, the hea
   assert.equal(text(hero), 'See what every van costs you. The fleet app for delivery partners with their own vans. Start 30 days free From €0.99 per van a month');
   assert.equal(count(hero, /<a\b/g), 1, 'one button, nothing else to tap');
   assert.match(hero, /<h1>See what every van <span class="hl">costs you\.<\/span><\/h1>/);
+  // "Only": the hero fills what the header leaves of the first screen, so the first category starts below it.
+  assert.match(home, /\.hero \{ display: grid; align-items: center; min-height: min\(calc\(100vh - var\(--top-h, 67px\)\), 900px\); \}/);
+  assert.match(home, /@supports \(height: 100svh\) \{ \.hero \{ min-height: min\(calc\(100svh - var\(--top-h, 67px\)\), 900px\); \} \}/);
+  assert.match(home, /setProperty\('--top-h', \$\('\.top'\)\.offsetHeight \+ 'px'\)/, 'the header\'s real height, whatever the language');
   // The price under the button is the product owner's figure (18 Dec 2026: "let's put from €0.99")…
   assert.match(config, /perVanFrom: 0\.99,/);
   // …never less than the cheapest full plan really works out at, and the regular prices once the early bird is over.
