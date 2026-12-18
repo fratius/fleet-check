@@ -1,7 +1,8 @@
 // The website (fratius.com) as the product owner asked for it on 18 Dec 2026: the homepage "B4" (black, three ideas,
-// nothing to tap), Google Play next to the App Store, the Android test download gone. One test per criterion (A1 to
-// A10 of that change; A11 and A12, the app's side of A5, are in tests/stores.test.mjs). They read the files the
-// website is made of, so they need no browser.
+// nothing to tap), Google Play next to the App Store, the Android test download gone (A1 to A10; A11 and A12, the
+// app's side of A5, are in tests/stores.test.mjs), and the same day "B5": everything centered, the three ideas as
+// numbered cards on a dashed road, two photos of a real van, and the design details he picked (A13 to A21). One test
+// per criterion. They read the files the website is made of, so they need no browser.
 // Run: node --test tests/website.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -35,7 +36,7 @@ test('A1: on a phone the first screen is the logo, the language, Log in, the hea
   assert.equal(count(hero, /<a\b/g), 1, 'one button, nothing else to tap');
   assert.match(hero, /<h1>See what every van <span class="hl">costs you\.<\/span><\/h1>/);
   // "Only": the hero fills what the header leaves of the first screen, so the first category starts below it.
-  assert.match(home, /\.hero \{ display: grid; align-items: center; min-height: min\(calc\(100vh - var\(--top-h, 67px\)\), 900px\); \}/);
+  assert.match(home, /\.hero \{ display: flex; flex-direction: column; align-items: center; min-height: min\(calc\(100vh - var\(--top-h, 67px\)\), 900px\); \}/);
   assert.match(home, /@supports \(height: 100svh\) \{ \.hero \{ min-height: min\(calc\(100svh - var\(--top-h, 67px\)\), 900px\); \} \}/);
   assert.match(home, /setProperty\('--top-h', \$\('\.top'\)\.offsetHeight \+ 'px'\)/, 'the header\'s real height, whatever the language');
   // The price under the button is the product owner's figure (18 Dec 2026: "let's put from €0.99")…
@@ -55,13 +56,14 @@ test('A1: on a phone the first screen is the logo, the language, Log in, the hea
 
 test('A2: three categories, all open with nothing to tap: a number and a name, one question, one short sentence, one picture', () => {
   const cats = [
-    ['damage', '01 · Damage', 'Who damaged the van?', 'AI compares the photos of every pick-up and drop-off with the ones before.', /<div class="shots">/g],
-    ['costs', '02 · Costs', 'What did it cost?', 'Every service is saved to the van, with km and cost.', /<dl class="costs">/g],
-    ['data', '03 · Data', 'Which van costs more?', 'Fuel and service for every van, side by side.', /<div class="bars">/g],
+    ['damage', '01', 'Damage', 'Who damaged the van?', 'AI compares the photos of every pick-up and drop-off with the ones before.', /<div class="shots vis">/g],
+    ['costs', '02', 'Costs', 'What did it cost?', 'Every service is saved to the van, with km and cost.', /<dl class="costs vis">/g],
+    ['data', '03', 'Data', 'Which van costs more?', 'Fuel and service for every van, side by side.', /<div class="bars vis">/g],
   ];
-  for (const [id, label, question, sentence, picture] of cats) {
+  for (const [id, no, name, question, sentence, picture] of cats) {
     const s = section(id);
-    assert.deepEqual(all(s, /<p class="label">([\s\S]*?)<\/p>/g).map(text), [label], `${id}: its number and name`);
+    assert.deepEqual(all(s, /<span class="stop" translate="no">(\d\d)<\/span>/g), [no], `${id}: its number`);
+    assert.deepEqual(all(s, /<p class="label">([\s\S]*?)<\/p>/g).map(text), [name], `${id}: its name`);
     assert.deepEqual(all(s, /<h2>([\s\S]*?)<\/h2>/g).map(text), [question], `${id}: one question`);
     assert.deepEqual(all(s, /<p class="say">([\s\S]*?)<\/p>/g).map(text), [sentence], `${id}: one short sentence`);
     assert.ok(sentence.split(' ').length <= 15, `${id}: the sentence is short`);
@@ -139,7 +141,7 @@ test('A7: the website no longer says AI damage detection is "coming soon" or "it
 });
 
 test('A8: the ten feature topics are on their own page, reached by "All features"', () => {
-  assert.match(section('data'), /<a class="more" href="\/features">All features<\/a>/);
+  assert.match(home, /<\/section>\s*<\/div>\s*<!--[^>]*-->\s*<p class="wrap after"><a class="more" href="\/features">All features<svg /, 'right under the three cards');
   assert.match(home, /<nav class="nav"[^>]*>\s*<a href="\/features">Features<\/a>/);
   assert.doesNotMatch(home, /class="slider"|class="slide"|id="track"/, 'the slider left the homepage');
   const ids = all(features, /<section class="blk" id="([\w-]+)">/g);
@@ -195,4 +197,127 @@ test('A10: unchanged: the plan prices, sign-up with the card in the web app, Log
   // The legal pages and their links.
   assert.match(config, /legal: \{ imprint: '\/impressum', privacy: '\/datenschutz', appPrivacy: '\/app-privacy', deleteAccount: '\/delete-account', terms: '\/agb', dpa: '\/avv' \}/);
   for (const f of ['impressum', 'datenschutz', 'app-privacy', 'delete-account', 'agb', 'avv', 'terms', 'dpa']) assert.ok(there(`website/${f}.html`), `${f}.html`);
+});
+
+/* ───────── "B5" (18 Dec 2026, afternoon): his feedback on the live B4 page, and the design details he picked ───────── */
+// A rule of the homepage's stylesheet, by its selector (the first one outside the given media query, or inside it).
+const css = home.slice(home.indexOf('<style>'), home.indexOf('</style>'));
+const rule = (selector, within = css) => {
+  const i = within.indexOf(`\n${selector} {`) >= 0 ? within.indexOf(`\n${selector} {`) + 1 : within.indexOf(`  ${selector} {`);
+  assert.ok(i >= 0, `the page has a rule for ${selector}`);
+  return within.slice(i, within.indexOf('}', i) + 1);
+};
+const media = (query) => {
+  const blocks = css.split(`@media ${query} {`).slice(1).map((b) => b.slice(0, b.indexOf('\n}')));
+  assert.ok(blocks.length, `the page has rules for ${query}`);
+  return blocks.join('\n');
+};
+
+test('A13: everything on the homepage is centered, on a phone and on a computer', () => {
+  assert.match(css, /\nmain \{ text-align: center; \}/);
+  assert.match(rule('.hero'), /align-items: center/);
+  assert.match(rule('.hero-in'), /align-content: center; justify-items: center/);
+  assert.match(rule('.card'), /flex-direction: column; align-items: center/);
+  assert.match(rule('.sec'), /display: grid; justify-items: center/);
+  assert.match(rule('.panel'), /display: grid; justify-items: center/);
+  assert.match(rule('.stores'), /justify-content: center/);
+  assert.match(rule('.foot'), /text-align: center/);
+  // Pricing, Download and Good to know are such centered sections; lists that read better from their start keep it.
+  for (const id of ['pricing', 'download', 'faq']) assert.match(section(id), new RegExp(`^<section class="wrap sec" id="${id}">`));
+  for (const sel of ['.costs', '.bars', '.plans', '.faq']) assert.match(rule(sel), /text-align: start/, `${sel} reads from its start`);
+});
+
+test('A14: the three ideas are three separate cards, each with its number, an icon and its own frame; side by side on a computer, stacked on a phone', () => {
+  for (const id of ['damage', 'costs', 'data']) {
+    const s = section(id);
+    assert.match(s, /^<section class="idea reveal" id="\w+">\s*<span class="stop" translate="no">\d\d<\/span>\s*<div class="card">/, `${id}: a number on a card`);
+    assert.match(s, /<p class="label"><svg [^>]*aria-hidden="true">/, `${id}: an icon by its name`);
+  }
+  assert.match(rule('.card'), /border: 1px solid var\(--line\); border-radius: var\(--R\); background: var\(--card\)/);
+  assert.match(rule('.stop'), /border-radius: 50%; background: var\(--marker\)/);
+  assert.match(rule('.ideas'), /display: grid; justify-items: center/, 'stacked on a phone');
+  assert.match(rule('.ideas', media('(min-width: 960px)')), /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/, 'side by side on a computer');
+});
+
+test('A15: "costs you." is black on a tilted yellow marker block', () => {
+  assert.match(section('hero'), /<h1>See what every van <span class="hl">costs you\.<\/span><\/h1>/);
+  assert.match(rule('.hl'), /display: table;[^}]*background: var\(--marker\); color: var\(--on-marker\); transform: rotate\(-1\.5deg\);/);
+});
+
+test('A16: a dashed road runs from the hero to the stops 01, 02, 03, and shows at the foot of the first screen', () => {
+  assert.match(section('hero'), /<\/div>\s*<div class="road" aria-hidden="true"><\/div>\s*<\/section>$/, 'the hero ends with the road');
+  assert.match(rule('.road'), /flex: none; width: 3px; height: 64px; background: repeating-linear-gradient\(to bottom/);
+  assert.match(rule('.hero-in'), /flex: 1;/, 'the text takes the room, the road stays at the foot');
+  assert.match(rule('.idea + .idea::before'), /width: 3px; height: 56px; background: repeating-linear-gradient\(to bottom/, 'from card to card on a phone');
+  assert.match(rule('.ideas::before', media('(min-width: 960px)')), /repeating-linear-gradient\(to right/, 'through the three stops on a computer');
+});
+
+test('A17: the Damage card shows the two van photos with camera corners, the new damage boxed and tagged; services have icons and km; the comparison shows plates', () => {
+  const damage = section('damage');
+  for (const f of ['van-before.jpg', 'van-now.jpg']) {
+    const bytes = readFileSync(new URL(`website/img/${f}`, root));
+    assert.ok(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes.length > 10_000 && bytes.length < 120_000, `${f} is a photo of a sensible size`);
+  }
+  assert.deepEqual(all(damage, /<img src="(\/img\/[\w-]+\.jpg)" alt="" width="480" height="320"/g), ['/img/van-before.jpg', '/img/van-now.jpg']);
+  assert.equal(count(damage, /<path class="corners"/g), 2, 'camera corners on both');
+  const [before, now] = damage.split('<figure>').slice(1);
+  assert.equal(count(before, /class="found"/g), 0, 'nothing marked before');
+  assert.equal(count(now, /<rect class="found"/g), 2, 'the dent and the scratches boxed');
+  assert.equal(text(before), 'Before');
+  assert.equal(text(now), 'Now New damage');
+  // The photos show no other vehicle's plate or company name: they are cut to the van's own front corner (checked by eye).
+  const costs = section('costs');
+  assert.equal(count(costs, /<span class="ico" aria-hidden="true"><svg /g), 3, 'an icon per service');
+  assert.deepEqual(all(costs, /<bdi dir="ltr" data-km="(\d+)">/g).map(Number), [84213, 79640, 71905], 'km per service, newest first');
+  assert.match(home, /\$\$\('\[data-km\]'\)\.forEach\(\(el\) => \{ el\.textContent = `\$\{num\(\+el\.dataset\.km\)\}\\u00a0km`; \}\);/, 'written the way the language writes numbers');
+  assert.deepEqual(all(section('data'), /<span class="plate" translate="no" dir="ltr">([^<]+)<\/span>/g), ['M FR 2041', 'M FR 2052', 'M FR 2038']);
+});
+
+test('A18: a strip of three facts under the cards: 32 languages, iPhone, Android and web, works without signal', () => {
+  const strip = home.slice(home.indexOf('<ul class="facts reveal">'), home.indexOf('</ul>'));
+  assert.deepEqual(all(strip, /<li>([\s\S]*?)<\/li>/g).map(text), ['32 languages', 'iPhone, Android and web', 'Works without signal']);
+  assert.ok(home.indexOf('id="data"') < home.indexOf('<ul class="facts') && home.indexOf('<ul class="facts') < home.indexOf('id="pricing"'), 'between the cards and Pricing');
+  assert.equal(LANGS_ON_PAGE(), 32, 'and 32 is the number of languages the page offers');
+});
+function LANGS_ON_PAGE() { return count(home.match(/const LANGS = (\[\[.*\]\]);/)[1], /\['[\w-]+', '/g); }
+
+test('A19: Pricing is one framed list on a phone and four cards on a computer', () => {
+  assert.match(rule('.plans'), /border: 1px solid var\(--line\); border-radius: var\(--R\); background: var\(--card\); overflow: hidden/);
+  const wide = media('(min-width: 960px)');
+  assert.match(rule('.plans', wide), /display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); gap: 16px; border: 0;/);
+  assert.match(rule('.plan, .plan:first-child', wide), /flex-direction: column;[^}]*border: 1px solid var\(--line\); border-radius: var\(--R\)/);
+  // "Start with Basic": read out on a phone (the whole row is the link), a button on the card on a computer.
+  assert.match(home, /<span class="start-with">\$\{esc\(t\('Start with \{plan\}', \{ plan: p\.name \}\)\)\}<\/span>/);
+  assert.match(rule('.start-with', media('(max-width: 959px)')), /position: absolute; width: 1px; height: 1px;/);
+  assert.match(rule('.start-with', wide), /border: 1\.5px solid var\(--marker\)/);
+});
+
+test('A20: Sign up is one yellow panel with the van', () => {
+  const start = section('start');
+  assert.match(start, /<div class="panel reveal">\s*<svg class="van" viewBox="0 0 880 450" aria-hidden="true"><use href="#van"\/><\/svg>\s*<h2>Start your 30 days<\/h2>/);
+  assert.match(start, /<a class="btn btn-ink btn-lg" href="https:\/\/app\.fratius\.com\/start" data-signup>Create your account<\/a>/);
+  assert.match(home, /<symbol id="van" viewBox="60 290 880 450">/);
+  assert.match(rule('.panel'), /background: var\(--marker\); color: var\(--on-marker\)/);
+  assert.match(rule('.btn-ink'), /background: #000; color: var\(--marker\)/);
+  assert.match(css, /\.panel :focus-visible \{ outline-color: #000; \}/, 'the focus ring shows on yellow');
+});
+
+test('A21: gentle motion, none for visitors who turned motion off; on a phone "Start 30 days free" stays at the foot of the screen after the first screen', () => {
+  // Hidden-until-seen only under html.motion, which the script sets only when motion is allowed: without the script,
+  // or with motion turned off, everything is simply there.
+  for (const line of css.split('\n').filter((l) => /\.reveal\b/.test(l) && /opacity: 0|width: 0/.test(l))) assert.match(line, /^\s*\.motion /, line.trim());
+  assert.match(css, /\.motion \.reveal \{ opacity: 0; transform: translateY\(18px\);/);
+  assert.match(css, /\.motion \.reveal\.in \{ opacity: 1; transform: none; \}/);
+  assert.match(css, /\.motion #data:not\(\.in\) \.track i \{ width: 0; \}/, 'the bars grow');
+  assert.match(home, /const reduce = matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches;/);
+  assert.match(home, /if \(!reduce\) \{\s*const seen = new IntersectionObserver\([\s\S]*?document\.documentElement\.classList\.add\('motion'\);\s*\$\$\('\.reveal'\)\.forEach\(\(el\) => seen\.observe\(el\)\);\s*\}/);
+  assert.match(home, /if \(e\.target\.id === 'costs'\) countUp\(\);/, 'the year\'s total counts up when its card is seen');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{ animation: none !important; transition: none !important; \}/);
+  assert.equal(count(home, /class="[^"]*\breveal\b/g), 6, 'the three cards, the facts, the plans, the yellow panel');
+  // The phone's button: off on the first screen, at the yellow panel's own button and at the footer; never on a computer.
+  assert.match(home, /<\/main>\s*<!--[^>]*-->\s*<div class="stick" id="stick"><a class="btn btn-marker" href="https:\/\/app\.fratius\.com\/start" data-signup>Start 30 days free<\/a><\/div>/);
+  assert.match(rule('.stick'), /position: fixed; inset: auto 0 0;[^}]*visibility: hidden;/);
+  assert.match(css, /@media \(min-width: 701px\) \{ \.stick \{ display: none; \} \}/);
+  assert.match(home, /stick\.classList\.toggle\('on', inView\.size === 0\);/);
+  assert.match(home, /\[\$\('#hero'\), \$\('#start'\), \$\('\.foot'\)\]\.forEach\(\(el\) => quiet\.observe\(el\)\);/);
 });
