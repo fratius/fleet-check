@@ -552,3 +552,26 @@ The product owner's criteria for the homepage "B4" (18 Dec 2026), in the words h
 - MUST 15.8 (A8) Today's ten feature topics move to their own page, reached by "All features".
 - MUST 15.9 (A9) Every text is in all 32 languages; Arabic and Persian read right to left.
 - MUST 15.10 (A10) Unchanged: plan prices, sign-up with the card, Log in, language choice, legal pages.
+
+His second round the same day ("B5"): the live page looked "very mechanical", sat on one side, and the three ideas
+read as one paragraph. He picked all seven design details offered: "Do all of them from 1 to 7 with the photos
+included."
+
+- MUST 15.11 (A13) Everything on the homepage is centered, on a phone and on a computer.
+- MUST 15.12 (A14) The three ideas are three separate cards, each with its number (01, 02, 03), an icon and its own
+  frame: side by side on a computer, stacked on a phone.
+- MUST 15.13 (A15) "costs you." in the headline is black text on a tilted yellow marker block.
+- MUST 15.14 (A16) A dashed road line runs from the hero to the stops 01, 02, 03. It shows at the foot of the first
+  screen as the hint to scroll: the one thing there besides what 15.1 lists, which he was told and chose.
+- MUST 15.15 (A17) The Damage card shows the two photos of the van's front corner (before, and now with the dent and
+  the scratches), with camera corners, the new damage boxed in red and a "New damage" tag. The service rows have
+  icons and km. The comparison shows the vans' licence plates.
+- MUST 15.16 (A18) Under the cards a strip of three facts: 32 languages · iPhone, Android and web · Works without
+  signal.
+- MUST 15.17 (A19) Pricing is one framed list on a phone and four cards on a computer.
+- MUST 15.18 (A20) Sign up is one yellow panel with the van.
+- MUST 15.19 (A21) Gentle motion: the cards rise in, the year's total counts up, the bars grow; none of it for a
+  visitor who turned motion off. On a phone a "Start 30 days free" bar stays at the foot of the screen after the
+  first screen.
+- LIMIT 15.20 The App Store and Google Play buttons still show a plain phone icon: the stores' official badges go in
+  when the product owner has sent the files.

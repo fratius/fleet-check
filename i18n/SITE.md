@@ -25,9 +25,12 @@ handover, tour, fuel card, review, damage record, licence check…). In addition
      yellow). They are only ever shown together, in that order: split your sentence where it reads best, even if the
      halves don't match the English ones ("Scopri quanto ti costa" + "ogni furgone."). Keep it short: the headline is
      drawn very large on a phone, so prefer a short word for van here if your language's word is long.
-   - On the homepage each idea is a label (`Damage`, `Costs`, `Data`: nouns, shown in capitals after a number), a
-     question (`Who damaged the van?`) and **one short sentence**. Keep the sentence to one line of thought; never
-     add to it.
+   - On the homepage each idea is a card: a label (`Damage`, `Costs`, `Data`: nouns, shown in capitals under a
+     number), a question (`Who damaged the van?`) and **one short sentence**. Keep the sentence to one line of
+     thought; never add to it.
+   - `New damage` is a small red tag beside `Now`, under the second of two photos of the same van. `32 languages`,
+     `iPhone, Android and web` and `Works without signal` (the app keeps working where a phone has no reception) are
+     three facts in a row, each under an icon: two to four words, no full stop.
    - `Before` and `Now` are the captions of two pictures of the same corner of a van. `Brakes`, `Tyres`,
      `Oil change` and `This year` are rows of an example service list; `Diesel per 100 km` is the caption of three
      bars.
