@@ -99,8 +99,8 @@ test('A4: Download shows the App Store, Google Play and "Open the web app", each
   assert.match(config, /appStore: 'https:\/\/apps\.apple\.com\/app\/id6829174647'/);
   assert.match(config, /googlePlay: 'https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.fratius\.app'/);
   assert.match(config, /webApp: 'https:\/\/app\.fratius\.com'/);
-  assert.match(home, /store\(CONFIG\.stores\.appStore, [^\n]*'App Store'\)/);
-  assert.match(home, /store\(CONFIG\.stores\.googlePlay, [^\n]*'Google Play'\)/);
+  assert.match(home, /store\('appStore', CONFIG\.stores\.appStore, [^\n]*'App Store'\)/);
+  assert.match(home, /store\('googlePlay', CONFIG\.stores\.googlePlay, [^\n]*'Google Play'\)/);
   assert.match(home, /href="\$\{esc\(CONFIG\.stores\.webApp\)\}"[^\n]*t\('Open the web app'\)/);
   assert.doesNotMatch(home, /androidTest|Test version|test version/);
 });
@@ -320,4 +320,36 @@ test('A21: gentle motion, none for visitors who turned motion off; on a phone "S
   assert.match(css, /@media \(min-width: 701px\) \{ \.stick \{ display: none; \} \}/);
   assert.match(home, /stick\.classList\.toggle\('on', inView\.size === 0\);/);
   assert.match(home, /\[\$\('#hero'\), \$\('#start'\), \$\('\.foot'\)\]\.forEach\(\(el\) => quiet\.observe\(el\)\);/);
+});
+
+test('A22: the Download buttons are the stores\' official badges, the App Store first, in the visitor\'s language where the store has one', () => {
+  const dir = new URL('website/img/badges/', root);
+  const files = readdirSync(dir);
+  const list = (id) => home.match(new RegExp(`${id}: \\{ file: [^\\n]*langs: '([a-z ]+)'\\.split`))[1].split(' ');
+  const all32 = ['en', ...readdirSync(new URL('website/i18n/', root)).map((f) => f.replace('.json', ''))];
+  // Every badge the page can ask for is there, and is the store's own file: Apple's drawing by its own title,
+  // Google's picture at the size Google hands it out.
+  for (const l of ['en', ...list('appStore')]) {
+    assert.ok(all32.includes(l), `appstore-${l} is one of the page's languages`);
+    assert.match(readFileSync(new URL(`appstore-${l}.svg`, dir), 'utf8'), /<title>Download_on_the_App_Store_Badge_[\w-]+_blk_[\w]+<\/title>/, `appstore-${l}.svg`);
+  }
+  for (const l of ['en', ...list('googlePlay')]) {
+    const png = readFileSync(new URL(`googleplay-${l}.png`, dir));
+    assert.equal(png.toString('latin1', 1, 4), 'PNG', `googleplay-${l}.png`);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [646, 250], `googleplay-${l}.png is Google's size`);
+  }
+  assert.equal(files.length, list('appStore').length + list('googlePlay').length + 2, 'no stray files');
+  assert.deepEqual(['en', ...list('googlePlay')].sort(), all32.sort(), 'Google Play: every language of the page');
+  // A language without its own badge gets the English one; the picture says what it is to a screen reader.
+  assert.match(home, /src = b\.file\(b\.langs\.includes\(lang\) \? lang : 'en'\);/);
+  assert.match(home, /<a class="badge \$\{id\}[^"]*" href="\$\{esc\(url\)\}" target="_blank" rel="noopener"><img src="\$\{src\}" width="\$\{b\.w\}" height="\$\{b\.h\}" alt="\$\{esc\(t\(before\.live\)\)\} \$\{name\}"><\/a>/);
+  // Shown as they are: the page sets their size and nothing else (no filter, colour, turn or animation).
+  for (const r of css.split('\n').filter((l) => /^\.badge/.test(l))) assert.doesNotMatch(r, /filter|transform|animation|opacity|background|border:/, r);
+  assert.ok(home.indexOf("store('appStore'") < home.indexOf("store('googlePlay'"), 'the App Store badge comes first');
+  // The same height for both (product owner, 20 Dec 2026): 48 px. Google's picture has empty space round the badge
+  // (167 of 250 px is badge, 191 of 250 in the files listed as tight), so its picture is drawn taller by that much.
+  assert.match(css, /\n\.badge img \{ display: block; width: auto; height: 48px; \}/);
+  assert.match(css, /\n\.badge\.googlePlay img \{ height: 72px; \}/);
+  assert.match(css, /\n\.badge\.googlePlay\.tight img \{ height: 63px; \}/);
+  assert.equal(Math.round(72 * 167 / 250), 48); assert.equal(Math.round(63 * 191 / 250), 48);
 });

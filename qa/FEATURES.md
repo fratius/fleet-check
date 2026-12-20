@@ -575,3 +575,6 @@ included."
   first screen.
 - LIMIT 15.20 The App Store and Google Play buttons still show a plain phone icon: the stores' official badges go in
   when the product owner has sent the files.
+- MUST 15.21 (A22, 20 Dec 2026, product owner: "find the official ones … and put them on the website") The App Store
+  and Google Play buttons are the stores' official badges, unchanged, the App Store first, each opening its store
+  page, in the visitor's language where the store has one and in English otherwise. This ends 15.20.

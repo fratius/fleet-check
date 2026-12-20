@@ -361,6 +361,16 @@ a.more svg { flex: none; width: 18px; height: 18px; }
 .store small { display: block; font: 500 12px/1.2 var(--body); letter-spacing: .02em; }
 .store b { display: block; font: 600 25px/1 var(--display); }
 .store.soon { cursor: default; opacity: .6; }
+/* The stores' own badges, unchanged, drawn at the same height (48 px), side by side where the screen has room. Their
+   shapes differ (Apple's is 3 to 1, Google's is longer), so the same height gives different widths: stretching either
+   to match is not allowed. Google's picture carries its own empty space round the badge, which is also the gap
+   between the two, so its picture is taller than the badge in it. */
+.stores:has(.badge) { gap: 6px 0; }
+.badge { display: inline-flex; border-radius: 10px; }
+.badge img { display: block; width: auto; height: 48px; }
+.badge.googlePlay img { height: 72px; }
+.badge.googlePlay.tight img { height: 63px; }
+.badge.googlePlay.tight { margin-inline: 12px 0; }
 .stores a.more { flex-basis: 100%; justify-content: center; }
 
 /* Good to know: closed until tapped */
@@ -799,15 +809,25 @@ a.more svg { flex: none; width: 18px; height: 18px; }
   });
 
   const phone = '<svg width="26" height="34" viewBox="0 0 26 34" aria-hidden="true"><rect x="2" y="1.5" width="22" height="31" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M10 28h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-  const store = (url, before, name) => url
-    ? `<a class="store" href="${esc(url)}" target="_blank" rel="noopener">${phone}<span><small>${esc(t(before.live))}</small><b>${name}</b></span></a>`
-    : `<span class="store soon" aria-label="${esc(t('{store}: coming soon', { store: name }))}">${phone}<span><small>${esc(t(before.soon))}</small><b>${name}</b></span></span>`;
+  // The stores' official badges (product owner, 20 Dec 2026), as Apple and Google hand them out, unchanged: Apple's
+  // from toolbox.marketingtools.apple.com, Google's from play.google.com/intl/en_us/badges. Each in the visitor's
+  // language where the store has one, else the English one. Never redraw or restyle them (both stores forbid it).
+  const BADGES = {
+    appStore: { file: (l) => `/img/badges/appstore-${l}.svg`, langs: 'bg cs da de el es et fi fr hu it lt lv nb nl pl pt ro ru sk sl sv tr vi'.split(' '), w: 120, h: 40 },
+    googlePlay: { file: (l) => `/img/badges/googleplay-${l}.png`, langs: 'ar bg cs da de el es et fa fi fr hi hr hu it lt lv nb nl pl pt ro ru sk sl sq sr sv tr uk vi'.split(' '), w: 646, h: 250 , tight: 'bg cs da de el es et fi fr hi hr hu it lt lv nb nl pl pt ro ru sk sl sr sv tr uk vi'.split(' ') },
+    // (tight: Google's files for these languages have less empty space round the badge, so they are drawn a little smaller)
+  };
+  const store = (id, url, before, name) => {
+    if (!url) return `<span class="store soon" aria-label="${esc(t('{store}: coming soon', { store: name }))}">${phone}<span><small>${esc(t(before.soon))}</small><b>${name}</b></span></span>`;
+    const b = BADGES[id], src = b.file(b.langs.includes(lang) ? lang : 'en');
+    return `<a class="badge ${id}${(b.tight || []).includes(lang) ? ' tight' : ''}" href="${esc(url)}" target="_blank" rel="noopener"><img src="${src}" width="${b.w}" height="${b.h}" alt="${esc(t(before.live))} ${name}"></a>`;
+  };
   function renderLinks() {
     // The two stores and the web app (A4). The same links are in the app (src/lib/stores.ts) and the driver's welcome
     // email (functions/src/joinmail.ts): tests/stores.test.mjs keeps the three in step.
     $('#stores').innerHTML =
-      store(CONFIG.stores.appStore, { live: N_('Download on the'), soon: N_('Coming soon to the') }, 'App Store') +
-      store(CONFIG.stores.googlePlay, { live: N_('Get it on'), soon: N_('Coming soon on') }, 'Google Play') +
+      store('appStore', CONFIG.stores.appStore, { live: N_('Download on the'), soon: N_('Coming soon to the') }, 'App Store') +
+      store('googlePlay', CONFIG.stores.googlePlay, { live: N_('Get it on'), soon: N_('Coming soon on') }, 'Google Play') +
       (CONFIG.stores.webApp ? `<a class="more" href="${esc(CONFIG.stores.webApp)}" target="_blank" rel="noopener">${esc(t('Open the web app'))}</a>` : '');
     // The legal pages themselves stay in German and English: they are the binding versions.
     const legal = [['imprint', 'Impressum'], ['privacy', N_('Privacy')], ['appPrivacy', N_('App privacy')], ['deleteAccount', N_('Delete account')], ['terms', N_('Terms')], ['dpa', N_('Data processing agreement')]].filter(([k]) => CONFIG.legal[k]);
