@@ -112,7 +112,7 @@
           ]
         },
         {
-          "source": "**/*.@(png|jpg|xml|txt)",
+          "source": "**/*.@(png|jpg|svg|xml|txt)",
           "headers": [
             {
               "key": "Cache-Control",
