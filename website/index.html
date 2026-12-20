@@ -361,11 +361,16 @@ a.more svg { flex: none; width: 18px; height: 18px; }
 .store small { display: block; font: 500 12px/1.2 var(--body); letter-spacing: .02em; }
 .store b { display: block; font: 600 25px/1 var(--display); }
 .store.soon { cursor: default; opacity: .6; }
-/* The stores' own badges, unchanged. Google's picture carries its own clear space, so it is drawn taller to stand level with Apple's. */
+/* The stores' own badges, unchanged, drawn at the same height (48 px), side by side where the screen has room. Their
+   shapes differ (Apple's is 3 to 1, Google's is longer), so the same height gives different widths: stretching either
+   to match is not allowed. Google's picture carries its own empty space round the badge, which is also the gap
+   between the two, so its picture is taller than the badge in it. */
+.stores:has(.badge) { gap: 6px 0; }
 .badge { display: inline-flex; border-radius: 10px; }
-.badge img { display: block; width: auto; height: 56px; }
-.badge.googlePlay img { height: 84px; }
-.badge.googlePlay.tight img { height: 73px; }
+.badge img { display: block; width: auto; height: 48px; }
+.badge.googlePlay img { height: 72px; }
+.badge.googlePlay.tight img { height: 63px; }
+.badge.googlePlay.tight { margin-inline: 12px 0; }
 .stores a.more { flex-basis: 100%; justify-content: center; }
 
 /* Good to know: closed until tapped */

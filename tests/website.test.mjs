@@ -346,4 +346,10 @@ test('A22: the Download buttons are the stores\' official badges, the App Store 
   // Shown as they are: the page sets their size and nothing else (no filter, colour, turn or animation).
   for (const r of css.split('\n').filter((l) => /^\.badge/.test(l))) assert.doesNotMatch(r, /filter|transform|animation|opacity|background|border:/, r);
   assert.ok(home.indexOf("store('appStore'") < home.indexOf("store('googlePlay'"), 'the App Store badge comes first');
+  // The same height for both (product owner, 20 Dec 2026): 48 px. Google's picture has empty space round the badge
+  // (167 of 250 px is badge, 191 of 250 in the files listed as tight), so its picture is drawn taller by that much.
+  assert.match(css, /\n\.badge img \{ display: block; width: auto; height: 48px; \}/);
+  assert.match(css, /\n\.badge\.googlePlay img \{ height: 72px; \}/);
+  assert.match(css, /\n\.badge\.googlePlay\.tight img \{ height: 63px; \}/);
+  assert.equal(Math.round(72 * 167 / 250), 48); assert.equal(Math.round(63 * 191 / 250), 48);
 });
