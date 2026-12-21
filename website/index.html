@@ -635,7 +635,7 @@ a.more svg { flex: none; width: 18px; height: 18px; }
        app.fratius.com serves the app. */
     app: { url: 'https://app.fratius.com' },
     contactEmail: 'info@fratius.com',
-    legal: { imprint: '/impressum', privacy: '/datenschutz', appPrivacy: '/app-privacy', deleteAccount: '/delete-account', terms: '/agb', dpa: '/avv' }, // Impressum, Datenschutz, AGB, AVV
+    legal: { imprint: '/impressum', privacy: '/datenschutz', appPrivacy: '/app-privacy', deleteAccount: '/delete-account', terms: '/terms', dpa: '/dpa' }, // each page shows itself in the visitor's language (legal.js); German visitors get the binding /agb and /avv
   };
 
   /* The 32 languages of the app, by their own names. */
@@ -830,9 +830,9 @@ a.more svg { flex: none; width: 18px; height: 18px; }
       store('googlePlay', CONFIG.stores.googlePlay, { live: N_('Get it on'), soon: N_('Coming soon on') }, 'Google Play') +
       (CONFIG.stores.webApp ? `<a class="more" href="${esc(CONFIG.stores.webApp)}" target="_blank" rel="noopener">${esc(t('Open the web app'))}</a>` : '');
     // The legal pages themselves stay in German and English: they are the binding versions.
-    const legal = [['imprint', 'Impressum'], ['privacy', N_('Privacy')], ['appPrivacy', N_('App privacy')], ['deleteAccount', N_('Delete account')], ['terms', N_('Terms')], ['dpa', N_('Data processing agreement')]].filter(([k]) => CONFIG.legal[k]);
+    const legal = [['imprint', N_('Imprint')], ['privacy', N_('Privacy')], ['appPrivacy', N_('App privacy')], ['deleteAccount', N_('Delete account')], ['terms', N_('Terms')], ['dpa', N_('Data processing agreement')]].filter(([k]) => CONFIG.legal[k]);
     $('#legal').innerHTML = `<a href="${esc(CONFIG.app.url)}/">${esc(t('Log in'))}</a>`
-      + legal.map(([k, label]) => `<a href="${esc(CONFIG.legal[k])}">${esc(k === 'imprint' ? label : t(label))}</a>`).join('')
+      + legal.map(([k, label]) => `<a href="${esc(lang === 'de' && k === 'terms' ? '/agb' : lang === 'de' && k === 'dpa' ? '/avv' : CONFIG.legal[k])}">${esc(t(label))}</a>`).join('')
       + (CONFIG.contactEmail ? `<a href="mailto:${esc(CONFIG.contactEmail)}">${esc(CONFIG.contactEmail)}</a>` : '');
   }
   $('#year').textContent = new Date().getFullYear();

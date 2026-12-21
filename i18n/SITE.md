@@ -51,5 +51,5 @@ handover, tour, fuel card, review, damage record, licence check…). In addition
 4. Example data stays example data: keep names (Andrei M., Sofia K., Lukas B., Tomasz W., Elif D., Mehmet Y.),
    plates (B-FC 2041), DVIC, Amazon, Fratius, App Store, Google Play, Excel, AdBlue, VIN, HU, UVV, km, l, €.
    Write numbers, dates, times and months the way your language does (84.213 km, 62,4 l, 108,20 € in German).
-5. `Impressum` is not in the list on purpose (German legal page name). The legal pages stay German/English.
+5. `Impressum` is not in the list on purpose (German legal page name). The legal pages have their own files and guide: `i18n/LEGAL.md`.
 
