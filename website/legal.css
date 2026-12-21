@@ -1,10 +1,46 @@
 /* Fratius legal pages: the website's tokens and fonts, set for reading. */
 /* Tessera (fontzz, SIL Open Font License, fonts/OFL-Tessera.txt): one variable file, weights 100 to 900, figures
    tabular. "Tessera Display" is the same file drawn a tenth smaller for headings: Tessera has one width, the headings
-   were made for Barlow Condensed. The legal pages are German and English, which Tessera writes. */
+   were made for Barlow Condensed. The legal pages show in every language of the website. */
 @font-face { font-family: 'Tessera'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/fonts/tessera.woff2) format('woff2'); }
 @font-face { font-family: 'Tessera Display'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/fonts/tessera.woff2) format('woff2'); size-adjust: 90%; }
 
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/barlow-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/barlow-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/barlow-latin-ext-500-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/barlow-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/barlow-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/barlow-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/barlow-condensed-latin-ext-500-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/barlow-condensed-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/barlow-condensed-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/barlow-condensed-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/barlow-condensed-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+/* Lithuanian, Latvian, Slovak and Vietnamese need letters Tessera doesn't have: they keep Barlow, as the homepage does. */
+:root:lang(lt), :root:lang(lv), :root:lang(sk), :root:lang(vi) {
+  --display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+/* While a translation loads the page waits (at most 2.5 s), so no visitor reads English first. */
+html.i18n-wait main { visibility: hidden; }
+/* Header: the way back, and the language switcher (same look as the homepage's). */
+.top-end { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.lang { position: relative; flex: none; }
+.lang-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); font: 600 16px/1 var(--body); cursor: pointer; }
+.lang-btn:hover { background: var(--marker); color: var(--on-marker); border-color: var(--marker-edge); }
+.lang-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 10px); z-index: 20; width: min(560px, calc(100vw - 32px)); background: var(--paper); border: 2px solid var(--ink); border-radius: 4px; padding: 14px; display: grid; gap: 10px; }
+.lang-menu[hidden] { display: none; }
+.lang-title { margin: 0; font: 600 13px/1.3 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); }
+.lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: min(60vh, 440px); overflow-y: auto; }
+.lang-grid button { text-align: start; min-height: 40px; padding: 6px 10px; border: 1.5px solid var(--rule); border-radius: 4px; background: transparent; color: var(--ink); font: 500 16px/1.2 var(--body); cursor: pointer; }
+.lang-grid button:hover { border-color: var(--ink); }
+.lang-grid button[aria-current="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+@media (max-width: 640px) {
+  .top .wrap { flex-wrap: wrap; padding-block: 10px; }
+  .lang-menu { position: fixed; inset-inline: 16px; width: auto; top: 120px; }
+  .lang-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 :root {
   --page: #ECEEF1; --paper: #FFFFFF; --ink: #000000; --ink2: #565C66; --rule: #CDD1D7;
   --marker: #E2FF1C; --on-marker: #000000; --marker-edge: #000000; --alert: #C42A1F;
@@ -28,7 +64,8 @@ a { color: inherit; text-underline-offset: 3px; }
 .brand-text small { font: 600 10.5px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--ink2); }
 .back { font: 600 18px/1 var(--display); text-decoration: none; border: 2px solid var(--ink); border-radius: 4px; padding: 10px 16px; }
 .back:hover { background: var(--marker); color: var(--on-marker); border-color: var(--marker-edge); }
-main { padding-block: 48px 72px; }
+main { padding-block: 48px 72px; overflow-wrap: break-word; }
+h1, h2, h3 { overflow-wrap: anywhere; }
 h1 { font: 700 clamp(40px, 6vw, 60px)/1 var(--display); margin: 0 0 8px; }
 .sub { color: var(--ink2); margin: 0 0 36px; }
 h2 { font: 600 27px/1.15 var(--display); margin: 40px 0 10px; padding-top: 20px; border-top: 2px solid var(--ink); }

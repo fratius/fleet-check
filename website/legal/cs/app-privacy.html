@@ -1,0 +1,92 @@
+<title>Zásady ochrany soukromí v aplikaci · Fratius</title>
+<meta name="description" content="Zásady ochrany soukromí aplikace Fratius pro iPhone, Android a web.">
+<h1>Zásady ochrany soukromí v aplikaci</h1>
+<p class="sub">Zásady ochrany soukromí pro aplikaci Fratius (iPhone, Android a webová aplikace). Naposledy aktualizováno: 20. listopadu 2026.</p>
+
+<h2>1. Kdo za co odpovídá</h2>
+<p>Fratius je flotilová aplikace pro doručovatelské společnosti: jejich majitelé, manažeři flotily a řidiči v ní předávají dodávky, kontrolují je z hlediska poškození a vedou historii dodávek. Za data v ní odpovídají dvě strany.</p>
+<h3>Společnost, pro kterou pracujete</h3>
+<p>Záznamy o flotile a o lidech, kteří ji řídí (předání, obhlídky, kontroly poškození, videa, trasy, tankování, záznamy řidičů, incidenty), se vedou pro společnost, která Fratius používá, obvykle vašeho zaměstnavatele. Tato společnost rozhoduje o tom, co se zaznamenává a proč. Je správcem ve smyslu GDPR. Fratius tyto údaje zpracovává jejím jménem jako zpracovatel (čl. 28 GDPR) na základě smlouvy o zpracování osobních údajů. S dotazy k těmto záznamům a pro uplatnění svých práv k nim se obraťte nejprve na tuto společnost; žádosti, které dorazí k nám, jí předáváme.</p>
+<h3>Fratius</h3>
+<div class="card">
+    <p><strong>Casian Dan Colto</strong></p>
+    <p>Fratius</p>
+    <p>Högerstrasse 15</p>
+    <p>85646 Anzing</p>
+    <p>Německo</p>
+    <p>E-mail: <a href="mailto:info@fratius.com">info@fratius.com</a></p>
+</div>
+<p>Fratius je správcem u vašeho přihlašovacího účtu, u zajištění provozu a bezpečnosti služby a u účtů, které nejsou součástí společnosti zákazníka (například demo společnost, kterou otevřete, abyste aplikaci vyzkoušeli).</p>
+
+<h2>2. Co aplikace zaznamenává</h2>
+<h3>Váš účet</h3>
+<ul>
+  <li>E-mailová adresa a heslo. Heslo je uloženo pouze jako chráněný otisk (hash) ve službě Firebase Authentication; nemůžeme je přečíst.</li>
+  <li>Vaše jméno a jazyk, který jste zvolili.</li>
+  <li>V každé společnosti, ke které se připojíte prostřednictvím pozvánkového odkazu: jméno a příjmení, číslo mobilního telefonu, u řidičů Transporter ID, vaše role (majitel flotily, manažer flotily nebo řidič) a vaše stanice.</li>
+</ul>
+<h3>Záznamy o flotile</h3>
+<ul>
+  <li><strong>Kdo měl kterou dodávku a kdy</strong>: každé předání s jeho začátkem a koncem, kdo je zahájil a ukončil a proč, a najeté kilometry.</li>
+  <li><strong>Fotografie a videa dodávek</strong>: fotografie z obhlídky, detailní snímky možného poškození, videa z převzetí, vrácení a obhlídky, s údajem, kdo je pořídil a kdy.</li>
+  <li><strong>Kontroly poškození</strong>: co AI na fotografiích nalezla, rozhodnutí a komentáře manažera a seznam poškození každé dodávky s řidiči, kteří dodávku měli mezi dvěma obhlídkami.</li>
+  <li><strong>Trasy</strong>, pokud společnost zapnula fotografie palubní desky: fotografie palubní desky na začátku a na konci trasy, z ní načtené kilometry, stav paliva nebo baterie, dojezd a výstražné kontrolky.</li>
+  <li><strong>Tankování, mytí a díly</strong>: fotografie palubní desky, poslední 4 číslice palivové karty, fotografie účtenky a co na ní stojí (litry, částka, stanice) a odpověď manažera, pokud byla potřeba.</li>
+  <li><strong>Záznamy řidičů</strong>, vedené společností: skupiny řidičského oprávnění a datum jeho platnosti, data a výsledky kontrol řidičského oprávnění, druh a data zaměstnání, instruktáže, kontakt pro případ nouze a poznámky; a incidenty, jako jsou nehody, pokuty za dopravní přestupky a stížnosti zákazníků.</li>
+  <li><strong>Záznamy o dodávkách</strong>: registrační údaje, smlouvy, pojištění, lhůty a, pouze pro majitele flotily, náklady.</li>
+</ul>
+<p>Nezaznamenávají se: kopie řidičských průkazů nebo občanských průkazů, čísla průkazů, datum narození, adresa bydliště, zdravotní údaje a vaše poloha. Aplikace se na vaši polohu neptá. Videosoubor může obsahovat polohu telefonu: kopie, kterou si prohlížejí všichni, se vytváří bez ní a originál z telefonu se po vytvoření této kopie smaže.</p>
+<p>Zaznamenávání tras a tankování ukazuje, jak zaměstnanci pracují. Společnost musí své řidiče informovat, co se zaznamenává a proč, a pokud existuje zaměstnanecká rada, před zapnutím fotografií palubní desky to s ní projednat a dohodnout.</p>
+<h3>Oznámení v telefonu</h3>
+<p>Pokud zapnete oznámení, aplikace uloží adresu vašeho telefonu (ve webové aplikaci push adresu prohlížeče, v aplikaci pro iPhone a Android push token) a druh zařízení, abychom vám mohli například oznámit, že vám byla přidělena dodávka.</p>
+<h3>Technické údaje</h3>
+<p>Když aplikace komunikuje s našimi servery, zpracovávají tyto servery vaši IP adresu, čas a požadavek, aby službu poskytovaly a udržovaly ji v bezpečí. Aplikace neobsahuje žádnou reklamu, žádné analytické ani sledovací nástroje a údaje neprodává ani nesdílí pro reklamní účely.</p>
+
+<h2>3. Oprávnění v telefonu</h2>
+<ul>
+  <li><strong>Fotoaparát</strong>: k fotografování a natáčení dodávek, palubní desky, palivových karet, účtenek a dokladů. Pouze to, co v aplikaci pořídíte.</li>
+  <li><strong>Fotografie</strong>: pouze pokud se rozhodnete vybrat fotografie, které jste již pořídili.</li>
+  <li><strong>Mikrofon</strong>: nepoužívá se. Aplikace pro iPhone a Android natáčejí videa dodávek bez zvuku; ve webové aplikaci může fotoaparát prohlížeče zaznamenat k videu i zvuk.</li>
+  <li><strong>Oznámení</strong>: pouze pokud je zapnete.</li>
+</ul>
+
+<h2>4. AI</h2>
+<p>Aby aplikace našla možné poškození, přečetla palubní desku, zkontrolovala palivovou kartu, přečetla účtenku nebo vyplnila záznam z dokladu, odešle dotčené fotografie službě Claude, což je služba AI společnosti Anthropic PBC (USA), a uloží odpověď. Podle obchodních podmínek společnosti Anthropic se data odeslaná do jejího API nepoužívají k trénování jejích modelů. AI pouze navrhuje: o každém poškození rozhoduje manažer flotily a každé číslo před uložením kontrolujete vy. O vás se nerozhoduje výhradně na základě automatizovaného zpracování (čl. 22 GDPR).</p>
+<p>Fotografie palivových karet a dokladů se po přečtení ihned mažou; z palivové karty se uchovávají pouze poslední 4 číslice.</p>
+
+<h2>5. Kde jsou data a kdo je zpracovává</h2>
+<ul>
+  <li><strong>Google</strong> (Firebase: přihlašování, databáze, úložiště souborů, serverové funkce, hosting; Google Cloud), servery v USA.</li>
+  <li><strong>Anthropic PBC</strong> (AI, viz oddíl 4), USA.</li>
+  <li><strong>Expo</strong> (650 Industries, Inc.: aktualizace aplikace a doručování oznámení do aplikace pro iPhone a Android), USA, spolu s push službami společností Apple a Google.</li>
+  <li><strong>Google Workspace</strong> pro naši e-mailovou poštu.</li>
+</ul>
+<p>Každý z nich zpracovává údaje naším jménem na základě smlouvy o zpracování osobních údajů (čl. 28 GDPR). Při předávání do USA se opíráme o rámec EU-US Data Privacy Framework, pokud je poskytovatel certifikován, a o standardní smluvní doložky EU (čl. 46 GDPR).</p>
+
+<h2>6. Jak dlouho se uchovávají</h2>
+<ul>
+  <li><strong>Fotografie a videa: do 15. dne následujícího měsíce.</strong> Jednou měsíčně, 15. dne, se smažou fotografie a videa z předchozího měsíce, takže se uchovávají 15 až 45 dnů. <strong>Nikdy se nemažou, dokud je dodávka ještě u řidiče, který ji měl</strong>: vše, co bylo o dodávce pořízeno, když je u někoho, zůstává, dokud se nevrátí, a smaže se 15. dne následujícího měsíce. Fotografie a videa zachycující poškození se uchovávají <strong>90 dnů</strong> a smažou se následujícího 15. dne: tam, kde manažer flotily poškození při kontrole schválil, a tam, kde je jako poškození označil majitel nebo manažer. <strong>Fotografie z nejnovější obhlídky každé dodávky zůstávají, dokud se nepořídí novější obhlídka</strong> (ne u vyřazených dodávek): aplikace porovnává každou obhlídku s dřívějšími fotografiemi dodávky, aby našla nové poškození.</li>
+  <li>Fotografie palivových karet a dokladů: smažou se ihned po přečtení. Originál videa: smaže se po vytvoření kopie k přehrávání.</li>
+  <li><strong>Záznamy</strong> (předání, kontroly, trasy, tankování, záznamy řidičů): po dobu, po kterou společnost Fratius používá, jak společnost rozhodne; po skončení smlouvy se smažou, jak je dohodnuto ve smlouvě o zpracování osobních údajů, pokud právní předpisy nevyžadují delší uchování.</li>
+  <li><strong>Váš účet</strong>: dokud jej nesmažete.</li>
+</ul>
+
+<h2>7. Smazání účtu</h2>
+<p>Svůj účet můžete smazat v aplikaci: karta <strong>Účet</strong>, dole <strong>Smazat účet</strong>; poté zadejte své heslo. Smažou se vaše přihlašovací údaje, váš profil v každé společnosti (jméno, číslo mobilního telefonu, Transporter ID) a oznámení ve vašem telefonu. Společnosti, pro které jste pracovali, uchovávají své záznamy s vaším jménem, protože jsou historií jejich dodávek. Podrobnosti a způsob žádosti e-mailem najdete v části <a href="/delete-account">Smazání účtu Fratius</a>.</p>
+
+<h2>8. Právní základy</h2>
+<ul>
+  <li>Váš účet a poskytování aplikace: plnění smlouvy (čl. 6 odst. 1 písm. b) GDPR).</li>
+  <li>Záznamy o flotile: právní základ společnosti, obvykle pracovní poměr a její oprávněné zájmy při provozu jejích dodávek (čl. 6 odst. 1 písm. b) a f) GDPR, § 26 BDSG v Německu); zpracováváme je na její pokyn.</li>
+  <li>Bezpečnost, serverové protokoly a předcházení zneužití: náš oprávněný zájem na zabezpečené službě (čl. 6 odst. 1 písm. f) GDPR).</li>
+  <li>Oznámení: vaše rozhodnutí je zapnout; můžete je kdykoli vypnout na kartě Účet nebo v nastavení telefonu.</li>
+</ul>
+
+<h2>9. Vaše práva</h2>
+<p>Máte právo na přístup (čl. 15 GDPR), opravu (čl. 16), výmaz (čl. 17), omezení zpracování (čl. 18), přenositelnost údajů (čl. 20) a vznést námitku proti zpracování založenému na oprávněných zájmech (čl. 21). U záznamů o flotile se obraťte na společnost, pro kterou pracujete; u svého účtu pište na <a href="mailto:info@fratius.com">info@fratius.com</a>. Můžete také podat stížnost u dozorového úřadu pro ochranu osobních údajů, zejména v zemi EU, kde bydlíte nebo pracujete (čl. 77 GDPR).</p>
+
+<h2>10. Děti</h2>
+<p>Fratius je pracovní aplikace pro osoby v produktivním věku. Není určena dětem.</p>
+
+<h2>11. Změny</h2>
+<p>Když aplikace změní, co zaznamenává, aktualizujeme tyto zásady a datum nahoře.</p>

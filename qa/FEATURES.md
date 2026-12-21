@@ -578,3 +578,21 @@ included."
 - MUST 15.21 (A22, 20 Dec 2026, product owner: "find the official ones … and put them on the website") The App Store
   and Google Play buttons are the stores' official badges, unchanged, the App Store first, each opening its store
   page, in the visitor's language where the store has one and in English otherwise. This ends 15.20.
+- MUST 15.22 (A23, 21 Dec 2026, product owner: "Translate them in all the languages. Everyone should have the contracts
+  explained in their language." and "All six pages.") All six legal pages (imprint, privacy, app privacy, delete
+  account, terms, data processing agreement) show in the visitor's language, in all 32 languages of the website,
+  chosen like on the homepage: ?lang=, then the earlier choice, then the browser's languages, else English.
+- MUST 15.23 (A24) The footer links to terms, data processing agreement and the other pages open the page in the
+  visitor's language. German visitors get the German pages, and for the two contracts the binding German ones
+  (/agb, /avv).
+- MUST 15.24 (A25) The footer says "Impressum" only to German visitors. Everyone else sees their language's word for it
+  (English: "Imprint"). The pages' headings are in the page's language, none of them German in another language.
+- MUST 15.25 (A26) Every translated terms and data processing agreement page says, in its language and near the top,
+  that only the German version is binding and this is a reading version, with a link to the German page.
+- MUST 15.26 (A27) The legal pages have a language switcher like the homepage's; a language chosen on the homepage
+  carries over to them and back.
+- MUST 15.27 (A28) The binding German pages (/agb, /avv) are unchanged.
+- MUST 15.28 (A29) Nothing is lost in translation: every translated page has the sections, numbers, prices, email
+  addresses and links of the English one. Arabic and Persian read right to left.
+- MUST 15.29 (A30) The legal pages load nothing from other websites. This changes where the footer's terms and data
+  processing agreement links go (15.10): /terms and /dpa, which show themselves in the visitor's language.

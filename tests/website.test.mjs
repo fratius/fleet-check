@@ -195,7 +195,7 @@ test('A10: unchanged: the plan prices, sign-up with the card in the web app, Log
   const langs = home.match(/const LANGS = (\[\[.*\]\]);/);
   assert.equal(count(langs[1], /\['[\w-]+', '/g), 32, '32 languages to pick from');
   // The legal pages and their links.
-  assert.match(config, /legal: \{ imprint: '\/impressum', privacy: '\/datenschutz', appPrivacy: '\/app-privacy', deleteAccount: '\/delete-account', terms: '\/agb', dpa: '\/avv' \}/);
+  assert.match(config, /legal: \{ imprint: '\/impressum', privacy: '\/datenschutz', appPrivacy: '\/app-privacy', deleteAccount: '\/delete-account', terms: '\/terms', dpa: '\/dpa' \}/);
   for (const f of ['impressum', 'datenschutz', 'app-privacy', 'delete-account', 'agb', 'avv', 'terms', 'dpa']) assert.ok(there(`website/${f}.html`), `${f}.html`);
 });
 
@@ -352,4 +352,100 @@ test('A22: the Download buttons are the stores\' official badges, the App Store 
   assert.match(css, /\n\.badge\.googlePlay img \{ height: 72px; \}/);
   assert.match(css, /\n\.badge\.googlePlay\.tight img \{ height: 63px; \}/);
   assert.equal(Math.round(72 * 167 / 250), 48); assert.equal(Math.round(63 * 191 / 250), 48);
+});
+
+// ── The legal pages in every language (A23 to A30, 21 Dec 2026) ──
+const legal = await import(new URL('scripts/legal-i18n.mjs', root));
+const legalJs = read('website/legal.js');
+const LEGAL_LANGS = readdirSync(new URL('website/i18n/', root)).map((f) => f.replace('.json', '')).filter((c) => c !== 'site-keys');
+const sha = (f) => execFileSync('sha256sum', [fileURLToPath(new URL(f, root))]).toString().split(' ')[0];
+
+test('A23: all six legal pages show in the visitor\'s language, in all 32 languages, chosen like on the homepage', () => {
+  assert.deepEqual([...legal.LANGS].sort(), LEGAL_LANGS.sort(), 'the same 31 languages as the homepage, besides English');
+  for (const p of legal.PAGES) {
+    const html = read(`website/${p}.html`);
+    assert.match(html, new RegExp(`<body data-page="${p}">`), p);
+    assert.match(html, /<script src="\/legal\.js"><\/script>/, `${p} loads legal.js`);
+    for (const l of legal.LANGS) if (legal.needs(l, p)) assert.ok(there(`website/legal/${l}/${p}.html`), `legal/${l}/${p}.html`);
+  }
+  for (const l of legal.LANGS) assert.ok(there(`website/legal/${l}/chrome.json`), `legal/${l}/chrome.json`);
+  // The order of the homepage: ?lang=, the earlier choice (the same key), the browser's languages, else English.
+  assert.match(legalJs, /new URLSearchParams\(location\.search\)\.get\('lang'\)/);
+  assert.match(legalJs, /localStorage\.getItem\('fratius\.lang'\)/);
+  assert.match(legalJs, /navigator\.languages/);
+  assert.match(legalJs, /var lang = 'en', pick = null;/);
+  const names = all(legalJs, /\['([a-z]{2})', '[^']+'\]/g).filter((c, i, a) => a.indexOf(c) === i);
+  assert.deepEqual(names.sort(), ['en', ...LEGAL_LANGS].sort(), 'the switcher lists the 32 languages');
+});
+
+test('A24: the footer links open the page in the visitor\'s language; German visitors get the German pages, the binding contracts', () => {
+  for (const p of legal.PAGES) {
+    const html = read(`website/${p}.html`);
+    assert.match(html, /<a href="\/terms" data-c="terms">/, `${p}: Terms goes to /terms`);
+    assert.match(html, /<a href="\/dpa" data-c="dpa">/, `${p}: Data processing agreement goes to /dpa`);
+    assert.doesNotMatch(html, /<footer[\s\S]*href="\/(agb|avv)"[\s\S]*<\/footer>/, `${p}: no German-only link in the footer`);
+  }
+  assert.match(legalJs, /var BINDING = \{ terms: '\/agb', dpa: '\/avv' \};/);
+  assert.match(legalJs, /a\.setAttribute\('href', de \? BINDING\[a\.dataset\.c\] : '\/' \+ a\.dataset\.c\)/);
+  assert.match(legalJs, /if \(page && BINDING\[page\] && c === 'de'\) \{[\s\S]*?location\.replace\(BINDING\[page\]\)/, 'a German visitor on /terms or /dpa is taken to the binding page');
+  assert.match(home, /lang === 'de' && k === 'terms' \? '\/agb' : lang === 'de' && k === 'dpa' \? '\/avv' : CONFIG\.legal\[k\]/);
+});
+
+test('A25: "Impressum" only for German visitors; every other language has its own word, and no page heading is German', () => {
+  assert.match(home, /\['imprint', N_\('Imprint'\)\]/);
+  assert.match(home, /\$\{esc\(t\(label\)\)\}<\/a>/, 'the footer label is translated for every link, the imprint included');
+  assert.equal(JSON.parse(read('website/i18n/de.json')).Imprint, 'Impressum');
+  for (const l of legal.LANGS) {
+    const w = JSON.parse(read(`website/i18n/${l}.json`)).Imprint;
+    assert.ok(w && w.trim(), `${l}: the homepage knows "Imprint"`);
+    assert.equal(JSON.parse(read(`website/legal/${l}/chrome.json`)).imprint, w, `${l}: the same word on the legal pages`);
+    if (l !== 'de') assert.notEqual(w, 'Impressum', `${l}: not the German word`);
+  }
+  for (const p of legal.PAGES) {
+    const html = read(`website/${p}.html`);
+    assert.match(html, /<a href="\/impressum" data-c="imprint">Imprint<\/a>/, `${p}: English footer`);
+    assert.doesNotMatch(html.replace(/<footer[\s\S]*<\/footer>/, ''), /Impressum<|Datenschutzerkl|Konto l|Kontakt ·/, `${p}: no German heading in the English page`);
+  }
+  for (const l of legal.LANGS.filter((c) => c !== 'de')) for (const p of legal.PAGES) {
+    const h1 = (read(`website/legal/${l}/${p}.html`).match(/<h1>([\s\S]*?)<\/h1>/) || [])[1];
+    assert.ok(h1 && !/^(Impressum|Datenschutzerkl)/.test(h1.trim()), `${l}/${p}: heading is ${h1}`);
+  }
+});
+
+test('A26: every translated terms and data processing agreement page says near the top that only the German version binds', () => {
+  for (const [p, href] of [['terms', '/agb'], ['dpa', '/avv']]) for (const l of legal.LANGS.filter((c) => c !== 'de')) {
+    const html = read(`website/legal/${l}/${p}.html`);
+    const top = html.slice(0, html.indexOf('<h2>'));
+    assert.ok(top.includes(`<a href="${href}">`), `${l}/${p}: the line before the first section links to ${href}`);
+    assert.match(top, /<p><strong>[^<]*<a href="\/(agb|avv)">[^<]+<\/a>[^<]*<\/strong>[^<]{20,}<\/p>/, `${l}/${p}: bold line with the link, then the explanation`);
+  }
+});
+
+test('A27: the legal pages have the language switcher and share the visitor\'s choice with the homepage', () => {
+  for (const p of legal.PAGES) assert.match(read(`website/${p}.html`), /<div class="lang" id="lang" translate="no"><\/div>/, p);
+  assert.match(legalJs, /localStorage\.setItem\('fratius\.lang', c\)/, 'a language picked here is kept for the homepage');
+  assert.match(home, /localStorage\.setItem\('fratius\.lang', c\)/, 'and the other way round');
+  assert.equal(count(legalJs, /<button type="button" data-lang=/g), 1, 'one grid button per language, built from the list');
+  assert.match(read('website/legal.css'), /\.lang-menu \{[^}]*\}/);
+});
+
+test('A28: the binding German pages are unchanged', () => {
+  assert.equal(sha('website/agb.html'), '25f1b4e52295f37caf544fe088065720979172189c494e60a7c510d3a342f9d1');
+  assert.equal(sha('website/avv.html'), 'b3a628a1143155aee05de9927aa5912c05f93bae50d80410ca2aaefd968a5a48');
+});
+
+test('A29: nothing lost in translation: same sections, numbers, prices, emails and links as English; Arabic and Persian right to left', () => {
+  assert.deepEqual(legal.checkEnglish(), [], 'the English fragments are the English pages');
+  for (const l of legal.LANGS) assert.deepEqual(legal.checkLang(l), [], l);
+  assert.match(legalJs, /c === 'ar' \|\| c === 'fa'\) h\.dir = 'rtl'; else h\.removeAttribute\('dir'\)/);
+});
+
+test('A30: the legal pages load nothing from other websites', () => {
+  assert.doesNotMatch(legalJs, /https?:\/\//);
+  assert.doesNotMatch(read('website/legal.css'), /url\((?!\/fonts\/)/);
+  for (const l of legal.LANGS) for (const p of legal.PAGES) if (legal.needs(l, p)) {
+    const f = read(`website/legal/${l}/${p}.html`);
+    assert.doesNotMatch(f, /<(script|img|iframe|link|style)\b|\ssrc=|https?:\/\/(?!(app\.)?fratius\.com)/, `${l}/${p}`);
+  }
+  for (const m of legalJs.matchAll(/get\('(\/[^']+)'/g)) assert.match(m[1], /^\/legal\//, 'it only asks the site itself');
 });

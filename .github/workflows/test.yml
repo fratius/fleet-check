@@ -266,3 +266,5 @@ jobs:
         run: node scripts/i18n.mjs --strict
       - name: Website translations (every text, no lost or invented placeholders)
         run: node scripts/site-i18n.mjs --strict
+      - name: Legal pages are in every language
+        run: node scripts/legal-i18n.mjs --strict
