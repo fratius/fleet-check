@@ -388,6 +388,11 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 11.10 (3b) Guard: two browsers at once (give, pick-up, drop-off, take-over, review), plus "offline, reload,
   back online" for each change that can wait. Each ends with the right holder, the right message, and the change done
   once. (Scripted; the tester tries what a browser can.)
+- MUST 11.11 (23 Dec 2026, blind test) The same with the web app open in two tabs: a change made without a connection in
+  either tab (a van's new name or plate, a review, an incident) shows as waiting, survives loading that tab again, and
+  goes through once.
+- MUST 11.12 (23 Dec 2026, blind test) The camera page loaded again while its photos wait to be sent shows every photo
+  taken and how long it took, never "No photo", and "Try again" works from there.
 
 ## 12. Languages
 
@@ -546,6 +551,9 @@ a decision about what the app must do, so it goes in a pull request of its own t
   "Nobody has had this van at your station yet").
 - MUST 3.21 (1 Dec 2026) Vans moved before this change get their records moved once, with the next deploy.
 - MUST 3.22 (1 Dec 2026) Drivers see nothing new: still only their own van and their own records.
+- MUST 3.23 (23 Dec 2026, blind test) After a move the new manager reads the earlier drivers' names on the van's page
+  only. Their own pages stay closed ("Not available") while they work at another station: never "Left the company",
+  never their record.
 - SHOULD 14.33 (1 Dec 2026) Once a garage appointment's time has come, the Fleet van card and the driver's garage
   card show that time ("Garage: Today, 09:30") instead of "Garage: Now"; it still goes 12 hours after.
 

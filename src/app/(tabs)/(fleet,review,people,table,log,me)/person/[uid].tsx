@@ -73,9 +73,10 @@ export default function PersonScreen() {
 
   const rows = history.rows || [];
   const rowsKnown = history.rows != null || !!history.error;
-  // A manager still sees their station's history of someone now at another station (the rules let them): then the
-  // page shows that, without the person's details.
-  if (hidden && !rows.length) return rowsKnown ? <Unavailable /> : <Opening />;
+  // Someone at another station: nothing of them, also when a van they had is at this station now and its history with it
+  // (blind test, 23 Dec 2026: the new fleet manager read "Left the company" and could fill in the driver's record). Who
+  // had the van is on the van's page (qa/FEATURES.md MUST 1.3a, 3.20, 14.17).
+  if (hidden) return <Unavailable />;
   // Not a member any more: owners see everyone who left; a fleet manager only someone who drove at their station (that
   // history is theirs to see), else nothing of them, not even that they were in the company (blind QA of cause 5,
   // round 1, F01: Potsdam's manager read "Left the company" for a Berlin driver).
