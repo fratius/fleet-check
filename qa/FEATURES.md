@@ -393,6 +393,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
   goes through once.
 - MUST 11.12 (23 Dec 2026, blind test) The camera page loaded again while its photos wait to be sent shows every photo
   taken and how long it took, never "No photo", and "Try again" works from there.
+- MUST 11.13 (23 Dec 2026, blind test) A change made in an app opened without a connection shows on the screen at once (a
+  decision in a damage review, a van's new name), and what's saved later is what was tapped.
+- MUST 11.14 (23 Dec 2026, blind test) Without a connection no page says there is nothing where it can't know: a van's
+  damage and drivers show what the phone last saw, the Data tab says it comes once back online instead of zeros.
 
 ## 12. Languages
 

@@ -254,6 +254,17 @@ test('measured vehicles: no kink where the outline is cut at a door gap, no hook
         assert.ok(turn < 91, `${model} ${key}: a thorn at ${b.map(Math.round)} (${turn.toFixed(0)}°)`);
       });
     }
+    // Round 2 of the same day: the side window's edge beside a mirror ended in a small hook where it goes behind it.
+    for (const key of ['left-cover', 'right-cover', 'left-glass', 'right-glass']) {
+      for (const [kind, d] of e.frames[key].lines.filter((l) => l[0] === 'window')) {
+        const P = trace(d), at = (Q, far) => { let s = 0, i = 1; for (; i < Q.length && s < far; i++) s += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); return Q[i - 1]; };
+        for (const Q of [P, [...P].reverse()]) {
+          const [p0, p5, p14, p30] = [0, 5, 14, 30].map((x) => at(Q, x)), u = [p14[0] - p30[0], p14[1] - p30[1]], v = [p0[0] - p5[0], p0[1] - p5[1]];
+          const turn = (Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])) * 180) / Math.PI;
+          assert.ok(turn < 45, `${model} ${key}: the ${kind} line ends in a hook at ${Q[0].map(Math.round)} (${turn.toFixed(0)}°)`);
+        }
+      }
+    }
   }
 });
 
