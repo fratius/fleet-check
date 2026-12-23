@@ -13,8 +13,10 @@ const events = lines.filter(Boolean).map((l) => { try { return JSON.parse(l); } 
 const init = events.find((e) => e.type === 'system' && e.subtype === 'init');
 const result = events.findLast((e) => e.type === 'result');
 const texts = [];
-let actions = 0;
+let actions = 0, seen = 0;
 for (const e of events) {
+  // Pictures that came back to the tester (a screenshot with a file name doesn't).
+  if (e.type === 'user' && Array.isArray(e.message?.content)) for (const c of e.message.content) if (Array.isArray(c.content)) seen += c.content.filter((x) => x.type === 'image').length;
   if (e.type !== 'assistant') continue;
   for (const c of e.message?.content || []) {
     if (c.type === 'text' && c.text?.trim()) texts.push(c.text.trim());
@@ -51,7 +53,9 @@ let md = hasReport ? report : [
 // On the subscription token nothing is billed: this is what it would have cost on the API, as a size of the run.
 const usd = result?.total_cost_usd != null ? `about $${result.total_cost_usd.toFixed(2)} at API prices (on the plan's usage, not billed)` : 'size unknown';
 const mins = result?.duration_ms != null ? `${Math.round(result.duration_ms / 60000)} min` : 'unknown';
-md += `\n\n---\n**How the run went:** ${actions} browser actions, ${mins}, ${usd}, model ${init?.model || 'unknown'}, ${shots.length} screenshots (workflow artifact "blind-qa").\n`;
+md += `\n\n---\n**How the run went:** ${actions} browser actions, ${mins}, ${usd}, model ${init?.model || 'unknown'}, ${seen} pictures looked at, ${shots.length} screenshots (workflow artifact "blind-qa").\n`;
+const planned = Number(process.env.QA_ACTIONS) || 150;
+if (hasReport && actions < planned / 2) md += `**Too short:** ${actions} of about ${planned} browser actions, ${seen} pictures looked at. "No issues" means little here: run it again.\n`;
 if (crit.length) md += `**Acceptance criteria:** ${crit.length - critOpen.length} of ${crit.length} pass${critOpen.length ? `; open: ${critOpen.join(', ')}` : ''}.\n`;
 md += blind === true
   ? `**Blind:** yes. The tester had ${tools.length} tools, all of them the browser's: no files, no shell, no code.\n`

@@ -75,6 +75,19 @@ Every finding needs:
 - **Minor**: a SHOULD line broken; a confusing message; layout broken on the phone screen.
 - **Nit**: wording, alignment, small things.
 
+## Looking at pictures
+
+To **see** a picture, take the screenshot **without a file name**: it comes back to you. With a file name it is only
+saved and you see nothing, so the screenshot for a finding is always a second one. `scale: device` shows small things
+sharper. The page's snapshot has only its words and buttons: whether something is cut off, in the wrong place, blurred
+or missing in a drawing or a 3D model shows only in a picture. Look before you judge.
+
+## Your budget
+
+You are given a number of browser actions at the end. Use them. After the focus, go on with the list under "Attack".
+A run that stops before two thirds of its budget isn't finished. NOT TESTED is for what your tools really can't do, with
+the reason; "time" or "effort" is no reason while there is budget left.
+
 ## No signal
 
 The browser tool that sets the network state cuts the connection (offline) and brings it back (online), for every

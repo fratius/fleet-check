@@ -45,6 +45,6 @@ Three layers, each catching what the one before can't:
 ## Running it
 
 - On a pull request: add the label `blind-qa`. The report comes back as a comment; the label is taken off so you can
-  add it again.
+  add it again. (With a merge conflict GitHub starts nothing: run it by hand.)
 - By hand: Actions > Blind QA > Run workflow, pick the branch, write what changed as you'd tell a tester, pick the
   model (Opus finds more and uses more of your plan).
