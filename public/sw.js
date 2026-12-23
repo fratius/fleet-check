@@ -12,7 +12,9 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 const same = (url) => url.origin === self.location.origin;
 // The app's files: built once per version (their names change), so the kept copy is fine. (Icons keep their
 // names across versions: asked online first, like everything else.)
-const lasting = (url) => /^\/(_expo|assets|fonts)\//.test(url.pathname);
+const lasting = (url) => /^\/(_expo|assets|fonts|models)\//.test(url.pathname);
+// A file that isn't there any more is answered with the app's page (firebase.json): never kept in its place.
+const aFile = (res) => res.ok && !/text\/html/.test(res.headers.get('content-type') || '');
 // Only the app's own page is kept: not a hotel or station Wi-Fi's sign-in page that answered instead.
 const ourPage = (res) => res.ok && !res.redirected && res.type === 'basic' && /text\/html/.test(res.headers.get('content-type') || '');
 
@@ -47,7 +49,7 @@ self.addEventListener('fetch', (e) => {
       const hit = await caches.match(req);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok) { const c = await caches.open(CACHE); await c.put(req, res.clone()); }
+      if (aFile(res)) { const c = await caches.open(CACHE); await c.put(req, res.clone()); }
       return res;
     })());
     return;
@@ -81,8 +83,10 @@ self.addEventListener('message', (e) => {
       } catch { /* kept next time */ }
     }
     if (!(await c.match('/index.html'))) { try { const res = await fetch('/'); if (ourPage(res)) await c.put('/index.html', res); } catch { /* next time */ } }
-    // The scripts of older versions aren't needed any more.
-    for (const r of await c.keys()) {
+    // Another version came: the scripts of older ones aren't needed any more. (Else what was loaded later, like the 3D
+    // view of a van, stays for when there's no connection.)
+    const all = await c.keys(), versions = all.filter((r) => /\/entry-[^/]+\.js$/.test(new URL(r.url).pathname));
+    if (versions.length > 1) for (const r of all) {
       const url = new URL(r.url);
       if (url.pathname.startsWith('/_expo/') && !want.has(url.href)) await c.delete(r);
     }
