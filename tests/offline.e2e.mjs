@@ -1624,10 +1624,19 @@ test('23 Dec, F01: a van renamed offline in a second tab waits visibly, survives
     await page.reload();
     await visible(page, 'A change to a van').waitFor({ timeout: 60_000 });
     assert.equal((await sbVan(4)).name, '', 'nothing reached the server yet');
+    // Changed once more in the tab loaded again: both wait, and the later one stays when both went through (the first is
+    // sent by the other tab by now, this one by this tab: their order must not turn round).
+    const waits = page.locator('text="A change to a van" >> visible=true');
+    await button(page, 'Plate, name and type').click();
+    await page.locator('input >> visible=true').nth(1).fill('Van Five');
+    await button(page, 'Save changes').click();
+    await until(async () => (await waits.count()) === 2 || null, 15_000, 'both changes to show as waiting');
     await a.ctx.setOffline(false);
-    await until(async () => (await sbVan(4)).name === 'Van Four' || null, 90_000, 'the new name to reach the server');
-    await visible(page, 'Van Four').waitFor({ timeout: 30_000 });
-    await until(async () => (await visible(page, 'A change to a van').count()) === 0 || null, 30_000, 'the waiting item to go');
+    await until(async () => (await sbVan(4)).name === 'Van Five' || null, 90_000, 'the later name to reach the server');
+    await until(async () => (await waits.count()) === 0 || null, 60_000, 'the waiting items to go');
+    await page.waitForTimeout(4000);
+    assert.equal((await sbVan(4)).name, 'Van Five', 'the first change doesn\'t come after the second');
+    await visible(page, 'Van Five').waitFor({ timeout: 30_000 });
     // The same in this second tab with a connection: saved at once, nothing left waiting.
     await button(page, 'Plate, name and type').click();
     await page.locator('input >> visible=true').nth(1).fill('Van Vier');
