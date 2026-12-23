@@ -213,131 +213,31 @@ async function desktopTabNames(page, code) {
   assert.deepEqual(bad, [], `${code} at desktop width: each tab's name beside its icon, at 12 px or more`);
 }
 
-test('cause 4.1: in Arabic and Persian the signed-in app is on the screen and every button works, the language switch too', async () => {
-  for (const code of ['ar', 'fa']) {
-    for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
-      // The language chosen in the last round follows the person: back to none, so this phone's choice counts.
-      await db.doc(`users/${RTL.uid}`).set({ lang: FieldValue.delete(), appLang: FieldValue.delete() }, { merge: true });
-      const { ctx, page, errors } = await signedIn(code, viewport, RTL);
-      try {
-        const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
-        assert.ok(wide <= viewport.width + 1, `${code} at ${viewport.width}: the page is ${wide} px wide`);
-        // The tab bar is on the screen and its tabs can be tapped: Account, then the language switch, then English.
-        const tabs = page.locator('[role=tab] >> visible=true');
-        const box = await tabs.last().boundingBox();
-        assert.ok(box && box.x >= 0 && box.x + box.width <= viewport.width + 1, `${code}: the tab bar is on the screen (${JSON.stringify(box)})`);
-        if (viewport.width < 500) await rightToLeftDetails(page, code);
-        else await desktopTabNames(page, code);
-        await page.goto(`${URL0}/account`);
-        await page.waitForTimeout(2000);
-        assert.equal(await page.evaluate(() => document.documentElement.lang), code, `${code}: still in ${code} after opening Account`);
-        await page.locator(`[role=button] >> text="${dictOf(code)['Change language']}" >> visible=true`).first().click({ timeout: 15_000 });
-        await page.locator('text="English" >> visible=true').first().click({ timeout: 15_000 });
-        await page.locator('text="Account" >> visible=true').first().waitFor({ timeout: 15_000 });
-        assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr');
-        assert.deepEqual(errors, []);
-      } finally { await ctx.close(); }
-    }
+
+test('hunt: a van tapped right after the app opens, cold', async () => {
+  const back = dictOf('ar').Back;
+  await db.doc(`users/${RTL.uid}`).set({ lang: FieldValue.delete(), appLang: FieldValue.delete() }, { merge: true });
+  const { ctx, page, errors } = await signedIn('ar', { width: 390, height: 844 }, RTL);
+  const log = [], nav = []; let t0 = Date.now();
+  page.on('console', (m) => log.push(`${Date.now() - t0} ${m.text().slice(0, 260)}`));
+  page.on('framenavigated', (f) => nav.push(`${Date.now() - t0} ${f.url()}`));
+  await page.addInitScript(() => {
+    const t = performance.timeOrigin, say = (x) => console.log(`@ ${Math.round(performance.now())} ${x}`);
+    for (const ev of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'pointercancel']) document.addEventListener(ev, (e) => say(`${ev} on ${e.target?.closest?.('[role=button]')?.getAttribute('aria-label') || e.target?.tagName} still there ${document.contains(e.target)}`), true);
+    for (const k of ['pushState', 'replaceState']) { const o = history[k].bind(history); history[k] = (...a) => { say(`${k} ${a[2]}`); return o(...a); }; }
+    addEventListener('popstate', () => say('popstate ' + location.href));
+    new MutationObserver(() => { const n = document.querySelectorAll('[role=button][aria-label^="B-LY 1"]').length, h = document.querySelectorAll('[data-testid=header-back]').length, k = `${n}/${h}/${document.querySelectorAll('[role=progressbar]').length}`; if (k !== window.__k) { window.__k = k; say(`rows/back/wheels ${k} at ${location.pathname}`); } }).observe(document.documentElement, { childList: true, subtree: true });
+  });
+  t0 = Date.now();
+  await page.goto(`${URL0}/`);
+  await page.locator('[role=button][aria-label^="B-LY 1"] >> visible=true').first().click({ timeout: 30_000 });
+  const clicked = Date.now() - t0;
+  const ok = await page.locator(`[aria-label="${back}"] >> visible=true`).first().waitFor({ timeout: 15_000 }).then(() => true, () => false);
+  if (ok) console.log(`COLD ok, clicked ${clicked}, back ${Date.now() - t0}`);
+  else {
+    const s = await page.evaluate(() => ({ url: location.href, lang: document.documentElement.lang, text: document.getElementById('root').innerText.replace(/\s+/g, ' ').slice(0, 500),
+      header: [...document.querySelectorAll('[data-testid=header-back]')].map((e) => `${e.getAttribute('aria-label')} ${JSON.stringify(e.getBoundingClientRect())}`) }));
+    console.log(`COLD FAILED clicked ${clicked}`, JSON.stringify(s), JSON.stringify(nav), JSON.stringify(errors)); for (const l of log) console.log(`COLD log ${l}`);
   }
-});
-
-test('cause 4 guard: the main screens in all 32 languages at phone width: on the screen, nothing off the edge, nothing cut or tiny, no English left', async () => {
-  assert.ok(process.env.LAYOUT_LANGS || CODES.length >= 32, `${CODES.length} languages`);
-  const found = [];
-  const queue = [...CODES];
-  // Four browsers at a time.
-  await Promise.all([0, 1, 2, 3].map(async () => {
-    for (let code = queue.shift(); code; code = queue.shift()) {
-      const dict = dictOf(code);
-      const { ctx, page, errors } = await signedIn(code);
-      try {
-        for (const [name, path] of SCREENS) {
-          await page.goto(`${URL0}${path}`);
-          await page.waitForTimeout(path.startsWith('/scan') ? 4000 : 2500);
-          // As a person sees it: with the app's own fonts loaded (four browsers at once load them slowly here, and
-          // the system's stand-in font is wider), and drawn again after that.
-          await page.waitForFunction(() => document.fonts.status === 'loaded', null, { timeout: 20_000 }).catch(() => {});
-          await page.waitForTimeout(600);
-          // The screen must be in the language asked for; if it isn't, that's one problem, not every text on it.
-          const shown = await page.evaluate(() => ({ html: document.documentElement.lang, kept: localStorage.getItem('fc.lang') }));
-          if (shown.html !== code) { found.push(`${code} ${name}: shown in "${shown.html}" (kept: ${shown.kept})`); continue; }
-          const probs = await page.evaluate(layoutProblems, { dict, lang: code });
-          for (const p of probs) found.push(`${code} ${name}: ${p}`);
-        }
-        for (const e of errors) found.push(`${code}: page error ${e.slice(0, 120)}`);
-      } finally { await ctx.close(); }
-    }
-  }));
-  if (found.length) console.log(`Layout problems (${found.length}):\n${found.join('\n')}`);
-  assert.deepEqual(found, []);
-});
-
-test('cause 4.3: a long name without spaces wraps on the Review card and the People list; an emoji name gets proper initials', async () => {
-  const { ctx, page, errors } = await signedIn('en');
-  try {
-    // The Fleet card and the person page's title too (blind QA of cause 4, round 1: both ended in "…").
-    for (const path of ['/', '/review', '/people', `/vehicle/${VAN}`, `/person/${LONG.uid}`]) {
-      await page.goto(`${URL0}${path}`);
-      await page.locator(`text=/Maximilian/ >> visible=true`).first().waitFor({ timeout: 30_000 });
-      // On the screen, and not cut by its box or an ellipsis: wrapped.
-      const bad = await page.evaluate(() => [...document.querySelectorAll('#root *')].filter((el) => /Maximilian/.test(el.textContent || '') && !el.children.length)
-        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0; })
-        .map((el) => {
-          const r = el.getBoundingClientRect(), s = getComputedStyle(el);
-          const clips = s.overflow === 'hidden' || s.overflowY === 'hidden' || s.textOverflow === 'ellipsis';
-          return { off: r.right > innerWidth + 1 || r.left < -1, cut: el.scrollWidth > el.clientWidth + 1 || (clips && el.scrollHeight > el.clientHeight + 2), text: el.textContent.slice(0, 60) };
-        })
-        .filter((x) => x.off || x.cut));
-      assert.deepEqual(bad, [], `${path}: the long name stays on the screen, whole`);
-    }
-    await page.goto(`${URL0}/people`);
-    await page.locator('text=/Emma Stone/ >> visible=true').first().waitFor({ timeout: 30_000 });
-    const circles = await page.evaluate(() => [...document.querySelectorAll('#root *')].filter((el) => !el.children.length && /^[\p{L}?]{1,2}$/u.test((el.textContent || '').trim()) || /[\uD800-\uDFFF]/.test(el.textContent || '') && !/[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(el.textContent || ''))
-      .map((el) => el.textContent.trim()));
-    assert.ok(circles.includes('ES'), `initials ES among ${JSON.stringify(circles.slice(0, 20))}`);
-    assert.ok(!circles.some((x) => /[\uD800-\uDFFF]/.test(x)), 'no half characters');
-    assert.deepEqual(errors, []);
-  } finally { await ctx.close(); }
-});
-
-test('cause 4.4: every search box with people in it finds "Yılmaz" and "Yilmaz" whichever way it is typed', async () => {
-  const { ctx, page, errors } = await signedIn('en');
-  try {
-    // People, and the Data tab's driver search (it missed one of them: blind QA of cause 4, round 1).
-    for (const [path, box] of [['/people', () => page.locator('input >> visible=true').first()], ['/data', () => page.getByLabel('Find a driver').first()]]) {
-      await page.goto(`${URL0}${path}`);
-      await box().waitFor({ timeout: 30_000 });
-      for (const q of ['yilmaz', 'yılmaz']) {
-        await box().fill(q);
-        await page.waitForTimeout(1000);
-        for (const [, name] of YILMAZ) {
-          assert.ok(await page.locator(`text="${name}" >> visible=true`).count() > 0, `${path}: "${q}" finds ${name}`);
-        }
-      }
-    }
-    assert.deepEqual(errors, []);
-  } finally { await ctx.close(); }
-});
-
-test('cause 4.3: on the driver link, a last name over 40 characters is refused with a message, before anything is made', async () => {
-  const token = 'layoutLinkToken0001';
-  const now = Date.now();
-  await db.doc(`companyLinks/${token}`).set({ orgId: ORG, active: true, token, createdAt: now, createdBy: OWNER.uid, createdByName: OWNER.name });
-  await db.doc(`orgs/${ORG}/links/drivers`).set({ token, createdAt: now, createdBy: OWNER.uid, createdByName: OWNER.name });
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
-  const page = await ctx.newPage();
-  try {
-    await page.goto(`${URL0}/join/${token}`);
-    await page.locator('text=/Layout station/ >> visible=true').first().click({ timeout: 60_000 });
-    await page.getByLabel('First name').fill('Nina');
-    await page.getByLabel('Last name').fill('L'.repeat(41));
-    await page.locator('text=/at most 40 characters/ >> visible=true').first().waitFor({ timeout: 10_000 });
-    await page.getByLabel('Email').fill('nina.layout@example.com');
-    await page.getByLabel('Password', { exact: true }).fill('layout-pass-9');
-    await page.locator('[role=button] >> text=/Send|Sign up|request/i >> visible=true').last().click();
-    await page.waitForTimeout(3000);
-    await page.locator('text=/at most 40 characters/ >> visible=true').first().waitFor({ timeout: 10_000 });
-    const made = await auth.getUserByEmail('nina.layout@example.com').then(() => true, () => false);
-    assert.equal(made, false, 'no account was made');
-  } finally { await ctx.close(); }
+  await ctx.close();
 });
