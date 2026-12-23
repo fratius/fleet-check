@@ -7,6 +7,7 @@ import { addStation, deleteInvite, deleteStation, inviteUrl, renameStation, watc
 import { useSession } from '@/lib/session';
 import { AiError, ai, failText } from '@/lib/store';
 import { sendCall } from '@/lib/outbox';
+import { NotYet } from '@/components/unavailable';
 import { useWaitingFor, Waiting } from '@/components/uploads';
 import { JoinRow } from '@/components/joins';
 import { ROLE_NAME, roleOf, type Assignment, type DriverLink, type Invite, type JoinRequest, type Member, type Station } from '@/lib/types';
@@ -228,7 +229,7 @@ function DriverLinkCard() {
   };
   // A company made before every company had its link gets it now, without a button (the server makes it once).
   useEffect(() => { if (link === null && orgId && !tried.current) { tried.current = true; make(false); } }, [link, orgId]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (link === undefined) return null;
+  if (link === undefined && s.offlineAt == null) return null;
   const url = link ? inviteUrl(link.token) : '';
   const share = () => Share.share({
     message: t('Sign up as a driver at {company} in Fratius: open this link on your phone, pick your station and create your account. A fleet manager then approves you. {link}', { company: s.org!.name, link: url }),
@@ -237,7 +238,7 @@ function DriverLinkCard() {
     <Card>
       <T v="h3">{t('Driver sign-up link')}</T>
       <T v="small">{t('One link for all your drivers. They pick their station when they sign up, and you approve them here.')}</T>
-      {link ? (
+      {link === undefined ? <NotYet /> : link ? (
         <>
           <T v="small" selectable numberOfLines={2}>{url}</T>
           {asking ? (

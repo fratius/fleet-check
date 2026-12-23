@@ -9,6 +9,7 @@ import { fmtDay } from '@/lib/fleet';
 import { flash } from '@/lib/flash';
 import { newId, prepare, upload } from '@/lib/images';
 import { retrying } from '@/lib/net';
+import { useNow } from '@/lib/now';
 import { lastReadingText } from '@/lib/says';
 import { useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
@@ -68,6 +69,7 @@ function intent(s: ReturnType<typeof useSession>, v: Vehicle) {
 export function TourCard({ v, compact }: { v: Vehicle; compact?: boolean }) {
   const s = useSession();
   const c = useColors();
+  const now = useNow();
   const [open, setOpen] = useState(false);
   if (s.mode !== 'firebase' || !s.org?.dashScans || v.retired && !s.tours.some((x) => x.vehicleId === v.id && isOpen(x))) return null;
   const it = intent(s, v);
@@ -77,7 +79,7 @@ export function TourCard({ v, compact }: { v: Vehicle; compact?: boolean }) {
     return (
       <View style={{ borderWidth: 2, borderColor: c.amber, borderRadius: 4, padding: 12, gap: 6, backgroundColor: c.paper }}>
         <T v="medium">{t('{name}\'s tour is still open', { name: other.driverName })}</T>
-        <T v="small">{t('Started {when} ({time} ago) at {km}. If the van is back, end it with a photo of the dashboard.', { when: fmtWhen(other.startAt), time: dur(Date.now() - other.startAt), km: kmText(other.start.km) })}</T>
+        <T v="small">{t('Started {when} ({time} ago) at {km}. If the van is back, end it with a photo of the dashboard.', { when: fmtWhen(other.startAt), time: dur(now - other.startAt), km: kmText(other.start.km) })}</T>
         {open ? <DashReading v={v} onDone={() => setOpen(false)} /> : <Button small title={t('End the tour with a dashboard photo')} onPress={() => setOpen(true)} />}
       </View>
     );
@@ -91,7 +93,7 @@ export function TourCard({ v, compact }: { v: Vehicle; compact?: boolean }) {
     <View style={{ backgroundColor: MARKER, borderRadius: 4, padding: 14, gap: 8, borderWidth: 2, borderColor: '#000' }}>
       <Row>
         <Text style={{ fontFamily: F.condBold, fontSize: hs(compact ? 22 : 26), lineHeight: compact ? 25 : 29, color: '#000', flexShrink: 1 }}>{title}</Text>
-        {!starting ? <View style={{ borderWidth: 1.5, borderColor: '#000', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}><Text style={{ fontFamily: F.medium, fontSize: 13, color: '#000' }}>{t('On tour {time}', { time: dur(Date.now() - it.mine!.startAt) })}</Text></View> : null}
+        {!starting ? <View style={{ borderWidth: 1.5, borderColor: '#000', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}><Text style={{ fontFamily: F.medium, fontSize: 13, color: '#000' }}>{t('On tour {time}', { time: dur(now - it.mine!.startAt) })}</Text></View> : null}
       </Row>
       {compact ? <T v="medium" color="#000">{vanName(v)}{vanAlias(v) ? `${comma()}${vanAlias(v)}` : ''}</T> : null}
       <T v="body" color="#000">{line}</T>

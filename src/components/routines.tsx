@@ -7,6 +7,7 @@ import { dur } from '@/components/history';
 import { Button, Card, Chip, ConfirmButton, Field, Pill, Row, T, fmtWhen, useColors } from '@/components/ui';
 import { UploadRow, useWaitingFor } from '@/components/uploads';
 import { newId, prepare } from '@/lib/images';
+import { useNow } from '@/lib/now';
 import { sendCall } from '@/lib/outbox';
 import { comma, N_, sentences, t, tp } from '@/lib/i18n';
 import { useHolder, useWhoDid } from '@/lib/names';
@@ -92,7 +93,8 @@ function DueCheck({ v, x, first }: { v: Vehicle; x: RoutineTodo; first: boolean 
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const doneId = useRef(newId());
-  const late = Date.now() - x.since > 3 * 3600_000;
+  const now = useNow();
+  const late = now - x.since > 3 * 3600_000;
   const shoot = async () => {
     setErr(null);
     try { const p = await takePhoto(); if (p) setPhoto(p); }
@@ -133,7 +135,7 @@ function DueCheck({ v, x, first }: { v: Vehicle; x: RoutineTodo; first: boolean 
     <View style={{ gap: 8, borderTopWidth: first ? 0 : 1, borderColor: c.rule, paddingTop: first ? 0 : 10 }}>
       <View style={{ gap: 1 }}>
         <T v="h3">{routineName(x)}</T>
-        <T v="small" color={late ? c.alert : undefined}>{t('Due since {when} ({ago})', { when: fmtWhen(x.since), ago: dur(Date.now() - x.since) })}{x.photo ? `. ${t('Needs a photo.')}` : ''}</T>
+        <T v="small" color={late ? c.alert : undefined}>{t('Due since {when} ({ago})', { when: fmtWhen(x.since), ago: dur(now - x.since) })}{x.photo ? `. ${t('Needs a photo.')}` : ''}</T>
       </View>
       {x.photo ? <Button small title={photo ? t('Photo taken. Take again') : t('Take the photo')} onPress={shoot} /> : null}
       {problem ? (

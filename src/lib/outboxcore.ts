@@ -209,6 +209,19 @@ function follows(a: Job, b: Job): boolean {
   return c.kind === 'write' ? c.path.join('/') === w.path.join('/') : w.path.length >= 4 && Object.values(c.data).includes(w.path[w.path.length - 1]);
 }
 
+/**
+ * A new record write and the older ones of the same record that still wait: which of them this tab starts first, in their
+ * order (`first`), and whether it starts the new one itself (`now`), or leaves it to whoever sends the list. What's
+ * started goes out in that order, so a write mustn't be started before an older one: those made before the page was
+ * loaded again wait in the list and only the oldest is started by itself, and another tab may be sending one. ("Finish
+ * review" overtook the decisions before it, which were then refused; blind test, 23 Dec 2026, round 3.)
+ */
+export function startOrder(jobs: Job[], uid: string, path: string[], o: { runner: boolean; started: (id: string) => boolean; elsewhere: (j: Job) => boolean }): { first: Job[]; now: boolean } {
+  const older = jobs.filter((j) => j.status === 'queued' && !j.serverDone && j.uid === uid && j.change?.kind === 'write' && j.change.path.join('/') === path.join('/') && !o.started(j.id));
+  if (!o.runner || older.some((j) => o.elsewhere(j))) return { first: [], now: !older.length };
+  return { first: older, now: true };
+}
+
 class Stopped extends Error { constructor() { super('stopped'); } }
 
 export class Outbox {

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FLAKY_TRIES, Outbox, STALE_MS, alreadyThere, staleRecord, withWaiting } from '../src/lib/outboxcore.ts';
+import { FLAKY_TRIES, Outbox, STALE_MS, alreadyThere, staleRecord, startOrder, withWaiting } from '../src/lib/outboxcore.ts';
 
 const offline = () => Object.assign(new Error('Network request failed'), { kind: 'offline' });
 const flaky = () => Object.assign(new Error('deadline-exceeded'), { kind: 'flaky' });
@@ -470,4 +470,28 @@ test('what waits on this phone shows on the lists, in its order: a change, a new
   assert.deepEqual(withWaiting(rows, [w('a', 'update', ['checks', 'k9'], { status: 'reviewed' })], 'o1', 'checks').map((r) => r.id), ['k2', 'k1']);
   // A new record in its place, newest first; one taken away.
   assert.deepEqual(withWaiting(rows, [w('a', 'set', ['checks', 'k3'], { createdAt: 15 }), w('b', 'delete', ['checks', 'k1'], null)], 'o1', 'checks'), [rows[0], { id: 'k3', createdAt: 15 }]);
+});
+
+test('23 Dec, round 3: a record write never overtakes an older one of the same record', () => {
+  const path = ['orgs', 'o1', 'checks', 'k1'];
+  const w = (id, over = {}) => ({ id, type: 'change', uid: 'u1', status: 'queued', change: { kind: 'write', op: 'update', path, data: {} }, ...over });
+  const order = (jobs, { runner = true, started = [], away = [] } = {}) => {
+    const r = startOrder(jobs, 'u1', path, { runner, started: (id) => started.includes(id), elsewhere: (j) => away.includes(j.id) });
+    return [r.first.map((j) => j.id).join(), r.now];
+  };
+  assert.deepEqual(order([]), ['', true]);
+  // Made before the page was loaded again: only the oldest is started by itself. "Finish review" went out before the
+  // others, which were then refused; a van's older name would have come after the newer one.
+  assert.deepEqual(order([w('a'), w('b'), w('c')], { started: ['a'] }), ['b,c', true]);
+  assert.deepEqual(order([w('a'), w('b')], { started: ['a', 'b'] }), ['', true]);
+  // Another open tab is sending one: this one waits its turn.
+  assert.deepEqual(order([w('a'), w('b')], { away: ['a'] }), ['', false]);
+  // A tab that doesn't send what waits: behind its own it goes itself, behind anything else the other tab sends it.
+  assert.deepEqual(order([w('a')], { runner: false, started: ['a'] }), ['', true]);
+  assert.deepEqual(order([w('a'), w('b')], { runner: false, started: ['a'] }), ['', false]);
+  // Nobody waits for another record, another person's, a stopped one, one that's through, or a call.
+  const others = [w('x', { change: { kind: 'write', op: 'update', path: ['orgs', 'o1', 'checks', 'k2'], data: {} } }), w('y', { uid: 'u2' }), w('z', { status: 'failed' }),
+    w('q', { serverDone: true }), w('r', { change: { kind: 'call', fn: 'assignVan', data: { id: 'k1' } } })];
+  assert.deepEqual(order(others), ['', true]);
+  assert.deepEqual(order(others, { runner: false }), ['', true]);
 });

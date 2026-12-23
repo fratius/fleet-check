@@ -11,7 +11,7 @@ import { newId, photoError, prepare, putBlob } from './images';
 import { dropKept, keepFile, keptBlob, keptSize, needSpace, sweepKept, sweepPicked } from './keep';
 import { pruneDrafts } from './walkdraft';
 import { awake, nap, netKind, retrying } from './net';
-import { Outbox, alreadyThere, staleRecord, type Change, type Job, type Live, type OutFile, type Then } from './outboxcore';
+import { Outbox, alreadyThere, staleRecord, startOrder, type Change, type Job, type Live, type OutFile, type Then } from './outboxcore';
 import { AiError, ai, callServer, newRid, setWriter, whyFailed } from './store';
 import type { Photo, Vehicle } from './types';
 import { vanName } from './vans';
@@ -446,21 +446,24 @@ export async function send<O = unknown>(o: {
     files.push({ key, path: f.path, mime: f.mime, size: await keptSize(key) });
   }
   const change: Change = o.change.kind === 'call' ? { ...o.change, data: { ...o.change.data, rid: (o.change.data.rid as string) || newRid() } } : o.change;
+  // A write shows on the screen straight away (Firestore keeps it until it's sent); once it reached the server the
+  // job is marked as sent, so it's never written again (also after a restart). Never before an older one of the same
+  // record (startOrder): then it's sent in its turn, and shows from the list meanwhile (withWaiting).
+  let written: Promise<void> | null = null;
+  if (change.kind === 'write') {
+    const order = startOrder(outbox.jobs, uid, change.path, { runner, started: (x) => writing.has(x), elsewhere });
+    for (const j of order.first) if (j.change?.kind === 'write') startWrite(j.id, j.change);
+    if (order.now) written = startWrite(id, change);
+  }
   // Another tab of the web app runs the jobs. What's made here waits in the shared list like any other; that tab sends a
-  // call (see "The tabs talk" above), and this one its own record writes while it's open (see `tabId`). Behind an
-  // earlier write of the same record that this tab doesn't have (made before it was loaded again), the tab that runs
-  // the jobs sends both, in their order.
-  const here = !runner && !files.length && change.kind === 'write' && !outbox.jobs.some((j) => j.status === 'queued' && j.uid === uid && j.change?.kind === 'write'
-    && j.change.path.join('/') === change.path.join('/') && !writing.has(j.id));
+  // call (see "The tabs talk" above), and this one its own record writes while it's open (see `tabId`).
+  const here = !runner && !files.length && !!written;
   const orgId = o.orgId || (change.kind === 'call' ? String(change.data.orgId || '') : change.path[0] === 'orgs' ? change.path[1] : '');
   const job: Job = {
     id, type: 'change', what: 'change', orgId, uid, vehicleId: o.vehicleId || '', vehicleName: o.vehicleName || '', assignmentId: null,
     then: null, createdAt: Date.now(), files, status: 'queued', change, title: o.title, titleSrc: source(o.title), personId: o.personId || null,
     ...(here ? { tab: tabId } : {}),
   };
-  // A write shows on the screen straight away (Firestore keeps it until it's sent); once it reached the server the
-  // job is marked as sent, so it's never written again (also after a restart).
-  const written = change.kind === 'write' ? startWrite(id, change) : null;
   await outbox.add(job);
   if (!runner && tabs) {
     addedHere.set(id, job);
@@ -481,8 +484,6 @@ export async function send<O = unknown>(o: {
     if (now) throw now.e;
     return null as O;
   }
-  // (Shown in this tab from its own copy; sent in its order by the tab that runs the jobs.)
-  if (!runner) writing.delete(id);
   written?.then(() => { if (runner) void outbox.sent(id); }).catch(() => {});
   return new Promise((resolve, reject) => {
     const t0 = Date.now();

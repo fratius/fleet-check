@@ -265,6 +265,22 @@ test('measured vehicles: no kink where the outline is cut at a door gap, no hook
         }
       }
     }
+    // Round 3: thin lines stopped in the middle of nowhere, just short of the line they belong to (a wheel behind its
+    // arch, the doors' joints below the roof). Every open line ends on another one, or leaves the picture.
+    for (const [key, f] of Object.entries(e.frames)) {
+      const L = f.lines.map(([kind, d]) => [kind, /Z\s*$/i.test(d), trace(d)]), [w, h] = f.land ? [400, 300] : [300, 400];
+      L.forEach(([kind, closed, P], i) => {
+        if (closed) return;
+        for (const [x, y] of [P[0], P[P.length - 1]]) {
+          if (x < 4 || y < 4 || x > w - 4 || y > h - 4) continue;
+          const gap = Math.min(...L.flatMap(([, , Q], j) => (j === i ? [] : Q.slice(1).map((b, k) => {
+            const a = Q[k], v = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((x - a[0]) * v[0] + (y - a[1]) * v[1]) / (v[0] ** 2 + v[1] ** 2 || 1)));
+            return Math.hypot(x - a[0] - t * v[0], y - a[1] - t * v[1]);
+          }))));
+          assert.ok(gap < 1.3, `${model} ${key}: the ${kind} line ends ${gap.toFixed(1)} units short of the next line, at ${Math.round(x)},${Math.round(y)}`);
+        }
+      });
+    }
   }
 });
 

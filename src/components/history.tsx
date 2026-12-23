@@ -28,11 +28,6 @@ export function dur(ms: number) {
   const d = Math.round(h / 24);
   return tp(d, '{n} day', '{n} days');
 }
-/** Renders the caller again every minute, so "12 min ago" stays true while the page is open. */
-export function useMinute() {
-  const [, tick] = useState(0);
-  useEffect(() => { const h = setInterval(() => tick((n) => n + 1), 60_000); return () => clearInterval(h); }, []);
-}
 export const sinceText = (ms: number) => t('since {when} ({ago})', { when: fmtWhen(ms), ago: dur(Date.now() - ms) });
 
 /**
