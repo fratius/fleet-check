@@ -2377,6 +2377,7 @@
  "This check needs a photo.": "Для цієї перевірки потрібне фото.",
  "This check was deleted.": "Цю перевірку видалено.",
  "This check was removed.": "Цю перевірку видалено.",
+ "This comes once you're back online.": "Це з’явиться, щойно ви знову будете онлайн.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Ця компанія вже має тариф. Змінити його можна на вкладці «Акаунт», у розділі «Тариф і оплата».",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Ця компанія не має активного тарифу. Власник додає картку чи тариф у вебзастосунку: вкладка «Акаунт», потім «Тариф і оплата».",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "У цієї компанії немає власника автопарку. Одноразове посилання для власника дає одній людині приєднатися як власник (діє 24 години).",
@@ -2748,6 +2749,8 @@
   "many": "Ви бачите всі {n} станцій і керуєте ними.",
   "other": "Ви бачите всі {n} станції й керуєте ними."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Ви зробили фото панелі приладів (ШІ не зміг його прочитати).",
+ "You took the dashboard photo.": "Ви зробили фото панелі приладів.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Ви бачитимете фургони своєї станції. Скануйте фургон до й після маршруту; менеджер автопарку розглядає всі пошкодження.",
  "You're already in {company}.": "Ви вже в компанії {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Ви вже в {company}. Попросіть власника автопарку змінити вашу роль чи станцію.",

@@ -2269,6 +2269,7 @@
  "This check needs a photo.": "Denne sjekken krever et bilde.",
  "This check was deleted.": "Denne sjekken ble slettet.",
  "This check was removed.": "Denne sjekken ble fjernet.",
+ "This comes once you're back online.": "Dette vises når du er på nett igjen.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Dette firmaet har allerede en plan. Endre den under Konto, deretter Plan og betaling.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Dette firmaet har ingen aktiv plan. Eieren legger til et kort eller en plan i nettappen: Konto, deretter Plan og betaling.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Dette selskapet har ingen flåteeier. Med en engangslenke for eier kan én person bli med som eier (den gjelder i 24 timer).",
@@ -2632,6 +2633,8 @@
   "one": "Du ser og administrerer {n} stasjon.",
   "other": "Du ser og administrerer alle {n} stasjonene."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Du tok dashbordbildet (AI-en klarte ikke å lese det).",
+ "You took the dashboard photo.": "Du tok dashbordbildet.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Du ser varebilene på stasjonen din. Skann en varebil før og etter turen; flåtesjefen vurderer eventuelle skader.",
  "You're already in {company}.": "Du er allerede i {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Du er allerede i {company}. Be flåteeieren om å endre rollen eller stasjonen din.",

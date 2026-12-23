@@ -2323,6 +2323,7 @@
  "This check needs a photo.": "Ova provera zahteva fotografiju.",
  "This check was deleted.": "Ova provera je obrisana.",
  "This check was removed.": "Ova provera je uklonjena.",
+ "This comes once you're back online.": "Prikazaće se kada ponovo budete na mreži.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Ova firma već ima paket. Promenite ga u odeljku Nalog, zatim Paket i naplata.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Ova firma nema aktivan paket. Vlasnik dodaje karticu ili paket u veb aplikaciji: Nalog, zatim Paket i naplata.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Ova firma nema vlasnika voznog parka. Jednokratni link za vlasnika omogućava jednoj osobi da se pridruži kao vlasnik (važi 24 sata).",
@@ -2690,6 +2691,8 @@
   "few": "Vidite sve stanice i upravljate njima ({n}).",
   "other": "Vidite sve stanice i upravljate njima ({n})."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Snimili ste fotografiju instrument table (AI nije mogao da je pročita).",
+ "You took the dashboard photo.": "Snimili ste fotografiju instrument table.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Videćete kombije svoje stanice. Skenirajte kombi pre i posle ture; menadžer voznog parka pregleda sva oštećenja.",
  "You're already in {company}.": "Već ste u firmi {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Već ste u firmi {company}. Zamolite vlasnika voznog parka da promeni vašu ulogu ili stanicu.",

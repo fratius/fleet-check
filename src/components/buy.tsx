@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import { dur } from '@/components/history';
+import { dur, useMinute } from '@/components/history';
 import { Button, F, MARKER, Pill, Row, T, fmtWhen, useColors, type PillV, hs } from '@/components/ui';
 import { useSession, type Session } from '@/lib/session';
 import type { BuyKind, Purchase, Vehicle } from '@/lib/types';
@@ -133,6 +133,7 @@ function unfinished(kind: BuyKind, van?: string) {
 export function MineCard({ p, withVan }: { p: Purchase; withVan?: boolean }) {
   const s = useSession();
   const c = useColors();
+  useMinute();
   const waiting = p.status === 'waiting', refused = p.status === 'refused';
   const line = waiting ? t('Waiting for your fleet manager to allow or refuse it. Don\'t start yet.')
     : refused ? (p.decision?.byName ? t('{name} refused it. Cancel it.', { name: p.decision.byName }) : t('Your fleet manager refused it. Cancel it.'))
@@ -156,6 +157,7 @@ export const waitingTitle = (p: Purchase) => (p.kind === 'wash' ? t('{name} is w
 export function WaitingCard({ p, where }: { p: Purchase; where?: string }) {
   const s = useSession();
   const c = useColors();
+  useMinute();
   const time = dur(Date.now() - (p.card.at || p.createdAt));
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(`/buy/${p.id}`)}

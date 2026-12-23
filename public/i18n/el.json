@@ -2269,6 +2269,7 @@
  "This check needs a photo.": "Αυτός ο έλεγχος χρειάζεται φωτογραφία.",
  "This check was deleted.": "Αυτός ο έλεγχος διαγράφηκε.",
  "This check was removed.": "Αυτός ο έλεγχος αφαιρέθηκε.",
+ "This comes once you're back online.": "Θα εμφανιστεί μόλις συνδεθείτε ξανά.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Αυτή η εταιρεία έχει ήδη πακέτο. Αλλάξτε το στην καρτέλα Λογαριασμός, ενότητα Πακέτο και χρέωση.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Αυτή η εταιρεία δεν έχει ενεργό πακέτο. Ο ιδιοκτήτης προσθέτει κάρτα ή πακέτο στην εφαρμογή web, στην καρτέλα Λογαριασμός, ενότητα Πακέτο και χρέωση.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Αυτή η εταιρεία δεν έχει ιδιοκτήτη στόλου. Με έναν σύνδεσμο ιδιοκτήτη μίας χρήσης ένα άτομο μπαίνει ως ιδιοκτήτης (ισχύει 24 ώρες).",
@@ -2632,6 +2633,8 @@
   "one": "Βλέπετε και διαχειρίζεστε τον {n} σταθμό.",
   "other": "Βλέπετε και διαχειρίζεστε και τους {n} σταθμούς."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Τραβήξατε τη φωτογραφία ταμπλό (η AI δεν μπόρεσε να τη διαβάσει).",
+ "You took the dashboard photo.": "Τραβήξατε τη φωτογραφία ταμπλό.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Θα βλέπετε τα βαν του σταθμού σας. Σαρώστε ένα βαν πριν και μετά το δρομολόγιό σας· ο υπεύθυνος στόλου αξιολογεί τυχόν ζημιές.",
  "You're already in {company}.": "Είστε ήδη στην εταιρεία {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Είστε ήδη στην εταιρεία {company}. Ζητήστε από τον ιδιοκτήτη στόλου να αλλάξει τον ρόλο ή τον σταθμό σας.",

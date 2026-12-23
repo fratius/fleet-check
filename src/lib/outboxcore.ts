@@ -166,6 +166,41 @@ export function alreadyThere(c: Change, there: Record<string, unknown> | null): 
   return there != null && Object.keys(data).length > 0 && Object.keys(data).every((k) => same(data[k], valueAt(there, k)));
 }
 
+/** A record with an update's fields, also those named by a path ("review.at"), as Firestore writes them. */
+function patched<T extends object>(row: T, data: Record<string, unknown>): T {
+  const out = { ...row } as Record<string, unknown>;
+  for (const [name, v] of Object.entries(data)) {
+    const path = name in out || !name.includes('.') ? [name] : name.split('.');
+    let at = out;
+    for (const k of path.slice(0, -1)) { at[k] = at[k] && typeof at[k] === 'object' ? { ...(at[k] as object) } : {}; at = at[k] as Record<string, unknown>; }
+    at[path[path.length - 1]] = v;
+  }
+  return out as T;
+}
+/**
+ * One list of a company (`name`: the collection) with the record writes that wait on this phone laid over it, in their
+ * order. Firestore shows a write at once only where it has the record: not in an app opened without a connection, nor in
+ * another tab. There a decision in a review stayed as it was, and "Finish review" then saved the old one (blind test,
+ * 23 Dec 2026). The very same list when nothing of it waits.
+ */
+export function withWaiting<T extends { id: string }>(rows: T[], jobs: Job[], orgId: string | null | undefined, name: string): T[] {
+  const mine = jobs.filter((j) => j.status === 'queued' && j.change?.kind === 'write' && j.change.path.length === 4 && j.change.path[1] === orgId && j.change.path[2] === name);
+  if (!mine.length) return rows;
+  const out = new Map(rows.map((r) => [r.id, r]));
+  let added = false;
+  for (const j of mine) {
+    const w = j.change as Extract<Change, { kind: 'write' }>;
+    const id = w.path[3], old = out.get(id), data = w.data || {};
+    if (w.op === 'delete') out.delete(id);
+    else if (w.op === 'update' || w.merge) { if (old) out.set(id, patched(old, data)); }
+    else { if (!old) added = true; out.set(id, { ...data, id } as unknown as T); }
+  }
+  const list = [...out.values()];
+  // Newest first, as the lists come.
+  const at = (r: T) => Number((r as { createdAt?: number }).createdAt) || 0;
+  return added ? list.sort((a, b) => at(b) - at(a)) : list;
+}
+
 /** Is `b` about the record `a` writes: another write of it, or a call that names it? Then it goes after `a`. */
 function follows(a: Job, b: Job): boolean {
   const w = a.change, c = b.change;

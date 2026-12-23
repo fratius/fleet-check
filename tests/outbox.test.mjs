@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FLAKY_TRIES, Outbox, STALE_MS, alreadyThere, staleRecord } from '../src/lib/outboxcore.ts';
+import { FLAKY_TRIES, Outbox, STALE_MS, alreadyThere, staleRecord, withWaiting } from '../src/lib/outboxcore.ts';
 
 const offline = () => Object.assign(new Error('Network request failed'), { kind: 'offline' });
 const flaky = () => Object.assign(new Error('deadline-exceeded'), { kind: 'flaky' });
@@ -449,4 +449,25 @@ test('a refused write that\'s on the server already, exactly as written, went th
   assert.equal(alreadyThere({ kind: 'write', op: 'delete', path: ['invites', 't1'] }, null), true);
   assert.equal(alreadyThere({ kind: 'write', op: 'delete', path: ['invites', 't1'] }, { a: 1 }), false);
   assert.equal(alreadyThere({ kind: 'call', fn: 'x', data: { a: 1 } }, { a: 1 }), false);
+});
+
+// Blind test, 23 Dec 2026, round 2 (F01, F02): in an app opened without a connection a decision in a review didn't show,
+// and "Finish review" then saved the old one. What waits on the phone is laid over the lists.
+test('what waits on this phone shows on the lists, in its order: a change, a new record, one taken away', () => {
+  const w = (id, op, path, data, over = {}) => ({ id, status: 'queued', change: { kind: 'write', op, path: ['orgs', 'o1', ...path], data, ...over } });
+  const rows = [{ id: 'k2', createdAt: 20, status: 'submitted', review: { decisions: { 0: { damage: true } }, manual: [] } }, { id: 'k1', createdAt: 10, status: 'submitted', review: null }];
+  // Nothing of this list waits: the very same list, so nothing is drawn again.
+  assert.equal(withWaiting(rows, [], 'o1', 'checks'), rows);
+  assert.equal(withWaiting(rows, [w('a', 'update', ['vehicles', 'k2'], { name: 'x' })], 'o1', 'checks'), rows);
+  assert.equal(withWaiting(rows, [w('a', 'update', ['checks', 'k2'], { status: 'x' })], 'o2', 'checks'), rows, 'another company');
+  // The decision, then the review finished with it.
+  const got = withWaiting(rows, [w('a', 'update', ['checks', 'k2'], { review: { decisions: { 0: { damage: false } }, manual: [] } }), w('b', 'update', ['checks', 'k2'], { status: 'reviewed', 'review.by': 'u1' })], 'o1', 'checks');
+  assert.deepEqual(got[0], { id: 'k2', createdAt: 20, status: 'reviewed', review: { decisions: { 0: { damage: false } }, manual: [], by: 'u1' } });
+  assert.equal(got[1], rows[1]);
+  assert.equal(rows[0].status, 'submitted', 'the list it came from is as it was');
+  // A stopped one doesn't show (the server refused it), one for a record that isn't here neither.
+  assert.equal(withWaiting(rows, [{ ...w('a', 'update', ['checks', 'k2'], { status: 'reviewed' }), status: 'failed' }], 'o1', 'checks'), rows);
+  assert.deepEqual(withWaiting(rows, [w('a', 'update', ['checks', 'k9'], { status: 'reviewed' })], 'o1', 'checks').map((r) => r.id), ['k2', 'k1']);
+  // A new record in its place, newest first; one taken away.
+  assert.deepEqual(withWaiting(rows, [w('a', 'set', ['checks', 'k3'], { createdAt: 15 }), w('b', 'delete', ['checks', 'k1'], null)], 'o1', 'checks'), [rows[0], { id: 'k3', createdAt: 15 }]);
 });

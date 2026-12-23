@@ -1649,6 +1649,91 @@ test('23 Dec, F01: a van renamed offline in a second tab waits visibly, survives
   } finally { await a.ctx.close(); }
 });
 
+// Round 2 of the same day: an app opened without a connection.
+test('23 Dec, round 2, F01 and F02: a review made in an app opened without a connection shows each tap and saves what was tapped', async () => {
+  await sbWorld();
+  // A check whose one spot was called damage; the review was opened again, so the decision can still be changed.
+  const now = Date.now(), K = 'sbCheckOff';
+  await db.doc(`orgs/${SB_ORG}/walkarounds/sbWalkOff`).set({ vehicleId: SB_VAN(5), vehicleName: 'B-SB 5', cls: 'large_van', stationId: SB_ST, source: 'camera', createdAt: now - 300_000,
+    createdBy: SB_MGR.uid, demo: true, totalMs: null, frames: 1, taken: 1, skipped: 0, retakes: 0, photos: [{ n: 1, label: 'Rear', w: 900, h: 1200, takenAt: now - 300_000 }] });
+  await db.doc(`orgs/${SB_ORG}/checks/${K}`).set({ vehicleId: SB_VAN(5), vehicleName: 'B-SB 5', cls: 'large_van', walkId: 'sbWalkOff', createdBy: SB_MGR.uid, walkBy: SB_MGR.uid, stationId: SB_ST,
+    tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '', createdAt: now - 200_000, status: 'submitted', submittedAt: now - 100_000,
+    review: { decisions: { 0: { damage: true, note: '', by: SB_MGR.uid, byName: SB_MGR.name, at: now - 50_000, known: null } }, manual: [], by: null, byName: null, at: null },
+    spots: [{ photo: 0, photoLabel: 'Rear', box: [0.3, 0.35, 0.5, 0.5], panel: 'rear bumper', type: 'dent', sizeCm: 6, conf: 0.8, mightBe: null, closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null }] });
+  const { ctx, page, errors } = await sbPage(SB_MGR);
+  try {
+    await page.goto(`${URL0}/check/${K}`);
+    await visible(page, '1 damage will go on the van\'s record.').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(5000);
+    // The app is opened again in the garage: only this phone's copy is there.
+    await ctx.setOffline(true);
+    await page.reload();
+    await visible(page, '1 damage will go on the van\'s record.').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await button(page, 'Not damage').click();
+    await visible(page, '0 damages will go on the van\'s record.').waitFor({ timeout: 5_000 });
+    await button(page, 'Finish review').click();
+    await button(page, 'Change the review').waitFor({ timeout: 10_000 });
+    assert.equal(await button(page, 'Finish review').count(), 0, 'not offered again');
+    // Opened once more, still in the garage: the same.
+    await page.reload();
+    await button(page, 'Change the review').waitFor({ timeout: 60_000 });
+    assert.equal((await db.doc(`orgs/${SB_ORG}/checks/${K}`).get()).data().status, 'submitted', 'nothing reached the server yet');
+    await ctx.setOffline(false);
+    const k = await until(async () => { const d = (await db.doc(`orgs/${SB_ORG}/checks/${K}`).get()).data(); return d.status === 'reviewed' ? d : null; }, 90_000, 'the review on the server');
+    assert.equal(k.review.decisions['0'].damage, false, 'the decision made in the garage, not the one before');
+    await page.waitForTimeout(5000);
+    assert.equal(await page.locator('text=/refused|stopped/i >> visible=true').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('23 Dec, round 2: an app opened without a connection never says "nothing" about what it can\'t know: damage, drivers, numbers', async () => {
+  await sbWorld();
+  const now = Date.now();
+  // B-SB 5 has one approved damage, and Ali had it last week; a wash of Dev's that was refused.
+  const K = 'sbCheckKept';
+  await db.doc(`orgs/${SB_ORG}/checks/${K}`).set({ vehicleId: SB_VAN(5), vehicleName: 'B-SB 5', cls: 'large_van', walkId: 'sbWalk5', createdBy: SB_MGR.uid, walkBy: SB_MGR.uid, stationId: SB_ST,
+    tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '', createdAt: now - 250_000, status: 'reviewed', submittedAt: now - 240_000, reviewedAt: now - 230_000,
+    review: { decisions: { 0: { damage: true, note: '', by: SB_MGR.uid, byName: SB_MGR.name, at: now - 230_000, known: null } }, manual: [], by: SB_MGR.uid, byName: SB_MGR.name, at: now - 230_000 },
+    spots: [{ photo: 0, photoLabel: 'Front', box: [0.6, 0.6, 0.7, 0.7], panel: 'left sliding door', type: 'scratch', sizeCm: 6, conf: 0.8, mightBe: null, closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null }] });
+  await db.doc(`orgs/${SB_ORG}/assignments/sbA5old`).set({ vehicleId: SB_VAN(5), vehicleName: 'B-SB 5', plate: 'B-SB 5', driverId: SB_ALI.uid, driverName: SB_ALI.name, stationId: SB_ST,
+    start: now - 7 * 86400_000, end: now - 6 * 86400_000, startedBy: SB_MGR.uid, startedByName: SB_MGR.name, endedBy: SB_MGR.uid, endedByName: SB_MGR.name, endReason: 'ended', createdAt: now - 7 * 86400_000 });
+  await db.doc(`orgs/${SB_ORG}/purchases/sbWashNo`).set({ ...(await db.doc(`orgs/${SB_ORG}/purchases/${SB_BUY}`).get()).data(), status: 'refused', cancel: null, createdAt: now - 60_000 });
+  const { ctx, page, errors } = await sbPage(SB_MGR);
+  try {
+    // A refused wash says so and nothing else ("Still going on." stood under "Refused").
+    await page.goto(`${URL0}/buy/sbWashNo`);
+    await visible(page, 'refused it').waitFor({ timeout: 60_000 });
+    assert.equal(await visible(page, 'Still going on.').count(), 0);
+    await page.goto(`${URL0}/vehicle/${SB_VAN(5)}`);
+    await page.locator('text=/left sliding door/i >> visible=true').first().waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(5000);
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.locator('text=/left sliding door/i >> visible=true').first().waitFor({ timeout: 60_000 });
+    // Firestore says "an empty list" once it has given up on the connection (10 s).
+    await page.waitForTimeout(13_000);
+    assert.ok(await page.locator('text=/left sliding door/i >> visible=true').count(), 'the damage is still listed');
+    assert.equal(await visible(page, 'No damage on record').count(), 0);
+    await tab(page, 'Drivers').click();
+    await visible(page, SB_ALI.name).waitFor({ timeout: 10_000 });
+    assert.equal(await visible(page, 'Nobody has had this van').count(), 0);
+    // The Data tab adds up nothing it doesn't have.
+    await tab(page, 'Data').click();
+    await visible(page, 'This comes once you\'re back online.').waitFor({ timeout: 20_000 });
+    assert.equal(await page.locator('text="tours" >> visible=true').count(), 0, 'no "0 tours"');
+    await ctx.setOffline(false);
+    await page.locator('text="tours" >> visible=true').first().waitFor({ timeout: 60_000 });
+    await until(async () => (await visible(page, 'Loading the numbers…').count()) === 0 || null, 60_000, 'the numbers');
+    assert.deepEqual(errors, []);
+  } finally {
+    await ctx.close();
+    // The next tests start from this world: B-SB 5 without damage.
+    for (const path of [`checks/${K}`, 'assignments/sbA5old', 'purchases/sbWashNo']) await db.doc(`orgs/${SB_ORG}/${path}`).delete();
+  }
+});
+
 test('23 Dec, F03: the list to give a van names the van somebody has by its plate, never with nothing', async () => {
   await sbWorld();
   // B-SB 2 has no name of its own; Cem has it since "cause 3b (2)".

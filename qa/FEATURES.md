@@ -261,6 +261,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 5.38 (23 Dec 2026) Mirror photos are compared by the AI with the earlier photo of the same mirror; the first
   walk-around that has them is their start. What a mirror only reflects isn't damage. All other photos keep their
   names, so they go on being compared with the walk-arounds before.
+- LIMIT 5.39 (23 Dec 2026) The outline goes round a wheel arch and a mirror's arm as the real vehicle does; the corner at
+  each end of an arch is the vehicle's own. The dip behind the Audi's roof spoiler is bridged on purpose.
+- LIMIT 5.40 (23 Dec 2026) The test system's made-up camera counts as a front camera: its live picture is mirrored, the
+  photo taken isn't. The rear camera of a phone isn't mirrored.
 
 ## 6. Review and the damage record
 
@@ -353,6 +357,9 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - SHOULD 9.16 When booking, the manager chooses whether **drivers see it** (on unless "Only managers and owners" is
   chosen). Then the station's drivers see on the van page and in the fleet list that the van is booked at the garage:
   what for, when and the garage, never the notes; it follows a move and goes away when it's cancelled or done.
+- MUST 9.17 (23 Dec 2026, blind test) The incident form suggests a van and says who had it for the time that was entered.
+  With no time it says only what holds for the whole day: with two vans that day it suggests none, and it never names
+  another driver for a van this driver had for part of that day.
 
 ## 10. Data tab
 
@@ -393,6 +400,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
   goes through once.
 - MUST 11.12 (23 Dec 2026, blind test) The camera page loaded again while its photos wait to be sent shows every photo
   taken and how long it took, never "No photo", and "Try again" works from there.
+- MUST 11.13 (23 Dec 2026, blind test) A change made in an app opened without a connection shows on the screen at once (a
+  decision in a damage review, a van's new name), and what's saved later is what was tapped.
+- MUST 11.14 (23 Dec 2026, blind test) Without a connection no page says there is nothing where it can't know: a van's
+  damage and drivers show what the phone last saw, the Data tab says it comes once back online instead of zeros.
 
 ## 12. Languages
 

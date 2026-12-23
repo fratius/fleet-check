@@ -2323,6 +2323,7 @@
  "This check needs a photo.": "Šai pārbaudei vajag foto.",
  "This check was deleted.": "Šī pārbaude ir dzēsta.",
  "This check was removed.": "Šī pārbaude ir noņemta.",
+ "This comes once you're back online.": "Tas parādīsies, kad atkal būsi tiešsaistē.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Šim uzņēmumam jau ir plāns. Mainiet to cilnē Konts, sadaļā Plāns un norēķini.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Šim uzņēmumam nav aktīva plāna. Īpašnieks pievieno karti vai plānu tīmekļa lietotnē: cilnē Konts, sadaļā Plāns un norēķini.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Šim uzņēmumam nav autoparka īpašnieka. Ar vienreizēju īpašnieka saiti viena persona pievienojas kā īpašnieks (derīga 24 stundas).",
@@ -2690,6 +2691,8 @@
   "one": "Jūs redzat un pārvaldāt visu {n} staciju.",
   "other": "Jūs redzat un pārvaldāt visas {n} stacijas."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Jūs uzņēmāt paneļa foto (MI to nevarēja nolasīt).",
+ "You took the dashboard photo.": "Jūs uzņēmāt paneļa foto.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Jūs redzēsiet savas stacijas furgonus. Skenējiet furgonu pirms un pēc reisa; autoparka pārvaldnieks izvērtē bojājumus.",
  "You're already in {company}.": "Jūs jau esat uzņēmumā {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Jūs jau esat uzņēmumā {company}. Palūdziet autoparka īpašniekam mainīt jūsu lomu vai staciju.",

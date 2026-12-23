@@ -13,7 +13,7 @@ import { useDriverData } from '@/lib/data';
 import { CHECK_MONTHS, driverDeadlines } from '@/lib/fleet';
 import { useFlash } from '@/lib/flash';
 import { watchMember, watchName } from '@/lib/people';
-import { Opening, Unavailable, useOffline } from '@/components/unavailable';
+import { NotYet, Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { useSession } from '@/lib/session';
 import { driverRows } from '@/lib/stats';
 import { ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member } from '@/lib/types';
@@ -86,7 +86,7 @@ export default function PersonScreen() {
     if (wasIn === undefined) return offline ? <Unavailable offline /> : <Opening />;
   }
   // Not yet known: still asking, or no connection and not on this phone (never "Left the company").
-  if (member === undefined && !rows.length) return offline ? <Unavailable offline /> : <Opening />;
+  if (member === undefined && (offline || !rows.length)) return offline ? <Unavailable offline /> : <Opening />;
   const name = member?.name || rows[0]?.driverName || (me ? s.user?.name : '') || t('Unknown person');
   const r = member ? roleOf(member) : null;
   const van = s.vehicles.find((v) => !v.retired && v.assignedTo?.driverId === uid);
@@ -217,7 +217,7 @@ function Numbers({ uid, member, data, history }: { uid: string; member: Member |
       </T>
       <T v="h2">{t('Tours')}</T>
       <Card>
-        {data.tours == null ? <T v="hint">{t('Loading…')}</T> : !tours.length ? <T v="hint">{t('No tours yet.')}</T> : null}
+        {data.tours == null ? <NotYet /> : !tours.length ? <T v="hint">{t('No tours yet.')}</T> : null}
         {shown.map((t, i) => (
           <Pressable key={t.id} onPress={() => router.push(`/vehicle/${t.vehicleId}`)} style={{ borderTopWidth: i ? 1 : 0, borderColor: c.rule, paddingTop: i ? 8 : 0 }}>
             <TourLine t={t} show="van" />

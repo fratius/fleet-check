@@ -2485,6 +2485,7 @@
  "This check needs a photo.": "هذا الفحص يتطلب صورة.",
  "This check was deleted.": "حُذف هذا الفحص.",
  "This check was removed.": "أُزيل هذا الفحص.",
+ "This comes once you're back online.": "يظهر هذا عندما تعود متصلًا بالإنترنت.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "لدى هذه الشركة باقة بالفعل. غيّرها من «الحساب» ثم «الباقة والفوترة».",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "لا توجد باقة نشطة لهذه الشركة. يضيف المالك بطاقة أو باقة في تطبيق الويب: «الحساب» ثم «الباقة والفوترة».",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "ليس لهذه الشركة مالك أسطول. يتيح رابط المالك لمرة واحدة لشخص واحد الانضمام كمالك (صالح لمدة 24 ساعة).",
@@ -2864,6 +2865,8 @@
   "many": "ترى وتدير كل المحطات الـ{n}.",
   "other": "ترى وتدير كل المحطات الـ{n}."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "التقطت صورة لوحة العدادات (لم يتمكن الذكاء الاصطناعي من قراءتها).",
+ "You took the dashboard photo.": "التقطت صورة لوحة العدادات.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "سترى فانات محطتك. امسح الفان قبل رحلتك وبعدها؛ ويراجع مدير الأسطول أي ضرر.",
  "You're already in {company}.": "أنت بالفعل في {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "أنت بالفعل في {company}. اطلب من مالك الأسطول تغيير دورك أو محطتك.",

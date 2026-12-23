@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { DataTable, sortRows, type Col, type Sort } from '@/components/table';
 import { Button, Card, Chip, F, Field, Notice, PageHead, Row, Screen, Segmented, T, Tabs, fitSize, fmtWhen, useColors, useFontsReady, hs } from '@/components/ui';
 import { DateField, TimeField, DAY_MIN, TIME_MIN } from '@/components/pickers';
+import { NotYet, useOffline } from '@/components/unavailable';
 import { usePeriodData } from '@/lib/data';
 import { CHECK_MONTHS, FUEL, daysTo, fmtDay, parseDay, today } from '@/lib/fleet';
 import { watchMembers, peopleScope } from '@/lib/people';
@@ -52,6 +53,7 @@ export default function DataScreen() {
     return d.getTime() - (Number(period) - 1) * 86_400_000;
   }, [period]);
   const data = usePeriodData(from);
+  const offline = useOffline();
   const orgId = s.org?.id;
   useEffect(() => {
     if (!orgId || s.mode !== 'firebase' || !s.staff) return;
@@ -131,6 +133,15 @@ export default function DataScreen() {
     } catch (e) { setErr(e instanceof Error ? e.message : t('Couldn\'t make the file.')); } finally { setSaving(false); }
   };
 
+  // Without a connection there are no numbers to add up (blind test, 23 Dec 2026: "0 tours, 0 km" as if it were so).
+  if (offline && data.loading) {
+    return (
+      <Screen wide>
+        <PageHead title={t('Data')} />
+        <Card dashed><View style={{ gap: 6 }}><T v="h3">{t('No connection')}</T><NotYet /></View></Card>
+      </Screen>
+    );
+  }
   return (
     <Screen wide>
       <PageHead title={t('Data')}
@@ -149,12 +160,13 @@ export default function DataScreen() {
 
       {/* The period at a glance. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderWidth: 2, borderColor: c.ink, borderRadius: 4, backgroundColor: c.paper }}>
-        <Big value={int(sum1.tours) || '0'} label={t('tours')} />
-        <Big value={int(sum1.km) || '0'} label="km" />
+        {/* (A dash until the server has answered: "0 tours" would be a number.) */}
+        <Big value={data.loading ? '–' : int(sum1.tours) || '0'} label={t('tours')} />
+        <Big value={data.loading ? '–' : int(sum1.km) || '0'} label="km" />
         <Big value={sum1.diesel != null ? one(sum1.diesel) : '–'} label={t('l/100 km, diesel')} />
         <Big value={sum1.electric != null ? one(sum1.electric) : '–'} label={t('kWh/100 km, electric')} />
-        <Big value={String(sum1.damage)} label={t('new damage')} />
-        <Big value={String(sum1.incidents)} label={t('incidents')} />
+        <Big value={data.loading ? '–' : String(sum1.damage)} label={t('new damage')} />
+        <Big value={data.loading ? '–' : String(sum1.incidents)} label={t('incidents')} />
       </View>
       {data.loading ? <T v="hint">{t('Loading the numbers…')}</T> : null}
       {!s.org?.dashScans && !data.tours.length ? (

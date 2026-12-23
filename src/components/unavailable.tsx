@@ -38,6 +38,12 @@ export function Unavailable({ offline, note }: { offline?: boolean; note?: strin
   );
 }
 
+/** A list that isn't there yet: on its way, or, without a connection, once there is one again. */
+export function NotYet() {
+  const offline = useOffline();
+  return <T v="hint">{offline ? t('This comes once you\'re back online.') : t('Loading…')}</T>;
+}
+
 /** Still asking the server: a line that says so, never a bare spinner. */
 export function Opening() {
   return <Screen edges={[]}><Card dashed><T v="hint">{t('Loading…')}</T></Card></Screen>;

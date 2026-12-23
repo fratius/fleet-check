@@ -2377,6 +2377,7 @@
  "This check needs a photo.": "Ta kontrola wymaga zdjęcia.",
  "This check was deleted.": "Ta kontrola została usunięta.",
  "This check was removed.": "Ta kontrola została usunięta.",
+ "This comes once you're back online.": "Pojawi się, gdy znów będziesz online.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Ta firma ma już plan. Zmień go w zakładce Konto, potem Plan i rozliczenia.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Ta firma nie ma aktywnego planu. Właściciel floty dodaje kartę lub plan w aplikacji webowej: Konto, potem Plan i rozliczenia.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Ta firma nie ma właściciela floty. Jednorazowy link właściciela pozwala jednej osobie dołączyć jako właściciel (działa 24 godziny).",
@@ -2748,6 +2749,8 @@
   "many": "Widzisz wszystkie {n} stacji i nimi zarządzasz.",
   "other": "Widzisz {n} stacji i nimi zarządzasz."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Zdjęcie deski rozdzielczej zrobione (nieczytelne dla AI).",
+ "You took the dashboard photo.": "Zdjęcie deski rozdzielczej zrobione.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Zobaczysz furgonetki swojej stacji. Skanuj furgonetkę przed trasą i po niej; kierownik floty oceni ewentualne uszkodzenia.",
  "You're already in {company}.": "Już należysz do firmy {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Już należysz do firmy {company}. Poproś właściciela floty o zmianę roli lub stacji.",
