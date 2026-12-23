@@ -606,8 +606,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     // Everyone reads their own driver record (licence checks and briefings are about them).
     const uid = user?.uid;
     if (store.mode === 'firebase' && uid && !staff) {
-      subs.push(onSnapshot(doc(fb()!.db, 'orgs', store.orgId, 'driverRecords', uid),
-        (d) => setOwnRecord(d.exists() ? ({ ...(d.data() as Omit<DriverRecord, 'id'>), id: d.id }) : null), () => setOwnRecord(null)));
+      const got = take<DriverRecord>('records', (rows) => setOwnRecord(rows.find((r) => r.id === uid) || null));
+      subs.push(onSnapshot(doc(fb()!.db, 'orgs', store.orgId, 'driverRecords', uid), { includeMetadataChanges: true },
+        (d) => got(d.exists() ? [{ ...(d.data() as Omit<DriverRecord, 'id'>), id: d.id }] : [], { fromCache: d.metadata.fromCache }), () => setOwnRecord(null)));
     }
     // The company's plan (billing, which the server writes from Stripe) and the vans counted for it, as they change.
     if (store.mode === 'firebase') {
@@ -639,11 +640,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const cut = <T,>(rows: T[]) => rows.slice(0, 300);
       writeCache(cacheKey, { at: Date.now(), data: {
         stations, vehicles, walks: cut(walks), checks: cut(checks), assignments: cut(assignments), videos: cut(videos), tours: cut(tours),
-        purchases: cut(purchases), routines, routineDone: cut(routineDone), details, records, costs, names, appointments: cut(appointments),
+        purchases: cut(purchases), routines, routineDone: cut(routineDone), details, records: ownRecord ? [ownRecord] : records, costs, names, appointments: cut(appointments),
       } });
     }, 3000);
     return () => clearTimeout(timer);
-  }, [cacheKey, stations, vehicles, walks, checks, assignments, videos, tours, purchases, routines, routineDone, details, records, costs, names, appointments]);
+  }, [cacheKey, stations, vehicles, walks, checks, assignments, videos, tours, purchases, routines, routineDone, details, records, ownRecord, costs, names, appointments]);
   // For the app creator: each check with its AI speed and cost filled in.
   const checksShown = useMemo(() => {
     if (!seesAiStats || !usage.length) return checks;

@@ -73,6 +73,8 @@ export function DriverRecordView({ m, incidents }: { m: Member; incidents: Incid
           {due.map((x) => <DueLine key={x.key} x={x} />)}
         </View>
       ) : null}
+      {/* Without a connection, and never seen on this phone: not known, rather than nothing. */}
+      {me && !s.staff && !rec && s.offlineAt != null ? <NotYet /> : null}
       <LicenceChecks m={m} rec={rec} canCheck={canEdit} months={months} />
       <FactSection title={t('Driving licence')} fields={LICENCE} values={values} canEdit={canEdit} onSave={save} empty={t('Licence classes and the date the licence runs out. No licence number or copy: that isn\'t needed.')} />
       <FactSection title={t('Employment')} fields={WORK} values={values} canEdit={canEdit} onSave={save} empty={t('Contract, start date and, when they leave, the last working day.')} />

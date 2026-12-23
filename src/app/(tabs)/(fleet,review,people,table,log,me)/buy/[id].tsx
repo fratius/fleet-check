@@ -4,10 +4,11 @@ import { ActivityIndicator, Linking, Text, View } from 'react-native';
 
 import { BUY_NAME, buyState, buyTitle, cancelText, cardLine, flagText, isOpenBuy, litresText, mayBuy, MineCard, money, STALE_BUY, waitingTitle } from '@/components/buy';
 import { kmText, takePhoto } from '@/components/dash';
-import { dur, useMinute } from '@/components/history';
+import { dur } from '@/components/history';
 import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Row, Screen, T, ZoomPhoto, fmtWhen, useColors, hs } from '@/components/ui';
 import { newId, prepare, upload } from '@/lib/images';
 import { retrying } from '@/lib/net';
+import { useNow } from '@/lib/now';
 import { sendCall } from '@/lib/outbox';
 import { useNameOf } from '@/lib/names';
 import { useSession } from '@/lib/session';
@@ -43,7 +44,6 @@ function fuelLitres(r: ReceiptRead, vanFuel: Vehicle['fuel']): number | null {
 export default function BuyPage() {
   const s = useSession();
   const c = useColors();
-  useMinute();
   const q = useLocalSearchParams<{ id: string; van?: string; kind?: string }>();
   const [pid, setPid] = useState<string | null>(q.id && q.id !== 'new' ? q.id : null);
   // One the app doesn't keep loaded (older, or opened by a link): asked for at once, so a refusal shows within seconds
@@ -135,6 +135,7 @@ function Now({ title, line, children }: { title: string; line?: string; children
 function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Purchase | null; onStarted: (id: string) => void }) {
   const s = useSession();
   const c = useColors();
+  const now = useNow();
   const orgId = s.org!.id, uid = s.user!.uid;
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -233,7 +234,7 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
                   : <T key={x.name} v="small">{t('{name}: no phone number on record.', { name: x.name })}</T>
               ))}
               {people && !people.length ? <T v="small">{t('Nobody to call is on record for this station. Call the office.')}</T> : null}
-              <Row><ActivityIndicator color={c.ink} /><T v="small">{t('Waiting for an answer, {time}.', { time: dur(Date.now() - (p.card.at || p.updatedAt)) })}</T></Row>
+              <Row><ActivityIndicator color={c.ink} /><T v="small">{t('Waiting for an answer, {time}.', { time: dur(now - (p.card.at || p.updatedAt)) })}</T></Row>
             </>
           )}
         </View>
@@ -420,6 +421,7 @@ function Confirm({ van, p, thumbs, needsCard, onCancel, cancelBusy }: { van: Veh
 /** The record: what happened, the photos, what to check; and for the station's staff, the answer to a stopped driver. */
 function Summary({ p }: { p: Purchase }) {
   const s = useSession();
+  const now = useNow();
   const nameOf = useNameOf();
   // Who had the van, when it wasn't the buyer's: owners and managers only (the buyer reads this, lib/names.ts).
   const had = p.notTheirVan && s.staff ? nameOf(p.vanDriverId) || p.vanDriverName || null : null;
@@ -467,7 +469,7 @@ function Summary({ p }: { p: Purchase }) {
         <View style={{ borderWidth: 3, borderColor: c.alert, borderRadius: 4, padding: 14, gap: 8, backgroundColor: c.paper }}>
           <Text style={{ fontFamily: F.condBold, fontSize: hs(26), lineHeight: hs(29), color: c.alert }}>{waitingTitle(p)}</Text>
           <T v="medium">{cardLine(p)}</T>
-          <T v="small">{t('Stopped {time} ago. Allow it if you know why (another van\'s card, a replacement card); refuse it if not. The driver\'s screen changes at once.', { time: dur(Date.now() - (p.card.at || p.createdAt)) })}</T>
+          <T v="small">{t('Stopped {time} ago. Allow it if you know why (another van\'s card, a replacement card); refuse it if not. The driver\'s screen changes at once.', { time: dur(now - (p.card.at || p.createdAt)) })}</T>
           {ownAsk ? <T v="body">{t('It\'s your own: someone else has to allow it.')}</T> : (
             <>
               <Field label={t('Note to the driver')} hint={t('optional')} value={note} onChangeText={setNote} placeholder={t('For example: use the card in the glovebox')} />
@@ -509,7 +511,7 @@ function Summary({ p }: { p: Purchase }) {
         {p.receipt ? <Line when={p.receipt.at} text={t('Receipt photographed.')} /> : null}
         {p.status === 'done' ? <Line when={p.doneAt} text={p.corrected?.length ? t('Saved; typed in by hand: {fields}.', { fields: p.corrected.map((k) => (FIELD[k] ? t(FIELD[k]) : k)).join(comma()) }) : t('Saved.')} /> : null}
         {p.cancel ? <Line when={p.cancel.at} text={p.cancel.reason ? t('Cancelled by {name}: {reason}', { name: canceller, reason: t(p.cancel.reason) }) : t('Cancelled by {name}.', { name: canceller })} /> : null}
-        {isOpenBuy(p) && p.status !== 'waiting' && p.status !== 'refused' ? <Line when={null} text={Date.now() - p.createdAt > STALE_BUY ? t('Never finished.') : t('Still going on.')} /> : null}
+        {isOpenBuy(p) && p.status !== 'waiting' && p.status !== 'refused' ? <Line when={null} text={now - p.createdAt > STALE_BUY ? t('Never finished.') : t('Still going on.')} /> : null}
       </Card>
 
       <Card>

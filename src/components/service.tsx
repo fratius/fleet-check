@@ -253,6 +253,8 @@ function ServiceForm({ v, kind, rec, appt, onDone, onCancel }: { v: Vehicle; kin
     // Typed as well as picked: no future day (blind QA, PR #47). The server allows a day ahead for time zones.
     if (dayV > today()) { setErr(t('The day can\'t be in the future.')); return; }
     if (kmV == null) { setErr(t('Enter the van\'s km.')); return; }
+    // (As the server says; without a connection it would only be refused much later: blind test, 23 Dec 2026, round 3.)
+    if (kmV <= 0) { setErr(t('The km must be more than 0.')); return; }
     if (kind === 'hu' && !result) { setErr(t('Choose how the TÜV went.')); return; }
     // Far fewer km than the van already had on or before that day is a typo (the server refuses it too).
     if (!fix && d?.odometerKm != null && d.odometerAt && dayV >= d.odometerAt && kmV < d.odometerKm - 1000) {
@@ -272,6 +274,7 @@ function ServiceForm({ v, kind, rec, appt, onDone, onCancel }: { v: Vehicle; kin
         if (!next.hu) { setErr(t('Enter the month on the new sticker, like 03/2028.')); return; }
       }
       if (kind === 'service' && (!add(F_NEXT, nextDay) || !add(F_NEXT_KM, nextKm))) return;
+      if (next[F_NEXT_KM.key] != null && Number(next[F_NEXT_KM.key]) <= 0) { setErr(t('The km must be more than 0.')); return; }
       if (kind === 'tyres' && !add(F_TYRES, tyres)) return;
     }
     setBusy(true);

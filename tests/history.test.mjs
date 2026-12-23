@@ -3411,7 +3411,10 @@ test('cause 2b (B3, B4): 0 km is refused; a lower km is asked again, then kept a
     const n = await waitFor(async () => ph.notes().find((m) => /Odometer lower/.test(m.title || '')), 'the lower km notification');
     assert.match(n.body, /48200/);
     assert.match(n.body, /50000/);
-    // A refuel the same: 0 refused, lower asked again, then typed: done, flagged, the van keeps its km.
+    // A refuel the same: 0 refused, lower asked again, then typed: done, flagged, the van keeps its km. Since the last
+    // dashboard photo the manager recorded a service at 52,000 km: that counts too (blind test, 23 Dec 2026: the van
+    // went down to what was typed, while Review said it kept its km).
+    await setDoc(doc(P.mgr.db, 'orgs', P.org, 'vehicleDetails', P.van.id), { odometerKm: 52000, odometerAt: '2026-11-27' }, { merge: true });
     const b = await P.d1.call('purchase', { orgId: P.org, action: 'start', kind: 'fuel', vehicleId: P.van.id, path: await shot(P.d1, 'buys') });
     await P.d1.call('purchase', { orgId: P.org, action: 'card', id: b.id, missing: true });
     await P.mgr.call('purchase', { orgId: P.org, action: 'decide', id: b.id, allow: true });
@@ -3421,17 +3424,17 @@ test('cause 2b (B3, B4): 0 km is refused; a lower km is asked again, then kept a
     await fails(P.d1.call('purchase', { orgId: P.org, action: 'finish', id: b.id, values: values(40000) }), 'failed-precondition');
     const f = await P.d1.call('purchase', { orgId: P.org, action: 'finish', id: b.id, values: values(40000), typed: true });
     assert.ok(f.flags.some((x) => x.key === 'odometer'));
-    assert.deepEqual((({ typed, kept }) => [typed, kept])((await adminDb().doc(`orgs/${P.org}/vehicles/${P.van.id}`).get()).data().kmLower), [40000, 50000]);
-    assert.equal((await det()).odometerKm, 50000);
-    assert.equal((await adminDb().doc(`orgs/${P.org}/vehicles/${P.van.id}`).get()).data().dash.km, 50000);
+    assert.deepEqual((({ typed, kept }) => [typed, kept])((await adminDb().doc(`orgs/${P.org}/vehicles/${P.van.id}`).get()).data().kmLower), [40000, 52000]);
+    assert.equal((await det()).odometerKm, 52000);
+    assert.equal((await adminDb().doc(`orgs/${P.org}/vehicles/${P.van.id}`).get()).data().dash.km, 52000);
     // Higher is saved as usual.
     const r2 = await P.d1.call('readDashboard', { orgId: P.org, vehicleId: P.van.id, path: await shot(P.d1, 'dash') });
-    await P.d1.call('saveReading', { orgId: P.org, readId: r2.readId, values: { odometerKm: 50120 }, refuel: null, typed: true });
-    assert.equal((await det()).odometerKm, 50120);
+    await P.d1.call('saveReading', { orgId: P.org, readId: r2.readId, values: { odometerKm: 52120 }, refuel: null, typed: true });
+    assert.equal((await det()).odometerKm, 52120);
     // From the app: the record's odometer can't go down or be 0 (the rules), only up.
     await fails(setDoc(doc(P.mgr.db, 'orgs', P.org, 'vehicleDetails', P.van.id), { odometerKm: 49000 }, { merge: true }), 'permission-denied');
     await fails(setDoc(doc(P.mgr.db, 'orgs', P.org, 'vehicleDetails', P.van.id), { odometerKm: 0 }, { merge: true }), 'permission-denied');
-    await setDoc(doc(P.mgr.db, 'orgs', P.org, 'vehicleDetails', P.van.id), { odometerKm: 50200 }, { merge: true });
+    await setDoc(doc(P.mgr.db, 'orgs', P.org, 'vehicleDetails', P.van.id), { odometerKm: 52200 }, { merge: true });
   } finally { await ph.close(); }
 });
 

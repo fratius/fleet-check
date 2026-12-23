@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { dur, useMinute } from '@/components/history';
+import { dur } from '@/components/history';
 import { Card, F, MARKER, Pill, Row, Screen, T, fmtWhen, useColors, hs } from '@/components/ui';
 import { useNameOf, useWhoDid } from '@/lib/names';
+import { useNow } from '@/lib/now';
 import { useSession } from '@/lib/session';
 import { approvedDamage, type Check, type Tour, type Vehicle } from '@/lib/types';
 import { type Missing } from '@/lib/videos';
@@ -29,7 +30,7 @@ type Cat = 'all' | 'pump' | 'review' | 'joins' | 'missing' | 'tours' | 'warn' | 
 export default function ReviewQueue() {
   const s = useSession();
   const c = useColors();
-  useMinute();
+  const now = useNow();
   const [cat, setCat] = useState<Cat>('all');
   const [allDone, setAllDone] = useState(false);
   // Names by account id: vans and checks keep only who, since drivers read them (lib/names.ts).
@@ -138,7 +139,7 @@ export default function ReviewQueue() {
             {todo.map(({ v, x }, i) => (
               <ListRow key={`${v.id}-${x.id}`} first={i === 0 && !problems.length} onPress={() => router.push(`/vehicle/${v.id}`)}
                 title={`${vanName(v)} – ${routineName(x)}`} line={[v.assignedTo ? nameOf(v.assignedTo.driverId) || v.assignedTo.driverName || '' : '', t('due since {when}', { when: fmtWhen(x.since) }), where(v.stationId)].filter(Boolean).join(comma())}
-                right={<Pill v={Date.now() - x.since > 3 * 3600_000 ? 'bad' : 'amber'} text={dur(Date.now() - x.since)} />} />
+                right={<Pill v={now - x.since > 3 * 3600_000 ? 'bad' : 'amber'} text={dur(now - x.since)} />} />
             ))}
           </List>
           <Pressable accessibilityRole="button" onPress={() => router.push('/checks')}><T v="small" style={{ textDecorationLine: 'underline' }}>{t('See and change checks')}</T></Pressable>
@@ -194,7 +195,7 @@ export default function ReviewQueue() {
             {!atVan.length ? <T v="hint">{t('No driver is at a van right now.')}</T> : null}
             {atVan.map((k, i) => (
               <ListRow key={k.id} first={i === 0} onPress={() => router.push(`/check/${k.id}`)}
-                title={byOf(k) ? `${byOf(k)} – ${s.vanName(k)}` : s.vanName(k)} line={[t('started {time} ago', { time: dur(Date.now() - k.createdAt) }),
+                title={byOf(k) ? `${byOf(k)} – ${s.vanName(k)}` : s.vanName(k)} line={[t('started {time} ago', { time: dur(now - k.createdAt) }),
                   k.closeupBy ? t('to the review by {time} at the latest', { time: fmtTime(k.closeupBy) }) : '', where(k.stationId)].filter(Boolean).join(comma())}
                 right={<Pill v="muted" text={tp(k.spots.length, '{done} of {n} spot', '{done} of {n} spots', { done: k.spots.filter((p) => p.verdict).length })} />} />
             ))}
@@ -280,7 +281,8 @@ function ToReview({ k, van, alias, where }: { k: Check; van: string; alias: stri
   const c = useColors();
   const sent = k.submittedAt || k.createdAt;
   const aiDamage = k.spots.filter((p) => p.verdict?.verdict === 'damage').length;
-  const long = Date.now() - sent > 2 * 3600_000;
+  const now = useNow();
+  const long = now - sent > 2 * 3600_000;
   const nameOf = useNameOf();
   // The automatic comparison: whose photos they were (nobody ran it).
   const auto = k.auto === 'compare';
@@ -294,7 +296,7 @@ function ToReview({ k, van, alias, where }: { k: Check; van: string; alias: stri
       <Text style={{ fontFamily: F.condBold, fontSize: hs(21), lineHeight: hs(25), color: c.ink }}>{by ? `${by} – ${van}` : van}</Text>
       <Row>
         {alias ? <T v="hint">{alias}</T> : null}
-        <Text style={{ fontFamily: F.semi, fontSize: 14, color: long ? c.amber : c.ink }}>{t('Waiting {time}', { time: dur(Date.now() - sent) })}</Text>
+        <Text style={{ fontFamily: F.semi, fontSize: 14, color: long ? c.amber : c.ink }}>{t('Waiting {time}', { time: dur(now - sent) })}</Text>
         {where ? <T v="hint">{where}</T> : null}
       </Row>
       <Row gap={6}>
@@ -312,12 +314,13 @@ function ToReview({ k, van, alias, where }: { k: Check; van: string; alias: stri
 
 function MissingCard({ m, van, alias, where }: { m: Missing; van: string; alias: string; where: string }) {
   const c = useColors();
+  const now = useNow();
   const { a, what } = m;
   // A takeover keeps no name of who took it over (the driver who had it reads it): from the company's names.
   const nameOf = useNameOf();
   const ended = a.endedByName || nameOf(a.endedBy);
   const problem = what === 'no-pickup' ? t('No pick-up video') : what === 'still-out' ? t('Not dropped off') : t('No drop-off video');
-  const since = what === 'no-pickup' ? t('{time} since it was given', { time: dur(Date.now() - a.start) }) : what === 'still-out' ? t('out for {time}', { time: dur(Date.now() - a.start) }) : '';
+  const since = what === 'no-pickup' ? t('{time} since it was given', { time: dur(now - a.start) }) : what === 'still-out' ? t('out for {time}', { time: dur(now - a.start) }) : '';
   // The driver it's about comes first; the line below says what happened.
   const detail = what === 'no-pickup' ? t('Given by {name}, {when}', { name: a.startedByName, when: fmtWhen(a.start) })
     : what === 'still-out' ? t('Has had it since {when}', { when: fmtWhen(a.start) })
@@ -341,7 +344,8 @@ function MissingCard({ m, van, alias, where }: { m: Missing; van: string; alias:
 /** A tour missing its dashboard photo (information, not counted on the tab): the driver first, then the van. */
 function GapCard({ g, van, alias, where }: { g: TourGap; van: string; alias: string; where: string }) {
   const c = useColors();
-  const problem = g.kind === 'no-end' ? t('No end-of-tour photo') : g.kind === 'no-start' ? t('No start-of-tour photo') : t('On tour for {time}', { time: dur(Date.now() - g.at) });
+  const now = useNow();
+  const problem = g.kind === 'no-end' ? t('No end-of-tour photo') : g.kind === 'no-start' ? t('No start-of-tour photo') : t('On tour for {time}', { time: dur(now - g.at) });
   const detail = g.kind === 'no-end' ? t('Tour started {when}; the kilometres are an estimate, no fuel figure', { when: fmtWhen(g.at) })
     : g.kind === 'no-start' ? t('Had the van since {when}', { when: fmtWhen(g.at) }) : t('Started {when}, no end photo yet', { when: fmtWhen(g.at) });
   return (
@@ -361,6 +365,7 @@ function GapCard({ g, van, alias, where }: { g: TourGap; van: string; alias: str
 /** A warning light on a van's dashboard: the van first, then who saw it and when. */
 function WarnCard({ tour, van, alias, where }: { tour: Tour; van: string; alias: string; where: string }) {
   const c = useColors();
+  const now = useNow();
   const at = tour.end?.at || tour.startAt;
   return (
     <ActionCard band={c.warn} onPress={() => router.push(`/vehicle/${tour.vehicleId}`)} label={t('{van}, warning light: {lights}', { van: van, lights: tour.warnings.map((w) => t(w)).join(comma()) })}>
@@ -369,7 +374,7 @@ function WarnCard({ tour, van, alias, where }: { tour: Tour; van: string; alias:
       </Text>
       <Row>
         {alias ? <T v="hint">{alias}</T> : null}
-        <Text style={{ fontFamily: F.semi, fontSize: 14, color: c.warn }}>{t('{time} ago', { time: dur(Date.now() - at) })}</Text>
+        <Text style={{ fontFamily: F.semi, fontSize: 14, color: c.warn }}>{t('{time} ago', { time: dur(now - at) })}</Text>
       </Row>
       <T v="hint">{[tour.end ? t('On {name}\'s end photo, {when}', { name: tour.driverName, when: fmtWhen(at) }) : t('On {name}\'s start photo, {when}', { name: tour.driverName, when: fmtWhen(at) }), where].filter(Boolean).join(comma())}</T>
     </ActionCard>

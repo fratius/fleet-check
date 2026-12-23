@@ -91,7 +91,10 @@ export function watchInvites(orgId: string, cb: (rows: Invite[]) => void, onErro
 
 /** The company's driver link (owners and managers read it; the server makes it). null while there's none yet. */
 export function watchDriverLink(orgId: string, cb: (l: DriverLink | null) => void, onError?: () => void) {
-  return onSnapshot(doc(db(), 'orgs', orgId, 'links', 'drivers'), (d) => cb(d.exists() ? (d.data() as DriverLink) : null), refused('driver link', onError));
+  // Without a connection the phone says there is none: not an answer (the card asked the server for one, with a spinner
+  // that never ended: blind test, 23 Dec 2026, round 3).
+  return onSnapshot(doc(db(), 'orgs', orgId, 'links', 'drivers'), { includeMetadataChanges: true },
+    (d) => { if (d.exists() || !d.metadata.fromCache) cb(d.exists() ? (d.data() as DriverLink) : null); }, refused('driver link', onError));
 }
 
 /**
