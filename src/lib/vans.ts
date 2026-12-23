@@ -18,6 +18,9 @@ export function vanAlias(v: Named | null | undefined): string {
   return p && n && n.toLowerCase() !== p.toLowerCase() ? n : '';
 }
 
+/** A typed plate as it's kept: capitals, one space where there were several ("m-fr  2027" → "M-FR 2027"). */
+export const tidyPlate = (p: string) => p.toUpperCase().replace(/\s+/g, ' ').trim().slice(0, 14);
+
 /** Plates written the same way, for finding a van and for spotting the same plate twice. */
 export const plateKey = (p: string | null | undefined) => (p || '').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '');
 

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Button, ConfirmButton, F, MARKER, Row, T, fmtWhen, useColors } from '@/components/ui';
@@ -150,6 +150,11 @@ export function UploadsStrip() {
   const queued = mine.length - failed;
   // Also when the app knows it's offline: a tab that doesn't send the jobs itself doesn't see their tries.
   const waiting = others > 0 || !!s.offlineAt || !looksOnline() || mine.some((j) => ob.live.get(j.id)?.waiting);
+  // With a connection most changes are through in a moment: only what takes longer is said. (The strip came up under the
+  // second tap of a double tap on "Save" and opened this list: blind test, 23 Dec 2026, round 3.)
+  const sending = queued > 0 && !waiting && !failed;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const h = setTimeout(() => setSlow(sending), sending ? 1500 : 0); return () => clearTimeout(h); }, [sending]);
   if (!mine.length && !waiting) return null;
   // Only photos and videos: "uploads"; with changes among them: "items".
   const media = mine.every((j) => j.type !== 'change');
@@ -166,7 +171,7 @@ export function UploadsStrip() {
         // Opened without a connection: the data is what this phone saw last.
         : s.offlineAt ? t('No connection. Showing what this phone last saw ({when}). Changes you make wait here and go through by themselves.', { when: fmtWhen(s.offlineAt) })
           : t('No connection. Trying again by itself…'), MARKER, '#000', '#000')
-        : failed ? null : bar('sending', media ? tp(queued, 'Uploading {n} item…', 'Uploading {n} items…') : tp(queued, 'Sending {n} item…', 'Sending {n} items…'), c.paper, c.ink, c.ink)}
+        : !(sending && slow) ? null : bar('sending', media ? tp(queued, 'Uploading {n} item…', 'Uploading {n} items…') : tp(queued, 'Sending {n} item…', 'Sending {n} items…'), c.paper, c.ink, c.ink)}
       {failed ? bar('stopped', media ? tp(failed, '{n} upload stopped. Tap to see why.', '{n} uploads stopped. Tap to see why.') : tp(failed, '{n} item stopped. Tap to see why.', '{n} items stopped. Tap to see why.'),
         c.alert, c.dark ? '#000' : '#fff', '#000') : null}
     </>
