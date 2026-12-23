@@ -2068,6 +2068,7 @@ test('A1: a driver picking up a van is offered the photos first; the video is be
   const { ctx, page, errors } = await dpPage(DP_DRIVER);
   try {
     // By the number plate (no van yet).
+    await button(page, 'Pick up a van').waitFor({ timeout: 60_000 });
     await button(page, 'Pick up a van').click();
     await page.getByPlaceholder('B-XY 123').first().fill('QUIET 11');
     await button(page, 'Find the van').click();
