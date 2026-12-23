@@ -5,6 +5,7 @@
 //   (createDemoCompany): two stations, managers, drivers, vans, a month of history, tours, refuels and damage.
 // - The demo's own two logins (a fleet manager and a driver at Berlin Spandau), a fleet manager and a driver at
 //   Potsdam, and a fleet owner who isn't the app creator.
+// - A Mercedes Vito and an Audi Q3 Sportback, the vehicles with a measured 3D model, one of them without a plate.
 // - A second company ("Rival DSP") with its own owner, station, van and driver, to try what must stay apart.
 // - The app's public address (config/web) set to the local web app, so invite and driver links open it.
 // - Payments on with the emulators' stand-in for Stripe (platform/stripe mode 'fake', as the tests use; no real
@@ -100,6 +101,15 @@ await db.doc(`orgs/${rival}/vehicles/${rivalVan}`).set({ name: 'Rival 1', plate:
 await member(rival, rivalOwner, 'owner', []);
 await member(rival, rivalDriver, 'driver', [rivalSt]);
 
+// 3a. The two vehicles with a measured 3D model (src/lib/exact), at both stations, and one without a number plate: the
+// demo company has none of them, and the app can't be told a van's model by hand.
+const vito = { name: '', cls: 'midsize_van', make: 'Mercedes-Benz', model: 'Vito', roof: 'low', slideL: 'no', slideR: 'yes', rear: 'barn', createdAt: now - 15 * 86400_000, createdBy: owner.uid, scanId: null };
+const q3 = { ...vito, cls: 'suv', make: 'Audi', model: 'Q3 Sportback', roof: 'unknown', slideR: 'no', rear: 'tailgate' };
+await db.doc(`orgs/${demo}/vehicles/qaVito1`).set({ ...vito, plate: 'M-FR 2026', stationId: stA.id });
+await db.doc(`orgs/${demo}/vehicles/qaAudi1`).set({ ...q3, plate: 'M-QS 300', stationId: stA.id });
+await db.doc(`orgs/${demo}/vehicles/qaVito2`).set({ ...vito, name: 'Spare Vito', plate: '', stationId: stA.id });
+await db.doc(`orgs/${demo}/vehicles/qaVito3`).set({ ...vito, plate: 'GAP-DX 1234E', stationId: stB.id });
+
 // 4. Invite and driver links open the local web app.
 await db.doc('config/web').set({ url: APP_URL, updatedAt: now });
 
@@ -165,6 +175,9 @@ ${row('Driver (other company)', 'Rival DSP, Hamburg Nord', rivalDriver)}
 Demo DSP has two stations, ${stA.name} and ${stB.name}, with vans, drivers, a month of history, tours, refuels
 and damage already in it. Drivers pick up and drop off vans themselves at ${stA.name} (switched on); at ${stB.name}
 it's off until an owner or that station's manager switches it on.
+
+Three of the vans at ${stA.name} are a Mercedes Vito (M-FR 2026), an Audi Q3 Sportback (M-QS 300) and a second Vito saved
+without a number plate ("Spare Vito"); ${stB.name} has a Mercedes Vito too (GAP-DX 1234E). None of them has a driver.
 
 ## Signing up a new company
 
