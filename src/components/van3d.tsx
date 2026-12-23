@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, Text, View, type ViewStyle } from 'react-native';
+import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type ViewInstance, type ViewStyle } from 'react-native';
 import Svg, { G, Polygon, Polyline } from 'react-native-svg';
 
+import { ModelView, canShowModel } from '@/components/model3d';
+import type { Mark, StageState } from '@/components/model3d/stage';
 import { F, MARKER, T, useColors, hs } from '@/components/ui';
 import type { Spec } from '@/lib/frames';
 import { t } from '@/lib/i18n';
-import { HOME_VIEW, VIEWS, camera, vanMesh, yawFacing, type Face3, type Line3, type Pos, type V3 } from '@/lib/van3d';
+import { HOME_VIEW, VIEWS, WHOLE, behindBody, camera, pinch, vanMesh, yawTo, type Face3, type Line3, type Pos, type V3, type Zoom } from '@/lib/van3d';
 
 export interface Dot { key: string; label: string; pos: Pos }
 
@@ -22,26 +24,54 @@ const isFace = (d: Line3 | Face3): d is Face3 => (d as Face3).kind !== undefined
 
 /**
  * The vehicle in 3D with a numbered dot on each damage. Drag sideways to turn it (up and down to tilt), or use the
- * view buttons. Tapping a dot selects it and shows `bubble` next to it. `focus` turns the vehicle to face a dot.
+ * view buttons; two fingers zoom. Tapping a dot selects it and shows `bubble` next to it. `focus` turns the vehicle to
+ * face a dot.
+ *
+ * A measured vehicle (Spec.exact) shows its real 3D model (components/model3d) with its own `plate` on it, front and
+ * rear, any other a drawing in its shape. The drawing is also what shows while the model loads (paler, so it reads as
+ * loading), and what stays when it can't be shown (no connection, an old phone). Both have the same camera, so every
+ * dot is in the same place.
  */
-export function Van3D({ sp, dots, selected, onSelect, bubble, focus, height = 340 }: {
-  sp: Spec; dots: Dot[]; selected: string | null; onSelect: (key: string | null) => void;
+export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, height = 340 }: {
+  sp: Spec; plate?: string | null; dots: Dot[]; selected: string | null; onSelect: (key: string | null) => void;
   bubble?: React.ReactNode; focus?: { key: string; n: number } | null; height?: number;
 }) {
   const c = useColors();
   const [w, setW] = useState(0);
   const [view, setView] = useState<{ yaw: number; pitch: number }>(HOME_VIEW);
-  const live = useRef(view);
-  useEffect(() => { live.current = view; }, [view]);
+  const [zoom, setZoom] = useState<Zoom>(WHOLE);
+  const live = useRef(view), liveZoom = useRef(zoom);
+  useEffect(() => { live.current = view; liveZoom.current = zoom; }, [view, zoom]);
+  const box = useRef<ViewInstance>(null);
+  // The 3D model: loading, on (drawn, the drawing is gone), or off (this vehicle has none, or it can't be shown).
+  const file = sp.exact && canShowModel() ? sp.exact.model.file : null;
+  const [seen, setSeen] = useState<{ file: string | null; state: StageState }>({ file: null, state: 'loading' });
+  const model = !file ? 'off' : seen.file !== file || seen.state === 'loading' ? 'loading' : seen.state === 'ready' ? 'on' : 'off';
+  // The drawing fades away once the model is there. While it loads longer than a moment, the drawing is all there is.
+  const [veil] = useState(() => new Animated.Value(1));
+  const [faded, setFaded] = useState<string | null>(null);
+  const [waited, setWaited] = useState<string | null>(null);
+  const gone = model === 'on' && faded === file, slow = waited === file;
+  useEffect(() => {
+    if (model === 'on') {
+      const fade = Animated.timing(veil, { toValue: 0, duration: 260, useNativeDriver: Platform.OS !== 'web' });
+      fade.start(({ finished }) => { if (finished) setFaded(file); });
+      return () => fade.stop();
+    }
+    veil.setValue(1);
+    const wait = setTimeout(() => setWaited(file), 5000);
+    return () => clearTimeout(wait);
+  }, [model, file, veil]);
   const anim = useRef<number | null>(null);
   const mesh = useMemo(() => vanMesh(sp), [sp]);
 
   const animateTo = (yaw: number, pitch: number) => {
     if (anim.current != null) cancelAnimationFrame(anim.current);
-    const from = live.current, dy = wrap(yaw - from.yaw), dp = pitch - from.pitch, t0 = Date.now();
+    const from = live.current, dy = wrap(yaw - from.yaw), dp = pitch - from.pitch, near = liveZoom.current, t0 = Date.now();
     const step = () => {
       const t = Math.min(1, (Date.now() - t0) / 420), e = 1 - Math.pow(1 - t, 3);
       setView({ yaw: from.yaw + dy * e, pitch: from.pitch + dp * e });
+      if (near.k > 1) setZoom(t < 1 ? { k: 1 + (near.k - 1) * (1 - e), x: near.x * (1 - e), y: near.y * (1 - e) } : WHOLE);
       anim.current = t < 1 ? requestAnimationFrame(step) : null;
     };
     anim.current = requestAnimationFrame(step);
@@ -55,23 +85,60 @@ export function Van3D({ sp, dots, selected, onSelect, bubble, focus, height = 34
     const d = dots.find((x) => x.key === focus.key);
     if (!d) return;
     const up = d.pos.n[1] > 0.7;
-    animateTo(up ? live.current.yaw : yawFacing(d.pos.n), up ? 1.1 : 0.22);
+    animateTo(up ? live.current.yaw : yawTo(d.pos), up ? 1.1 : 0.22);
   }, [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const pan = useMemo(() => {
-    let start = { yaw: 0, pitch: 0 };
-    return PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
-      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
-      onPanResponderGrant: () => { if (anim.current != null) cancelAnimationFrame(anim.current); start = { ...live.current }; },
-      onPanResponderMove: (_, g) => setView({ yaw: start.yaw - g.dx * 0.011, pitch: Math.max(0.02, Math.min(1.35, start.pitch + g.dy * 0.006)) }),
-      onPanResponderTerminationRequest: () => false,
-    });
-  }, []);
 
   // The drawing area is inside the 2 px border.
   const cw = w - 4, ch = height - 4;
-  const cam = w ? camera(sp, view.yaw, view.pitch, cw, ch) : null;
+  const pan = useMemo(() => {
+    // One finger turns (sideways first: up and down scrolls the page), two zoom and move the picture.
+    let start = { yaw: 0, pitch: 0, dx: 0, dy: 0 }, corner: [number, number] | null = null;
+    let held: { from: Zoom; gap: number; mid: [number, number] } | null = null;
+    const pair = (e: GestureResponderEvent) => e.nativeEvent.touches.length === 2;
+    const sideways = (g: { dx: number; dy: number }, d: number) => Math.abs(g.dx) > d && Math.abs(g.dx) > Math.abs(g.dy) * 1.2;
+    const done = () => { held = null; };
+    return PanResponder.create({
+      onStartShouldSetPanResponderCapture: pair,
+      onMoveShouldSetPanResponder: (e, g) => pair(e) || sideways(g, 6),
+      onMoveShouldSetPanResponderCapture: (e, g) => pair(e) || sideways(g, 10),
+      onPanResponderGrant: () => {
+        if (anim.current != null) cancelAnimationFrame(anim.current);
+        start = { ...live.current, dx: 0, dy: 0 };
+        held = null; corner = null;
+        box.current?.measure((_x, _y, _w, _h, px, py) => { corner = [px + 2, py + 2]; });
+      },
+      onPanResponderMove: (e, g) => {
+        const t = e.nativeEvent.touches;
+        if (t.length >= 2) {
+          if (!corner) return;
+          const now = { gap: Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY), mid: [(t[0].pageX + t[1].pageX) / 2 - corner[0], (t[0].pageY + t[1].pageY) / 2 - corner[1]] as [number, number] };
+          if (held) setZoom(pinch(held.from, held, now, cw, ch)); else held = { from: liveZoom.current, ...now };
+          return;
+        }
+        // One of the two fingers is lifted: the other goes on turning from here.
+        if (held) { held = null; start = { ...live.current, dx: g.dx, dy: g.dy }; }
+        setView({ yaw: start.yaw - (g.dx - start.dx) * 0.011, pitch: Math.max(0.02, Math.min(1.35, start.pitch + (g.dy - start.dy) * 0.006)) });
+      },
+      onPanResponderRelease: done,
+      onPanResponderTerminate: done,
+      onPanResponderTerminationRequest: () => false,
+    });
+  }, [cw, ch]);
+  // A computer: two fingers on the trackpad, or the wheel with Ctrl held (the wheel alone scrolls the page).
+  useEffect(() => {
+    const el = Platform.OS === 'web' ? (box.current as unknown as HTMLElement | null) : null;
+    if (!el?.addEventListener) return;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect(), mid: [number, number] = [e.clientX - r.left - 2, e.clientY - r.top - 2];
+      setZoom((z) => pinch(z, { gap: 100, mid }, { gap: 100 * Math.exp(-e.deltaY * 0.01), mid }, cw, ch));
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [cw, ch]);
+
+  const cam = w ? camera(sp, view.yaw, view.pitch, cw, ch, zoom) : null;
   const ink = c.ink;
   const bodyBase = c.dark ? mix('#1B1E23', MARKER, 0.1) : mix('#FFFFFF', MARKER, 0.2);
   const shade = (n: V3, base: string) => {
@@ -84,8 +151,9 @@ export function Van3D({ sp, dots, selected, onSelect, bubble, focus, height = 34
 
   const drawn: React.ReactNode[] = [];
   const dotViews: React.ReactNode[] = [];
+  const marks: Mark[] = [];
   const at: { x: number; y: number }[] = [];
-  if (cam) {
+  if (cam && !gone) {
     const P = (pts: V3[]) => pts.map((p) => { const [x, y] = cam.project(p); return `${x.toFixed(1)},${y.toFixed(1)}`; }).join(' ');
     // A soft shadow on the ground.
     drawn.push(<Polygon key="shadow" points={P([[-0.25, 0, sp.W / 2 + 0.18], [sp.L + 0.25, 0, sp.W / 2 + 0.18], [sp.L + 0.25, 0, -sp.W / 2 - 0.18], [-0.25, 0, -sp.W / 2 - 0.18]])}
@@ -105,17 +173,23 @@ export function Van3D({ sp, dots, selected, onSelect, bubble, focus, height = 34
       });
       drawn.push(<G key={f.key}>{parts}</G>);
     }
+  }
+  if (cam) {
     for (const d of dots) {
       const lift: V3 = [d.pos.p[0] + d.pos.n[0] * 0.03, d.pos.p[1] + d.pos.n[1] * 0.03, d.pos.p[2] + d.pos.n[2] * 0.03];
-      if (cam.facing(d.pos.p, d.pos.n) < 0.08) continue;
+      if (cam.facing(d.pos.p, d.pos.n) < 0.08 || (d.pos.mirror && behindBody(sp, d.pos.p, cam.eye))) continue;
       const [x, y] = cam.project(lift);
       const on = d.key === selected, size = on ? 32 : 26;
+      if (x < 0 || y < 0 || x > cw || y > ch) continue; // zoomed in: outside the picture
       if (on) at.push({ x, y });
+      // On the model the dots are part of its picture, so they turn with it; here they're only what is tapped and read out.
+      const bare = gone;
+      if (file) marks.push({ key: d.key, no: d.label, x, y, on, approx: d.pos.approx });
       dotViews.push(
         <Pressable key={d.key} accessibilityRole="button" accessibilityLabel={t('Damage {no}', { no: d.label })} hitSlop={8} onPress={() => onSelect(on ? null : d.key)}
           style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: on ? MARKER : c.alert, borderWidth: 2, borderColor: on ? '#000' : '#FFFFFF', borderStyle: d.pos.approx ? 'dashed' : 'solid', zIndex: on ? 3 : 2 }}>
-          <Text style={{ fontFamily: F.cond, fontSize: hs(on ? 16 : 14), color: on ? '#000' : '#FFFFFF', lineHeight: on ? 18 : 16 }}>{d.label}</Text>
+            zIndex: on ? 3 : 2, ...(bare ? null : { backgroundColor: on ? MARKER : c.alert, borderWidth: 2, borderColor: on ? '#000' : '#FFFFFF', borderStyle: d.pos.approx ? 'dashed' : 'solid' }) }}>
+          {bare ? null : <Text style={{ fontFamily: F.cond, fontSize: hs(on ? 16 : 14), color: on ? '#000' : '#FFFFFF', lineHeight: on ? 18 : 16 }}>{d.label}</Text>}
         </Pressable>,
       );
     }
@@ -130,15 +204,25 @@ export function Van3D({ sp, dots, selected, onSelect, bubble, focus, height = 34
 
   return (
     <View style={{ gap: 8, zIndex: 5 }}>
-      <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} {...pan.panHandlers}
+      <View ref={box} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} {...pan.panHandlers}
         style={[{ height, backgroundColor: c.paper, borderWidth: 2, borderColor: ink, borderRadius: 4, overflow: 'visible', zIndex: 5 },
           Platform.OS === 'web' ? ({ touchAction: 'pan-y', userSelect: 'none', cursor: 'grab' } as unknown as ViewStyle) : null]}>
-        <Pressable accessible={false} onPress={() => onSelect(null)} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
-          {w ? <Svg width={cw} height={ch}>{drawn}</Svg> : null}
+        {file && cam && model !== 'off' ? (
+          <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 2 }]}>
+            <ModelView key={file} model={sp.exact!.model} length={sp.L} plate={plate || ''} w={cw} h={ch} shot={cam.shot} marks={marks}
+              colors={{ paper: c.paper, dot: c.alert, dotOn: MARKER }} onState={(state) => setSeen({ file, state })} />
+          </View>
+        ) : null}
+        <Pressable accessible={false} onPress={() => onSelect(null)} style={StyleSheet.absoluteFill}>
+          {w && !gone ? (
+            <Animated.View style={{ width: cw, height: ch, backgroundColor: c.paper, borderRadius: 2, opacity: veil }}>
+              <Svg width={cw} height={ch} opacity={model === 'loading' && !slow ? 0.35 : 1}>{drawn}</Svg>
+            </Animated.View>
+          ) : null}
         </Pressable>
         {dotViews}
         {bubbleStyle ? <View style={bubbleStyle}>{bubble}</View> : null}
-        {sel && !anchor ? (
+        {sel && !anchor && zoom.k === 1 ? (
           <View style={{ position: 'absolute', bottom: 8, left: 8, right: 8, alignItems: 'center' }} pointerEvents="none">
             <T v="small" style={{ backgroundColor: c.page, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 3 }}>{t('Damage {no} is on the other side. Turn the van.', { no: sel.label })}</T>
           </View>
@@ -152,7 +236,7 @@ export function Van3D({ sp, dots, selected, onSelect, bubble, focus, height = 34
             </Pressable>
           ))}
         </View>
-        {!dots.length || !sel ? (
+        {(!dots.length || !sel) && zoom.k === 1 ? (
           <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: 6 }}>
             <T v="small">{dots.length ? t('Drag to turn. Tap a dot.') : t('Drag to turn.')}</T>
           </View>

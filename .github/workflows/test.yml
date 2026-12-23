@@ -217,6 +217,8 @@ jobs:
         run: node --test tests/outbox.test.mjs
       - name: Walk-around outlines, where a photo's point lands on the van, and the photo check
         run: node --import ./tests/alias.mjs --test tests/outline.test.mjs
+      - name: The real 3D models on the van's page - their camera, their files, damage on the mirrors (src/lib/exact, src/lib/van3d.ts)
+        run: node --import ./tests/alias.mjs --test tests/model3d.test.mjs
       - name: Dates and times as people type them, and the calendar (src/lib/datefmt.ts)
         run: node --import ./tests/alias.mjs --test tests/datefmt.test.mjs
       - name: Get Fratius offers the phone's own app; the stores match on the app, website and welcome email

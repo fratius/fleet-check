@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
+import type { Ver } from './frames';
 import { dropKept, keepFile, keptBlob, keptUri, sweepDrafts } from './keep';
 import type { PhotoQuality } from './types';
 import type { LocalShot } from './walks';
@@ -14,7 +15,8 @@ import type { LocalShot } from './walks';
  */
 
 export type DraftSlot = { n: number; label: string; key: string; w: number; h: number; takenAt: number; retakes?: number; q?: PhotoQuality | null; small?: boolean } | 'skip' | null;
-export interface WalkDraft { id: string; slots: DraftSlot[]; retakes: number; elapsedMs: number; totalMs: number | null; savedAt: number }
+/** `ver`: the frames it was started with (lib/frames.ts; missing: 4, before 23 Dec 2026). It's finished with those. */
+export interface WalkDraft { id: string; ver?: Ver; slots: DraftSlot[]; retakes: number; elapsedMs: number; totalMs: number | null; savedAt: number }
 export type Slot = LocalShot | 'skip' | null;
 
 const PREFIX = 'walkDraft:';
@@ -46,13 +48,16 @@ async function uriOf(key: string): Promise<string | null> {
 
 /**
  * The draft for this walk-around, with its photos ready to show and send, or null. Photos that are gone, or (for a
- * pick-up or drop-off) older than the server takes, come back as missing; `dropped` counts them.
+ * pick-up or drop-off) older than the server takes, come back as missing; `dropped` counts them. A walk-around started
+ * before an update brought other frames goes on with its own (`ver`): `frames` says how many a version has (null: the
+ * van isn't known, so nothing is decided about the draft).
  */
-export async function loadDraft(key: string, frames: number, handover: boolean): Promise<{ draft: WalkDraft; slots: Slot[]; dropped: number } | null> {
+export async function loadDraft(key: string, frames: (ver: Ver) => number | null, handover: boolean): Promise<{ draft: WalkDraft; ver: Ver; slots: Slot[]; dropped: number } | null> {
   const d = await read(key);
   if (!d) return null;
-  const now = Date.now();
-  if (now - d.savedAt > (handover ? HANDOVER_KEEP_MS : WALK_KEEP_MS) || d.slots.length !== frames) { await dropDraft(key, d); return null; }
+  const now = Date.now(), ver = d.ver ?? 4, count = frames(ver);
+  if (count == null) return null;
+  if (now - d.savedAt > (handover ? HANDOVER_KEEP_MS : WALK_KEEP_MS) || d.slots.length !== count) { await dropDraft(key, d); return null; }
   let dropped = 0;
   const slots: Slot[] = await Promise.all(d.slots.map(async (x): Promise<Slot> => {
     if (!x || x === 'skip') return x;
@@ -62,7 +67,7 @@ export async function loadDraft(key: string, frames: number, handover: boolean):
     return { ...rest, uri };
   }));
   if (!slots.some((x) => x && x !== 'skip')) { await dropDraft(key, d); return null; }
-  return { draft: d, slots, dropped };
+  return { draft: d, ver, slots, dropped };
 }
 
 /**

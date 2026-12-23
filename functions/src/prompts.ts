@@ -42,7 +42,7 @@ Also report:
 - roof: "high" for a raised roof clearly taller than the cab, "low" for a standard roof, "unknown" if you can't tell. Use "low" for cars, SUVs and pickups.
 - slidingDoorLeft and slidingDoorRight: "yes", "no" or "unknown" for each side. Left and right are the vehicle's own sides as the driver sees them when seated. Use "unknown" for a side that isn't visible in any photo.
 - rearDoors: "barn" (two side-hinged doors), "tailgate" (one top-hinged hatch or boot lid), "roller" (roll-up shutter), "open_bed" (pickup bed) or "unknown".
-- make and model if you can recognise them, otherwise null.
+- make and model if you can recognise them, otherwise null. For a car add the body version to the model when its shape shows it (for example "Q3 Sportback", "Golf Variant", "i3 Touring"); for a van the model name alone ("Vito", "Sprinter").
 - confidence: 0 to 1, how sure you are of the class.
 - alternatives: up to 2 other classes that could also fit, each with a confidence.
 - photoIssues: short phrases for problems that made identification harder, such as "too dark", "vehicle cut off", "only the rear visible". Empty if none.
@@ -111,6 +111,7 @@ A driver will take close-ups of every spot you list, so listing a doubtful spot 
 Reflections move between photos of the same panel; damage stays in the same place on the panel. Use overlapping photos to tell them apart.
 Dents show as a break or wobble in the reflected lines of a panel. Look along every edge and corner, where kerbs, posts and loading cause most damage.
 If the same spot shows in several photos, list it once, using the photo where it is clearest.
+Photos named "mirror, front" are close-ups of a mirror's cover, photos named "mirror, glass" of its glass from behind. List a cracked, loose or missing glass and a scratched, cracked, loose or missing cover. What the glass reflects is not damage.
 
 For each spot give:
 - image: the image number

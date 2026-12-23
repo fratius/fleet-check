@@ -7,7 +7,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, V
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { F, MARKER, Svg, mmss, hs } from '@/components/ui';
-import { buildFrames, makeSpec, overlaySVG } from '@/lib/frames';
+import { buildFrames, makeSpec, overlaySVG, VER, type Ver } from '@/lib/frames';
 import { useSession } from '@/lib/session';
 import { flash } from '@/lib/flash';
 import { outbox, outboxReady, queueWalk, useOutbox, type PickInfo } from '@/lib/outbox';
@@ -34,7 +34,7 @@ function Btn({ title, onPress, kind = 'outline', disabled }: { title: string; on
   const fg = kind === 'marker' || kind === 'armed' ? '#000' : '#fff';
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 46, minWidth: 46, paddingHorizontal: 14, borderRadius: 4, borderWidth: kind === 'ghost' ? 0 : 2,
+      style={({ pressed }) => ({ minHeight: 46, minWidth: 46, paddingHorizontal: kind === 'ghost' ? 2 : 14, borderRadius: 4, borderWidth: kind === 'ghost' ? 0 : 2,
         borderColor: kind === 'outline' ? 'rgba(255,255,255,0.7)' : bg, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
       <Text style={{ fontFamily: F.cond, fontSize: hs(19), color: fg, textDecorationLine: kind === 'ghost' ? 'underline' : 'none' }}>{title}</Text>
     </Pressable>
@@ -78,7 +78,11 @@ export default function ScanScreen() {
   const v = own || pv?.van;
   const pick: PickInfo | null = ho === 'pickup' && !assignment && (plate || pv?.plate || own?.plate)
     ? { plate: (plate || pv?.plate || own?.plate)!, ...(takeOver === '1' ? { takeOver: true, expect: expect || null } : {}) } : null;
-  const sp = useMemo(() => (v ? makeSpec(v.cls, v) : null), [v]);
+  // The frames of today, or those a kept walk-around was started with (an update may have brought others meanwhile).
+  const [ver, setVer] = useState<Ver>(VER);
+  const van = useRef(v);
+  useEffect(() => { van.current = v; }, [v]);
+  const sp = useMemo(() => (v ? makeSpec(v.cls, v, ver) : null), [v, ver]);
   const frames = useMemo(() => (sp ? buildFrames(sp) : []), [sp]);
   const [perm, requestPerm] = useCameraPermissions();
   const cam = useRef<CameraView>(null);
@@ -173,12 +177,13 @@ export default function ScanScreen() {
   }, [sent, walkId, ho, id]);
   // Opening: the draft of this walk-around, if one is kept on the phone, or (a pick-up or drop-off) the one already
   // on its way from this phone (pressed, then the page reloaded).
+  const known = frames.length > 0;
   useEffect(() => {
-    if (!dkey || !frames.length || restored) return;
+    if (!dkey || !known || restored) return;
     let gone = false;
     (async () => {
       await outboxReady();
-      const got = await loadDraft(dkey, frames.length, !!ho);
+      const got = await loadDraft(dkey, (x) => (van.current ? buildFrames(makeSpec(van.current.cls, van.current, x)).length : null), !!ho);
       if (gone) return;
       const busy = ho ? outbox.jobs.find((j) => j.type === 'walk' && j.vehicleId === id && j.what === ho && j.uid === s.user?.uid) : undefined;
       if (got && (outbox.jobs.some((j) => j.id === got.draft.id) || outbox.done.has(got.draft.id))) {
@@ -187,7 +192,7 @@ export default function ScanScreen() {
       } else if (got) {
         draft.current = got.draft;
         got.slots.forEach((x, k) => { const d = got.draft.slots[k]; if (x && x !== 'skip' && d && d !== 'skip') kept.current.set(d.n, { key: d.key, uri: x.uri }); });
-        setSlots(got.slots); setRetakes(got.draft.retakes);
+        setVer(got.ver); setSlots(got.slots); setRetakes(got.draft.retakes);
         t0.current = Date.now() - (got.draft.elapsedMs || 0); totalMs.current = got.draft.totalMs;
         const first = got.slots.findIndex((x) => !x);
         if (first < 0) setPhase('summary'); else setI(first);
@@ -197,7 +202,7 @@ export default function ScanScreen() {
       }
     })().catch((e) => console.warn('Draft not read', e)).finally(() => { if (!gone) setRestoredFor(dkey); });
     return () => { gone = true; };
-  }, [dkey, frames.length, restored, ho, id, s.user?.uid]);
+  }, [dkey, known, restored, ho, id, s.user?.uid]);
 
 
   const goAway = () => {
@@ -259,7 +264,7 @@ export default function ScanScreen() {
     if (!dkey) return;
     const dk = dkey;
     keeping.current = keeping.current.then(async () => {
-      if (!draft.current) draft.current = { id: newId(), slots: [], retakes: 0, elapsedMs: 0, totalMs: null, savedAt: Date.now() };
+      if (!draft.current) draft.current = { id: newId(), ver, slots: [], retakes: 0, elapsedMs: 0, totalMs: null, savedAt: Date.now() };
       const d = draft.current;
       const out: DraftSlot[] = [];
       for (const x of next) {
@@ -372,7 +377,7 @@ export default function ScanScreen() {
     if (job) { outbox.retry(job.id); return; }
     setPhase('saving'); setSaveErr(null); setSaveDetail(null);
     const meta = { source: 'camera' as const, frames: frames.length, skipped: slots.filter((x) => x === 'skip').length, retakes, totalMs: totalMs.current,
-      ...(sp.ver >= 2 ? { overlay: sp.ver as 2 | 3 | 4 } : {}) };
+      ...(sp.ver >= 2 ? { overlay: sp.ver } : {}) };
     if (s.mode !== 'firebase') {
       // Test mode: the photos stay on this phone as they are.
       setProgress(t('Saving'));
@@ -406,16 +411,20 @@ export default function ScanScreen() {
       setSaveDetail(failDetail(e));
     }
   };
+  const title = phase === 'summary' || phase === 'saving' ? (ho === 'pickup' ? t('Pick-up photos') : ho === 'dropoff' ? t('Drop-off photos') : t('Walk-around done')) : t(f.label);
+  // A long name gets a line of its own under the buttons: its end tells a mirror's cover from its glass.
+  const long = title.length > 15;
   const header = (
     <View style={{ paddingHorizontal: 12, paddingTop: 6, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Btn title={t('Close')} onPress={close} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={st.step} numberOfLines={1}>{phase === 'summary' || phase === 'saving' ? vanName(v) : t('{van}, frame {n} of {total}', { van: vanName(v), n: f.n, total: frames.length })}</Text>
-          <Text style={st.name} numberOfLines={1}>{phase === 'summary' || phase === 'saving' ? (ho === 'pickup' ? t('Pick-up photos') : ho === 'dropoff' ? t('Drop-off photos') : t('Walk-around done')) : t(f.label)}</Text>
+          <Text style={st.step} numberOfLines={long ? 2 : 1}>{phase === 'summary' || phase === 'saving' ? vanName(v) : t('{van}, frame {n} of {total}', { van: vanName(v), n: f.n, total: frames.length })}</Text>
+          {long ? null : <Text style={st.name} numberOfLines={1}>{title}</Text>}
         </View>
         {phase === 'aim' && ready ? <Btn title={t('Light')} kind={torch ? 'marker' : 'outline'} onPress={() => setTorch(!torch)} /> : null}
       </View>
+      {long ? <Text style={[st.name, { fontSize: hs(20), lineHeight: hs(23) }]} numberOfLines={2}>{title}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 3 }}>
         {frames.map((fr, k) => {
           const sl = slots[k];
@@ -560,8 +569,8 @@ export default function ScanScreen() {
           </View>
         ) : (
           <Text style={st.hint}>
-            {phase === 'review' ? (quality === 'checking' ? t('Checking the photo…') : t('Does the vehicle line up with the outline?'))
-              : <><Text style={{ color: MARKER, fontFamily: F.semi }}>{holdHint ? `${holdHint} ` : ''}{t('Fit the vehicle to the outline.')} </Text>{t('About {m} m away.', { m: f.dist.toLocaleString(loc(), { maximumFractionDigits: 1 }) })} {t(f.hint)}</>}
+            {phase === 'review' ? (quality === 'checking' ? t('Checking the photo…') : f.kind === 'mirror' ? t('Does the mirror line up with the outline?') : t('Does the vehicle line up with the outline?'))
+              : <><Text style={{ color: MARKER, fontFamily: F.semi }}>{holdHint ? `${holdHint} ` : ''}{f.kind === 'mirror' ? t('Fit the mirror to the outline.') : t('Fit the vehicle to the outline.')} </Text>{t('About {m} m away.', { m: f.dist.toLocaleString(loc(), { maximumFractionDigits: 1 }) })} {t(f.hint)}</>}
           </Text>
         )}
         {phase === 'review' ? (

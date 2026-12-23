@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 
 import { fb } from './firebase';
 import { flash } from './flash';
+import type { Ver } from './frames';
 import { again, source, t, type Source } from './i18n';
 import { newId, photoError, prepare, putBlob } from './images';
 import { dropKept, keepFile, keptBlob, keptSize, needSpace, sweepKept, sweepPicked } from './keep';
@@ -264,7 +265,7 @@ const thenFor = (what: 'pickup' | 'dropoff' | 'walkaround', assignmentId: string
  */
 export async function queueWalk(o: {
   orgId: string; uid: string; v: Vehicle; shots: LocalShot[]; what: 'pickup' | 'dropoff' | 'walkaround'; assignmentId?: string | null;
-  meta: { source: 'camera' | 'library'; frames: number; skipped: number; retakes: number; totalMs: number | null; overlay?: 2 | 3 | 4 };
+  meta: { source: 'camera' | 'library'; frames: number; skipped: number; retakes: number; totalMs: number | null; overlay?: Ver };
   /** The walk-around's id, made on the phone when the first photo was taken (lib/walkdraft.ts): sent once, whatever is pressed. */
   id?: string;
   pick?: PickInfo | null;

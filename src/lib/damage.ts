@@ -7,7 +7,7 @@
  * - Who: the drivers who had the van in that time, from the van's assignment history. This is who had the van,
  *   not proof of who caused it; the before and after photos are the proof.
  */
-import { buildFrames, makeSpec, type Spec } from './frames';
+import { buildFrames, makeSpec, type Spec, type Ver } from './frames';
 import { N_ } from './i18n';
 import type { Assignment, Check, Photo, Vehicle, Walkaround } from './types';
 import { frameOfPhoto, locateByPanel, locateInFrame, type Pos } from './van3d';
@@ -57,14 +57,14 @@ export interface Damage {
 
 /**
  * The shapes and cameras a walk-around's photos were lined up with, so damage stays where it was placed: today's
- * outlines (`overlay` 4: corners taken sideways), the silhouettes with every frame upright (3), the first ones in
- * perspective (2), or the flat ones before.
+ * frames (`overlay` 5: mirrors, exact frames), the ones before with corners taken sideways (4), the silhouettes with
+ * every frame upright (3), the first ones in perspective (2), or the flat ones before.
  */
 function specsFor(v: Vehicle, current: Spec) {
-  const old: Partial<Record<1 | 2 | 3, Spec>> = {};
+  const old: Partial<Record<Ver, Spec>> = {};
   return (w: Walkaround | null): Spec => {
     if (!w || w.overlay === current.ver) return current;
-    const ver = w.overlay === 2 || w.overlay === 3 ? w.overlay : 1;
+    const ver: Ver = w.overlay === 2 || w.overlay === 3 || w.overlay === 4 ? w.overlay : 1;
     return (old[ver] ??= makeSpec(v.cls, v, ver));
   };
 }
@@ -77,6 +77,14 @@ function photoForPos(sp: Spec, w: Walkaround | null, pos: Pos): Photo | null {
   const frames = buildFrames(sp);
   const [x] = pos.p, n = pos.n;
   let f = null as (typeof frames)[number] | null;
+  const photos = usable(w);
+  if (pos.mirror) {
+    // On a mirror: its close-up from ahead or from behind; walk-arounds before ver 5 have none, so the cab's photo.
+    const near = frames.filter((fr) => fr.side === pos.mirror && (fr.kind === 'mirror' ? fr.part === (n[0] > 0 ? 'glass' : 'cover') : fr.kind === 'side' && !fr.seg![1]));
+    near.sort((a, b) => Number(b.kind === 'mirror') - Number(a.kind === 'mirror'));
+    for (const fr of near) { const p = photos.find((x) => x.label === fr.label); if (p) return p; }
+    return null;
+  }
   if (Math.abs(n[2]) > 0.7) {
     const side = n[2] > 0 ? 'left' : 'right';
     const segs = frames.filter((fr) => fr.kind === 'side' && fr.side === side);
@@ -84,7 +92,6 @@ function photoForPos(sp: Spec, w: Walkaround | null, pos: Pos): Photo | null {
   } else if (n[0] < -0.5) f = frames.find((fr) => fr.kind === 'front') || null;
   else if (n[0] > 0.5) f = frames.find((fr) => fr.kind === 'rear') || null;
   if (!f) return null;
-  const photos = usable(w);
   return photos.find((p) => p.label === f!.label) || (w.frames === frames.length ? photos.find((p) => p.n === f!.n) || null : null);
 }
 /** The same frame in another walk-around: by label, or by number when both used the same frame set. */

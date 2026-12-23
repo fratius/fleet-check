@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Svg, T, useColors } from '@/components/ui';
-import { buildFrames, frameThumbSVG, mapSVG, type Spec } from '@/lib/frames';
+import { buildFrames, frameThumbSVG, mapSVG, mapSize, type Spec } from '@/lib/frames';
 import { loc, t } from '@/lib/i18n';
 
 /** Walk-around map plus the numbered frame outlines, folded away until opened. */
@@ -12,8 +12,8 @@ export function FramesPanel({ sp, title }: { sp: Spec; title: string }) {
   const { width } = useWindowDimensions();
   const frames = buildFrames(sp);
   const mapW = Math.min(width - 64, 520);
-  const L = sp.L * 100, Wh = sp.W * 50;
-  const mapH = mapW * ((2 * (Wh + 180)) / (L + 360));
+  const [mw, mh] = mapSize(sp);
+  const mapH = mapW * (mh / mw);
   return (
     <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
