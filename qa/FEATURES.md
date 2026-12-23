@@ -265,6 +265,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
   each end of an arch is the vehicle's own. The dip behind the Audi's roof spoiler is bridged on purpose.
 - LIMIT 5.40 (23 Dec 2026) The test system's made-up camera counts as a front camera: its live picture is mirrored, the
   photo taken isn't. The rear camera of a phone isn't mirrored.
+- LIMIT 5.42 (23 Dec 2026) Seen from straight behind, a Vito's own body hides both its mirrors, so damage on a mirror's
+  glass has no dot in "Rear" there. It shows from the mirror's own side, from above, and when the van is turned.
+- LIMIT 5.43 (23 Dec 2026) The made-up AI (0.2) names a part and a place in the photo that don't belong together, so its
+  dot can sit on the bonnet though it says "front bumper". Damage added by hand sits on the part that was chosen.
 
 ## 6. Review and the damage record
 

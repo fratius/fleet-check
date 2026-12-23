@@ -96,7 +96,7 @@ tab, across pages and reloads, until you change it. Always switch it back online
 ## Photos and the camera
 
 The camera is a fake one that shows a moving test picture; allow it when the browser asks. Where the app lets you
-choose photos instead of taking them, upload them from the `photos/` folder (van-like pictures made for the test).
+choose photos instead of taking them, upload the pictures listed with your accounts (van-like, made for the test).
 
 ## Your report
 

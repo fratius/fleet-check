@@ -152,6 +152,7 @@ function van(w, h, side) {
   }
   return jpeg.encode({ data, width: w, height: h }, 85).data;
 }
+// (Named in accounts.md: the tester can't list a folder; two runs on 23 Dec 2026 skipped every upload for that.)
 const shots = [['van-front.jpg', false], ['van-left.jpg', true], ['van-rear.jpg', false], ['van-right.jpg', true]];
 for (const [f, side] of shots) writeFileSync(join(QA_DIR, 'photos', f), van(1600, 1200, side));
 
@@ -185,6 +186,15 @@ ${APP_URL}/start shows the plans and the sign-up form. Payments run on a stand-i
 the plans and prices are real, but Stripe's card fields may not load or take a card, so a sign-up that needs a card
 can't be finished. To make a new company from start to end, use the sign-up link that asks for no card:
 ${APP_URL}/start?offer=${NOCARD} (30 free days; use a new email address).
+
+## Pictures to upload
+
+Where the app lets you choose photos (Add vehicle, "Check photos from your library", receipts and documents), upload one
+of these files; the upload tool wants the whole path:
+
+${shots.map(([f]) => `- ${join(QA_DIR, 'photos', f)}`).join('\n')}
+
+There is no video file: a pick-up or drop-off by video can't be finished here. Use the photos.
 
 ## Probes: addresses some sign-ins must not open
 

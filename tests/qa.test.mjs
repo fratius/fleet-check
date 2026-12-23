@@ -87,6 +87,12 @@ test('the tester is told how to see a picture, and the report says when it hardl
   assert.match(full, /9 pictures looked at/);
 });
 
+test('the tester is told which pictures it can upload, by their whole path (it can\'t list a folder)', () => {
+  const seed = readFileSync(new URL('../qa/seed.mjs', import.meta.url), 'utf8'), brief = readFileSync(new URL('../qa/TESTER.md', import.meta.url), 'utf8');
+  assert.match(seed, /## Pictures to upload[\s\S]*shots\.map\(\(\[f\]\) => `- \$\{join\(QA_DIR, 'photos', f\)\}`\)/);
+  assert.match(brief, /pictures listed with your accounts/);
+});
+
 test('the report says when the tester could have read code (a tool other than the browser)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'qa-report-'));
   const report = (tools, result) => {
