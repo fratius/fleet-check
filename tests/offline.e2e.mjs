@@ -1727,7 +1727,11 @@ test('23 Dec, round 2: an app opened without a connection never says "nothing" a
     await page.locator('text="tours" >> visible=true').first().waitFor({ timeout: 60_000 });
     await until(async () => (await visible(page, 'Loading the numbers…').count()) === 0 || null, 60_000, 'the numbers');
     assert.deepEqual(errors, []);
-  } finally { await ctx.close(); }
+  } finally {
+    await ctx.close();
+    // The next tests start from this world: B-SB 5 without damage.
+    for (const path of [`checks/${K}`, 'assignments/sbA5old', 'purchases/sbWashNo']) await db.doc(`orgs/${SB_ORG}/${path}`).delete();
+  }
 });
 
 test('23 Dec, F03: the list to give a van names the van somebody has by its plate, never with nothing', async () => {
