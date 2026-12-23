@@ -4,7 +4,7 @@ import { ActivityIndicator, Linking, Text, View } from 'react-native';
 
 import { BUY_NAME, buyState, buyTitle, cancelText, cardLine, flagText, isOpenBuy, litresText, mayBuy, MineCard, money, STALE_BUY, waitingTitle } from '@/components/buy';
 import { kmText, takePhoto } from '@/components/dash';
-import { dur } from '@/components/history';
+import { dur, useMinute } from '@/components/history';
 import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Row, Screen, T, ZoomPhoto, fmtWhen, useColors, hs } from '@/components/ui';
 import { newId, prepare, upload } from '@/lib/images';
 import { retrying } from '@/lib/net';
@@ -43,6 +43,7 @@ function fuelLitres(r: ReceiptRead, vanFuel: Vehicle['fuel']): number | null {
 export default function BuyPage() {
   const s = useSession();
   const c = useColors();
+  useMinute();
   const q = useLocalSearchParams<{ id: string; van?: string; kind?: string }>();
   const [pid, setPid] = useState<string | null>(q.id && q.id !== 'new' ? q.id : null);
   // One the app doesn't keep loaded (older, or opened by a link): asked for at once, so a refusal shows within seconds

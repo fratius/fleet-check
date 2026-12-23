@@ -6,8 +6,8 @@ import { DateField, TimeField, DAY_MIN, TIME_MIN } from '@/components/pickers';
 import { DueLine, FactSection, type FieldSpec, type Vals } from '@/components/vanfacts';
 import { CHECK_MONTHS, EMPLOYMENT, LICENCE_CLASSES, addMonths, driverDeadlines, fmtDay, lastCheck, parseDay, today } from '@/lib/fleet';
 import { DocScan } from '@/components/docscan';
+import { atIncident } from '@/lib/damage';
 import { useSession } from '@/lib/session';
-import { whoHad } from '@/lib/stats';
 import { ai, failText } from '@/lib/store';
 import { sendCall } from '@/lib/outbox';
 import { NotYet } from '@/components/unavailable';
@@ -204,9 +204,7 @@ function IncidentForm({ m, prev, onDone }: { m: Member; prev?: Incident; onDone:
   const vans = s.vehicles.filter((v) => v.stationId === stationId).sort((a, b) => vanName(a).localeCompare(vanName(b)));
   // Who had which van at that moment, from the history: suggests the van for a fine sent days later.
   const d = parseDay(day);
-  const at = d ? new Date(`${d}T${/^\d{1,2}:\d{2}$/.test(time) ? time.padStart(5, '0') : '12:00'}`).getTime() : null;
-  const hadThen = at ? s.assignments.filter((a) => a.driverId === m.uid && a.start <= at && (a.end ?? Infinity) >= at)[0] : null;
-  const otherDriver = at && vehicleId ? whoHad(s.assignments, vehicleId, at).at : null;
+  const { had: hadThen, other: otherDriver } = atIncident(s.assignments, m.uid, vehicleId, d, time);
   const save = async () => {
     if (!d) { setErr(t('Enter the day like 22.10.2026.')); return; }
     if (d > today()) { setErr(t('The day can\'t be in the future.')); return; }
@@ -242,7 +240,7 @@ function IncidentForm({ m, prev, onDone }: { m: Member; prev?: Incident; onDone:
       {hadThen && hadThen.vehicleId !== vehicleId ? (
         <Pressable onPress={() => setVehicleId(hadThen.vehicleId)}><T v="small" style={{ textDecorationLine: 'underline' }}>{t('{name} had {van} then. Use that van', { name: m.name, van: s.vanName(hadThen) })}</T></Pressable>
       ) : null}
-      {otherDriver && otherDriver.driverId !== m.uid ? <T v="small" color={c.alert}>{t('The history says {other} had this van then, not {name}.', { other: otherDriver.driverName, name: m.name })}</T> : null}
+      {otherDriver ? <T v="small" color={c.alert}>{t('The history says {other} had this van then, not {name}.', { other: otherDriver.driverName, name: m.name })}</T> : null}
       <Field label={t('What happened')} value={note} onChangeText={setNote} multiline maxLength={2000} />
       {err ? <T v="small" color={c.alert}>{err}</T> : null}
       <Row><Button small v="primary" title={prev ? t('Save the correction') : t('Add the incident')} loading={busy} onPress={save} /><Button small v="link" title={t('Cancel')} onPress={onDone} /></Row>

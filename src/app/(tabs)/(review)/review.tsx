@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { dur } from '@/components/history';
+import { dur, useMinute } from '@/components/history';
 import { Card, F, MARKER, Pill, Row, Screen, T, fmtWhen, useColors, hs } from '@/components/ui';
 import { useNameOf, useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
@@ -29,6 +29,7 @@ type Cat = 'all' | 'pump' | 'review' | 'joins' | 'missing' | 'tours' | 'warn' | 
 export default function ReviewQueue() {
   const s = useSession();
   const c = useColors();
+  useMinute();
   const [cat, setCat] = useState<Cat>('all');
   const [allDone, setAllDone] = useState(false);
   // Names by account id: vans and checks keep only who, since drivers read them (lib/names.ts).

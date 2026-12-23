@@ -84,3 +84,26 @@ test('23 Dec: without a connection the back arrow is there (drawn, not a file), 
   assert.doesNotMatch(body, /numberOfLines=\{[12]\}/);
 });
 
+test('23 Dec: an incident without a time names no driver and no van from a guessed hour, only what holds for the whole day', async () => {
+  const { atIncident } = await import('../src/lib/damage.ts');
+  const h = (x) => new Date(`2026-12-23T${x}`).getTime();
+  const all = [
+    { driverId: 'lukas', driverName: 'Lukas', vehicleId: '102', start: h('06:00'), end: h('14:41') },
+    { driverId: 'lukas', driverName: 'Lukas', vehicleId: '103', start: h('14:41:30'), end: null },
+    { driverId: 'mia', driverName: 'Mia', vehicleId: '103', start: h('06:00'), end: h('14:00') },
+    { driverId: 'ben', driverName: 'Ben', vehicleId: '104', start: h('06:00'), end: h('18:00') },
+  ];
+  // With the time on the letter: as the history says.
+  assert.equal(atIncident(all, 'lukas', null, '2026-12-23', '09:30').had.vehicleId, '102');
+  assert.equal(atIncident(all, 'lukas', '103', '2026-12-23', '9:30').other.driverId, 'mia');
+  assert.equal(atIncident(all, 'lukas', '103', '2026-12-23', '17:00').other, null);
+  // Without one: two vans that day, so none is suggested, and Mia isn't named for a van Lukas had in the evening.
+  assert.equal(atIncident(all, 'lukas', null, '2026-12-23', '').had, null);
+  assert.equal(atIncident(all, 'lukas', '103', '2026-12-23', '').other, null);
+  // What is true all day is still said.
+  assert.equal(atIncident(all, 'ben', null, '2026-12-23', '').had.vehicleId, '104');
+  assert.equal(atIncident(all, 'lukas', '104', '2026-12-23', '').other.driverId, 'ben');
+  assert.equal(atIncident(all, 'ben', null, '2026-12-22', '').had, null);
+  assert.deepEqual(atIncident(all, 'ben', '104', null, ''), { had: null, other: null });
+  assert.match(src('src/components/driverrec.tsx'), /atIncident\(/);
+});
