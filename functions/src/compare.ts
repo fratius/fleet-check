@@ -21,7 +21,7 @@ export const COMPARE_PER_VAN_DAY = 2;
 export const MAX_CHANGES = 3;
 /** Opus may add at most this many spots per frame that the first look didn't mark. */
 export const MAX_MORE = 2;
-/** At most this many photos of one walk-around are compared (a walk-around has 8 to 16 frames). */
+/** At most this many photos of one walk-around are compared (a walk-around has 14 to 18 frames). */
 export const MAX_FRAMES = 30;
 
 export type Box = [number, number, number, number];
@@ -69,6 +69,23 @@ These differences are normal and are not damage: a slightly different angle, dis
 Damage stays at the same place on the panel in both photos, with edges, depth or broken paint. Reflections and shadows move with the light and the angle.
 Something that is in both photos is not new, even if the light makes it look different.`;
 
+/**
+ * What a mirror's close-up shows, and what counts there (product owner, 2026-12-23: mirrors are what a crowded city
+ * damages most). Its glass reflects the street, which is another one in every photo: only what sits on the glass counts.
+ */
+export function mirrorNote(label: string): string {
+  const m = /^(left|right) mirror, (front|glass)$/i.exec(label.trim());
+  if (!m) return '';
+  const side = m[1].toLowerCase();
+  return m[2].toLowerCase() === 'front'
+    ? `
+This frame is a close-up of the ${side} mirror's cover, seen from the front. Compare the cover, its frame, the arm and the indicator light in it: new scratches and scuffs, chips, cracks, a cover or light that is broken, loose or gone, a mirror that hangs down or is held by tape or cable ties. Damage here is often small, so look closely at the outer edge, which touches first. A mirror folded or turned a little differently is not damage, and the door and window behind it are not what this frame is about. Name the panel "${side} mirror cover".
+`
+    : `
+This frame is a close-up of the ${side} mirror's glass, seen from behind. The glass reflects the road, sky, people and vehicles around it, and that picture is different in every photo: nothing that is only reflected is damage or a change. Look at the glass itself and its rim: cracks (thin bright or dark lines that end at each other or at the rim and cut through the reflection), a piece or the whole glass missing (then dark plastic or a mount shows), glass that hangs out of its housing, a broken rim. The same glass set to another angle, and drops, dirt or frost on it, are not damage. Name the panel "${side} mirror glass".
+`;
+}
+
 /* ---------- First look (Haiku): one frame, before and now ---------- */
 export function comparePrompt(vehicle: string, cls: string, label: string, n: number, beforeAt: number, nowAt: number) {
   return `You are the first look of a fleet app's damage comparison. Two photos show the same delivery van, ${vehicle} (${className(cls).toLowerCase()}), taken from the same spot for the walk-around frame "${label}" (photo ${n}):
@@ -76,7 +93,7 @@ Image 1 (BEFORE): taken ${when(beforeAt)}.
 Image 2 (NOW): taken ${when(nowAt)}.
 
 Find damage that is in Image 2 but not in Image 1: new scratches, scuffs, dents, chips, cracks, broken or missing parts (mirror, light, bumper, trim, plate), kerbed rims.
-${IGNORE}
+${mirrorNote(label)}${IGNORE}
 A stronger model takes a second look at every spot you mark, and then a fleet manager decides. Marking a doubtful spot is better than missing new damage, but don't mark ordinary differences in light, angle or dirt.
 
 Answer:
@@ -134,7 +151,7 @@ Image 1 (BEFORE): the whole frame, taken ${when(beforeAt)}.
 Image 2 (NOW): the whole frame, taken ${when(nowAt)}.
 ${spots.length ? `A quick first look marked ${spots.length === 1 ? 'one spot' : `${spots.length} spots`} that might be new damage. The close crops come from the full-size photos:\n${crops}` : 'A quick first look wasn\'t sure whether something on the van changed. Compare the two photos yourself.'}
 
-${IGNORE}
+${mirrorNote(label)}${IGNORE}
 A fleet manager sees every spot you call new or unclear, with your reason, and decides; new damage is put on the van's record and linked to the drivers who had the van. So be strict: call a spot new only when the damage is clearly there NOW and clearly not there BEFORE.
 
 For each marked spot (spot = its number) give:

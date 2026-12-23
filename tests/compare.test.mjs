@@ -6,7 +6,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { MAX_SPOTS, cleanBox, compareSchema, confirmSchema, foundIn, grow, pickRefs, pickSpots } from '../functions/src/compare.ts';
+import { MAX_SPOTS, cleanBox, comparePrompt, compareSchema, confirmPrompt, confirmSchema, foundIn, grow, mirrorNote, pickRefs, pickSpots } from '../functions/src/compare.ts';
+import { findPrompt, identifyPrompt } from '../functions/src/prompts.ts';
+import { buildFrames, makeSpec } from '../src/lib/frames.ts';
 
 const photo = (n, label, path = `p/${label}-${n}.jpg`, takenAt = 1000 + n) => ({ n, label, path, takenAt });
 const walk = (id, createdAt, photos, extra = {}) => ({ id, createdAt, source: 'camera', photos, ...extra });
@@ -34,6 +36,43 @@ test('nothing to compare with: the first walk-around, later ones, library photos
   assert.deepEqual(pickRefs(now, [walk('w2', 1000, [photo(1, 'Front')])]), [null], 'not with itself');
   // Another frame set (the van's type changed): frames are matched by name, not number.
   assert.deepEqual(pickRefs(now, [walk('w0', 1000, [photo(1, 'Front left corner')])]), [null]);
+});
+
+test('new frames: the first walk-around with them is the starting point, all other photos are compared as before', () => {
+  // A walk-around as the camera stores it: sideways frames are wider than tall.
+  const taken = (id, at, cls, make, model, ver) => walk(id, at, buildFrames(makeSpec(cls, { make, model }, ver))
+    .map((f) => ({ ...photo(f.n, f.label, `${id}/${f.n}.jpg`, at), w: f.orient === 'landscape' ? 1600 : 1200, h: f.orient === 'landscape' ? 1200 : 1600 })));
+  for (const [cls, make, model, turned] of [
+    ['midsize_van', 'Ford', 'Transit Custom', []],
+    ['midsize_van', 'Mercedes-Benz', 'Vito', ['Left cab door and wing', 'Right cab door and wing']], // now taken sideways
+    ['large_van', 'Mercedes-Benz', 'Sprinter', ['Rear left corner', 'Rear right corner']], // now taken upright
+    ['suv', 'Audi', 'Q3 Sportback', []],
+  ]) {
+    const before = taken('w1', 1000, cls, make, model, 4), first = taken('w2', 2000, cls, make, model, 5), second = taken('w3', 3000, cls, make, model, 5);
+    const none = (w, earlier) => w.photos.filter((_, i) => !pickRefs(w, earlier)[i]).map((p) => p.label).sort();
+    const mirrors = ['Left mirror, front', 'Left mirror, glass', 'Right mirror, front', 'Right mirror, glass'];
+    assert.deepEqual(none(first, [before]), [...mirrors, ...turned].sort(), model);
+    assert.deepEqual(none(second, [first, before]), [], model);
+    assert.ok(pickRefs(second, [first, before]).every((r) => r.walkId === 'w2'), model);
+  }
+});
+
+test('a mirror\'s photo is judged as one: the cover from the front; on the glass only what sits on it, not what it reflects', () => {
+  for (const side of ['Left', 'Right']) {
+    const cover = mirrorNote(`${side} mirror, front`), glass = mirrorNote(`${side} mirror, glass`), s = side.toLowerCase();
+    assert.ok(cover.includes(`${s} mirror's cover`) && cover.includes(`"${s} mirror cover"`));
+    assert.ok(/nothing that is only reflected is damage/.test(glass) && glass.includes(`"${s} mirror glass"`));
+    // Both looks are told, and the driver's own check with all photos too.
+    assert.ok(comparePrompt('Mercedes-Benz Vito', 'midsize_van', `${side} mirror, glass`, 5, 1000, 2000).includes(glass));
+    assert.ok(confirmPrompt('Mercedes-Benz Vito', 'midsize_van', `${side} mirror, front`, 1000, 2000, []).includes(cover));
+  }
+  for (const label of ['Front', 'Left cab door and wing', 'Rear doors']) {
+    assert.equal(mirrorNote(label), '');
+    assert.ok(!/close-up of the/.test(comparePrompt('Van', 'midsize_van', label, 1, 1000, 2000)));
+  }
+  assert.ok(/What the glass reflects is not damage/.test(findPrompt('Van', 'midsize_van', ['Left mirror, glass'])));
+  // A car's body version is asked for: the exact frames are for the Sportback, not for every Q3.
+  assert.ok(identifyPrompt(2).includes('"Q3 Sportback"'));
 });
 
 const ref = { walkId: 'w1', n: 1, label: 'Front', path: 'p.jpg', at: 1000 };

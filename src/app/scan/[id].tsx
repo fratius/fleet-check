@@ -7,7 +7,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, V
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { F, MARKER, Svg, mmss, hs } from '@/components/ui';
-import { buildFrames, makeSpec, overlaySVG } from '@/lib/frames';
+import { buildFrames, makeSpec, overlaySVG, VER, type Ver } from '@/lib/frames';
 import { useSession } from '@/lib/session';
 import { flash } from '@/lib/flash';
 import { outbox, outboxReady, queueWalk, useOutbox, type PickInfo } from '@/lib/outbox';
@@ -78,7 +78,11 @@ export default function ScanScreen() {
   const v = own || pv?.van;
   const pick: PickInfo | null = ho === 'pickup' && !assignment && (plate || pv?.plate || own?.plate)
     ? { plate: (plate || pv?.plate || own?.plate)!, ...(takeOver === '1' ? { takeOver: true, expect: expect || null } : {}) } : null;
-  const sp = useMemo(() => (v ? makeSpec(v.cls, v) : null), [v]);
+  // The frames of today, or those a kept walk-around was started with (an update may have brought others meanwhile).
+  const [ver, setVer] = useState<Ver>(VER);
+  const van = useRef(v);
+  useEffect(() => { van.current = v; }, [v]);
+  const sp = useMemo(() => (v ? makeSpec(v.cls, v, ver) : null), [v, ver]);
   const frames = useMemo(() => (sp ? buildFrames(sp) : []), [sp]);
   const [perm, requestPerm] = useCameraPermissions();
   const cam = useRef<CameraView>(null);
@@ -173,12 +177,13 @@ export default function ScanScreen() {
   }, [sent, walkId, ho, id]);
   // Opening: the draft of this walk-around, if one is kept on the phone, or (a pick-up or drop-off) the one already
   // on its way from this phone (pressed, then the page reloaded).
+  const known = frames.length > 0;
   useEffect(() => {
-    if (!dkey || !frames.length || restored) return;
+    if (!dkey || !known || restored) return;
     let gone = false;
     (async () => {
       await outboxReady();
-      const got = await loadDraft(dkey, frames.length, !!ho);
+      const got = await loadDraft(dkey, (x) => (van.current ? buildFrames(makeSpec(van.current.cls, van.current, x)).length : null), !!ho);
       if (gone) return;
       const busy = ho ? outbox.jobs.find((j) => j.type === 'walk' && j.vehicleId === id && j.what === ho && j.uid === s.user?.uid) : undefined;
       if (got && (outbox.jobs.some((j) => j.id === got.draft.id) || outbox.done.has(got.draft.id))) {
@@ -187,7 +192,7 @@ export default function ScanScreen() {
       } else if (got) {
         draft.current = got.draft;
         got.slots.forEach((x, k) => { const d = got.draft.slots[k]; if (x && x !== 'skip' && d && d !== 'skip') kept.current.set(d.n, { key: d.key, uri: x.uri }); });
-        setSlots(got.slots); setRetakes(got.draft.retakes);
+        setVer(got.ver); setSlots(got.slots); setRetakes(got.draft.retakes);
         t0.current = Date.now() - (got.draft.elapsedMs || 0); totalMs.current = got.draft.totalMs;
         const first = got.slots.findIndex((x) => !x);
         if (first < 0) setPhase('summary'); else setI(first);
@@ -197,7 +202,7 @@ export default function ScanScreen() {
       }
     })().catch((e) => console.warn('Draft not read', e)).finally(() => { if (!gone) setRestoredFor(dkey); });
     return () => { gone = true; };
-  }, [dkey, frames.length, restored, ho, id, s.user?.uid]);
+  }, [dkey, known, restored, ho, id, s.user?.uid]);
 
 
   const goAway = () => {
@@ -259,7 +264,7 @@ export default function ScanScreen() {
     if (!dkey) return;
     const dk = dkey;
     keeping.current = keeping.current.then(async () => {
-      if (!draft.current) draft.current = { id: newId(), slots: [], retakes: 0, elapsedMs: 0, totalMs: null, savedAt: Date.now() };
+      if (!draft.current) draft.current = { id: newId(), ver, slots: [], retakes: 0, elapsedMs: 0, totalMs: null, savedAt: Date.now() };
       const d = draft.current;
       const out: DraftSlot[] = [];
       for (const x of next) {
@@ -560,8 +565,8 @@ export default function ScanScreen() {
           </View>
         ) : (
           <Text style={st.hint}>
-            {phase === 'review' ? (quality === 'checking' ? t('Checking the photo…') : t('Does the vehicle line up with the outline?'))
-              : <><Text style={{ color: MARKER, fontFamily: F.semi }}>{holdHint ? `${holdHint} ` : ''}{t('Fit the vehicle to the outline.')} </Text>{t('About {m} m away.', { m: f.dist.toLocaleString(loc(), { maximumFractionDigits: 1 }) })} {t(f.hint)}</>}
+            {phase === 'review' ? (quality === 'checking' ? t('Checking the photo…') : f.kind === 'mirror' ? t('Does the mirror line up with the outline?') : t('Does the vehicle line up with the outline?'))
+              : <><Text style={{ color: MARKER, fontFamily: F.semi }}>{holdHint ? `${holdHint} ` : ''}{f.kind === 'mirror' ? t('Fit the mirror to the outline.') : t('Fit the vehicle to the outline.')} </Text>{t('About {m} m away.', { m: f.dist.toLocaleString(loc(), { maximumFractionDigits: 1 }) })} {t(f.hint)}</>}
           </Text>
         )}
         {phase === 'review' ? (
