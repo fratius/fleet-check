@@ -2749,7 +2749,7 @@
   "few": "Vidite in upravljate vse {n} postaje.",
   "other": "Vidite in upravljate vseh {n} postaj."
  },
- "You took the dashboard photo (the AI couldn't read it).": "Posneli ste fotografijo armaturne plošče (a) fotografijo armaturne plošče (UI je ni mogla prebrati).",
+ "You took the dashboard photo (the AI couldn't read it).": "Posneli ste fotografijo armaturne plošče (UI je ni mogla prebrati).",
  "You took the dashboard photo.": "Posneli ste fotografijo armaturne plošče.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Videli boste kombije svoje postaje. Kombi skenirajte pred turo in po njej; morebitne poškodbe pregleda vodja voznega parka.",
  "You're already in {company}.": "Že ste v podjetju {company}.",

@@ -2749,7 +2749,7 @@
   "many": "Vidíš a spravuješ všech {n} stanice.",
   "other": "Vidíš a spravuješ všech {n} stanic."
  },
- "You took the dashboard photo (the AI couldn't read it).": "Fotka palubní desky je pořízená (a) {name} (AI ji nedokázala přečíst).",
+ "You took the dashboard photo (the AI couldn't read it).": "Fotka palubní desky je pořízená (AI ji nedokázala přečíst).",
  "You took the dashboard photo.": "Fotka palubní desky je pořízená.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Uvidíš dodávky své stanice. Naskenuj dodávku před trasou a po ní; případná poškození posoudí tvůj manažer flotily.",
  "You're already in {company}.": "Už jsi ve firmě {company}.",
