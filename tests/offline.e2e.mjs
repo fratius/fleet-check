@@ -102,6 +102,9 @@ async function signIn(page, who) {
   await page.locator('input[type=email] >> visible=true').fill(who.email);
   await page.locator('input[type=password] >> visible=true').fill(who.password);
   await page.locator('[role=button] >> text=Sign in >> visible=true').last().click();
+  // Until it's through: a test that goes on to another address at once cuts the sign-in off (the sign-in page has the
+  // word "Account" too, so waiting for that isn't enough).
+  await page.locator('input[type=password] >> visible=true').first().waitFor({ state: 'hidden', timeout: 60_000 });
 }
 // The yellow strip of an app opened without a connection ("No connection. Showing what this phone last saw (…)").
 const offlineStrip = (page) => page.locator('text=Showing what this phone last saw >> visible=true');
