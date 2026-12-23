@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { NotYet } from '@/components/unavailable';
 import { UploadRow, useWaitingFor, Waiting } from '@/components/uploads';
 import { Button, Card, Chip, F, Field, Notice, Pill, Row, T, useColors } from '@/components/ui';
 import { DateField, MonthField, TimeField, DAY_MIN, TIME_MIN } from '@/components/pickers';
@@ -129,7 +130,7 @@ export function VanService({ v }: { v: Vehicle }) {
             : t('Every service, tyre change, repair and TÜV of this van, with km and costs. Kept for good.')}</T>
           {error ? <T v="hint" color={c.alert}>{error}</T> : null}
           {waiting.map((j) => <Card key={j.id} style={{ paddingVertical: 10 }}><UploadRow j={j} bare /></Card>)}
-          {rows == null && !error ? <T v="hint">{t('Loading…')}</T> : null}
+          {rows == null && !error ? <NotYet /> : null}
           {rows && !list.length && !waiting.length ? <Card dashed><T v="hint">{t('Nothing recorded yet. Add the last service from its invoice to start.')}</T></Card> : null}
           {list.length ? (
             <Card style={{ paddingVertical: 4, gap: 0 }}>

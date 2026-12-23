@@ -425,6 +425,9 @@ function Summary({ p }: { p: Purchase }) {
   const c = useColors();
   const st = buyState(p);
   const staffHere = s.runs(p.stationId);
+  // The reader's own says "You", never their own name (qa/FEATURES.md MUST 14.19; blind test, 23 Dec 2026).
+  const own = p.by === s.user?.uid;
+  const canceller = p.cancel ? (p.cancel.by === s.user?.uid ? t('you') : p.cancel.byName) : '';
   // The buyer whose van went to someone else (drivers see only the van they have): it's theirs to close.
   const lostVan = p.by === s.user?.uid && !s.vehicles.some((v) => v.id === p.vehicleId);
   const waiting = useWaitingFor('purchase', (d) => d.id === p.id);
@@ -454,7 +457,7 @@ function Summary({ p }: { p: Purchase }) {
       <View style={{ gap: 6 }}>
         <T v="h1">{buyTitle(p.kind, s.vanName(p))}</T>
         <Row><Pill v={st.v} text={st.text} /></Row>
-        <T v="hint">{p.byName}, {fmtWhen(p.createdAt)}{had ? `. ${t('{name} had the van.', { name: had })}` : ''}</T>
+        <T v="hint">{own ? t('You') : p.byName}, {fmtWhen(p.createdAt)}{had ? `. ${t('{name} had the van.', { name: had })}` : ''}</T>
       </View>
 
       {/* An answer, a cancel or a close of this one waiting on the phone: shown instead of the buttons (cause 3b). */}
@@ -497,14 +500,15 @@ function Summary({ p }: { p: Purchase }) {
 
       <Card>
         <T v="h3">{t('What happened')}</T>
-        <Line when={p.createdAt} text={p.dash.done && !p.dash.readable ? t('{name} took the dashboard photo (the AI couldn\'t read it).', { name: p.byName }) : t('{name} took the dashboard photo.', { name: p.byName })} />
+        <Line when={p.createdAt} text={own ? (p.dash.done && !p.dash.readable ? t('You took the dashboard photo (the AI couldn\'t read it).') : t('You took the dashboard photo.'))
+          : p.dash.done && !p.dash.readable ? t('{name} took the dashboard photo (the AI couldn\'t read it).', { name: p.byName }) : t('{name} took the dashboard photo.', { name: p.byName })} />
         {p.kind !== 'parts' ? <Line when={p.card.at} text={t('Fuel card: {result}', { result: cardLine(p) })} /> : null}
         {p.decision ? <Line when={p.decision.at} text={decisionText(p.decision)} /> : null}
         {p.note ? <Line when={p.receipt?.at || null} text={t('Why: {note}', { note: p.note })} /> : null}
         {p.receipt ? <Line when={p.receipt.at} text={t('Receipt photographed.')} /> : null}
         {p.status === 'done' ? <Line when={p.doneAt} text={p.corrected?.length ? t('Saved; typed in by hand: {fields}.', { fields: p.corrected.map((k) => (FIELD[k] ? t(FIELD[k]) : k)).join(comma()) }) : t('Saved.')} /> : null}
-        {p.cancel ? <Line when={p.cancel.at} text={p.cancel.reason ? t('Cancelled by {name}: {reason}', { name: p.cancel.byName, reason: t(p.cancel.reason) }) : t('Cancelled by {name}.', { name: p.cancel.byName })} /> : null}
-        {isOpenBuy(p) && p.status !== 'waiting' ? <Line when={null} text={Date.now() - p.createdAt > STALE_BUY ? t('Never finished.') : t('Still going on.')} /> : null}
+        {p.cancel ? <Line when={p.cancel.at} text={p.cancel.reason ? t('Cancelled by {name}: {reason}', { name: canceller, reason: t(p.cancel.reason) }) : t('Cancelled by {name}.', { name: canceller })} /> : null}
+        {isOpenBuy(p) && p.status !== 'waiting' && p.status !== 'refused' ? <Line when={null} text={Date.now() - p.createdAt > STALE_BUY ? t('Never finished.') : t('Still going on.')} /> : null}
       </Card>
 
       <Card>

@@ -2329,6 +2329,7 @@
  "This check needs a photo.": "Această verificare necesită o fotografie.",
  "This check was deleted.": "Această verificare a fost ștearsă.",
  "This check was removed.": "Această verificare a fost eliminată.",
+ "This comes once you're back online.": "Apare când ești din nou online.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Această companie are deja un plan. Schimbă-l în Cont, apoi Plan și facturare.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Această companie nu are un plan activ. Proprietarul flotei adaugă un card sau un plan în aplicația web: Cont, apoi Plan și facturare.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Această firmă nu are proprietar de flotă. Un link de proprietar de unică folosință permite unei persoane să intre ca proprietar (valabil 24 de ore).",
@@ -2696,6 +2697,8 @@
   "few": "Vezi și gestionezi toate cele {n} stații.",
   "other": "Vezi și gestionezi toate cele {n} de stații."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Ai făcut fotografia bordului (AI nu a putut-o citi).",
+ "You took the dashboard photo.": "Ai făcut fotografia bordului.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Vei vedea dubele stației tale. Scanează o dubă înainte și după tură; managerul de flotă evaluează orice avarie.",
  "You're already in {company}.": "Faci deja parte din {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Faci deja parte din {company}. Cere-i proprietarului flotei să-ți schimbe rolul sau stația.",

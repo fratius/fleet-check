@@ -19,7 +19,8 @@ import { Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
 import { AiError, ai, failText, whyFailed } from '@/lib/store';
-import { sendCall } from '@/lib/outbox';
+import { sendCall, useUnsent } from '@/lib/outbox';
+import { withWaiting } from '@/lib/outboxcore';
 import { useWaitingFor, Waiting } from '@/components/uploads';
 import { TIER_NAME, type Check, type Review, type Usage, type VerdictKind } from '@/lib/types';
 import { closeupState, gapList } from '@/lib/compare';
@@ -96,7 +97,10 @@ function CheckView({ id }: { id: string }) {
     if (loadedK || !orgId || s.mode !== 'firebase') return;
     return watchCheck(orgId, id, setOlder);
   }, [loadedK, orgId, id, s.mode]);
-  const k = loadedK || older || undefined;
+  // (What waits on this phone shows on it at once, as on the app's lists: lib/session.tsx.)
+  const unsent = useUnsent();
+  const olderNow = useMemo(() => (older ? withWaiting([older], unsent, orgId, 'checks')[0] : older), [older, unsent, orgId]);
+  const k = loadedK || olderNow || undefined;
   // The van's damage record, to tell new damage from damage it already has.
   const van = k ? s.vehicles.find((x) => x.id === k.vehicleId) : undefined;
   const recs = useVanRecords(s.staff && k ? k.vehicleId : undefined);

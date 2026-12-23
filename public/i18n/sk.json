@@ -2377,6 +2377,7 @@
  "This check needs a photo.": "Táto kontrola vyžaduje fotku.",
  "This check was deleted.": "Táto kontrola bola vymazaná.",
  "This check was removed.": "Táto kontrola bola odstránená.",
+ "This comes once you're back online.": "Zobrazí sa, keď budete znova online.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Táto firma už plán má. Zmeníte ho v časti Účet, potom Plán a fakturácia.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Táto firma nemá aktívny plán. Kartu alebo plán pridá majiteľ vo webovej aplikácii: Účet, potom Plán a fakturácia.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Táto firma nemá majiteľa flotily. Jednorazový odkaz pre majiteľa umožní jednej osobe pridať sa ako majiteľ (platí 24 hodín).",
@@ -2748,6 +2749,8 @@
   "many": "Vidíte a spravujete všetky {n} stanice.",
   "other": "Vidíte a spravujete všetkých {n} staníc."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Odfotili ste palubnú dosku (a) palubnú dosku (AI ju nevedela prečítať).",
+ "You took the dashboard photo.": "Odfotili ste palubnú dosku.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Uvidíte dodávky svojej stanice. Naskenujte dodávku pred trasou a po nej; poškodenia posúdi váš manažér flotily.",
  "You're already in {company}.": "Už ste vo firme {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Už ste vo firme {company}. Ak chcete zmeniť rolu alebo stanicu, požiadajte majiteľa flotily.",

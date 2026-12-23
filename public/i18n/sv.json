@@ -2269,6 +2269,7 @@
  "This check needs a photo.": "Den här kontrollen kräver ett foto.",
  "This check was deleted.": "Den här kontrollen har raderats.",
  "This check was removed.": "Den här kontrollen har tagits bort.",
+ "This comes once you're back online.": "Det visas när du är online igen.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Det här företaget har redan en plan. Ändra den under Konto, sedan Plan och betalning.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Det här företaget har ingen aktiv plan. Ägaren lägger till ett kort eller en plan i webbappen: Konto, sedan Plan och betalning.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Det här företaget har ingen flottägare. Med en engångslänk för ägare kan en person gå med som ägare (den gäller i 24 timmar).",
@@ -2632,6 +2633,8 @@
   "one": "Du ser och hanterar {n} station.",
   "other": "Du ser och hanterar alla {n} stationer."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Du tog fotot av instrumentbrädan (AI:n kunde inte läsa det).",
+ "You took the dashboard photo.": "Du tog fotot av instrumentbrädan.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Du ser skåpbilarna på din station. Skanna en skåpbil före och efter din tur; din flottchef granskar eventuella skador.",
  "You're already in {company}.": "Du är redan med i {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Du är redan med i {company}. Be flottägaren ändra din roll eller station.",

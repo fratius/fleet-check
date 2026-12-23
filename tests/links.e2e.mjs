@@ -319,6 +319,11 @@ test('cause 5.4: a driver reads "You" on their van\'s page, never their own name
     await page.waitForTimeout(2000);
     const damage = await bodyText(page);
     assert.doesNotMatch(damage, /(^|\n)\s*you\b/, `no line starting with "you": ${damage.replace(/\s+/g, ' ').slice(0, 400)}`);
+    // Their own refuel (MUST 14.19; blind test, 23 Dec 2026: "Alex Demo took the dashboard photo." to Alex).
+    await page.goto(`${URL0}/buy/lkP1`);
+    await page.locator('text=You took the dashboard photo >> visible=true').first().waitFor({ timeout: 30_000 });
+    const refuel = await bodyText(page);
+    assert.ok(!refuel.includes(D1.name), `no "${D1.name}" on their own refuel: ${refuel.replace(/\s+/g, ' ').slice(0, 400)}`);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });

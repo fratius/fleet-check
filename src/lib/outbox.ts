@@ -252,6 +252,20 @@ export function useOutbox(): OutboxView {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
+/**
+ * The record writes of the person signed in that wait on this phone, made here or in another tab, for the lists that show
+ * them (withWaiting in outboxcore.ts). The same array until one is added, sent or stops: an upload tells its progress
+ * many times a second, and the lists aren't made anew for that.
+ */
+let unsent: { key: string; jobs: Job[] } = { key: '', jobs: [] };
+function unsentNow(): Job[] {
+  const jobs = outbox.jobs.filter((j) => j.uid === uidNow && j.status === 'queued' && !j.serverDone && j.change?.kind === 'write');
+  const key = jobs.map((j) => j.id).join();
+  if (key !== unsent.key) unsent = { key, jobs };
+  return unsent.jobs;
+}
+export const useUnsent = () => useSyncExternalStore(subscribe, unsentNow, unsentNow);
+
 /** What it is, for lists: "Pick-up photos of eSprinter 02". */
 export function jobTitle(j: Job) {
   if (j.type === 'change') return j.title ? again(j.title, j.titleSrc as Source | null) : t('A change');

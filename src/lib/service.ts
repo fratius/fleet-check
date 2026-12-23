@@ -1,8 +1,9 @@
-import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { collection, limit, orderBy, query, where } from 'firebase/firestore';
 
 import { fb } from './firebase';
 import { daysTo, deadlines, fmtDay, type Deadline } from './fleet';
 import { comma, N_, t, tp } from './i18n';
+import { listen } from './listen';
 import type { HuResult, ServiceAppointment, ServiceKind, ServiceRecord, Vehicle, VehicleDetails } from './types';
 
 /**
@@ -34,7 +35,7 @@ export function watchServices(orgId: string, vehicleId: string, stations: string
   const q = stations
     ? query(base, where('vehicleId', '==', vehicleId), where('stationId', 'in', stations.slice(0, 30)), orderBy('day', 'desc'), limit(300))
     : query(base, where('vehicleId', '==', vehicleId), orderBy('day', 'desc'), limit(300));
-  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ ...(d.data() as Omit<ServiceRecord, 'id'>), id: d.id })).sort(byNewest)),
+  return listen<ServiceRecord>(q, (rows) => cb(rows.sort(byNewest)),
     (e) => { console.warn('The list services of the van was refused:', e); onError?.(); });
 }
 

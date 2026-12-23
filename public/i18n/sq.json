@@ -2269,6 +2269,7 @@
  "This check needs a photo.": "Ky kontroll kërkon foto.",
  "This check was deleted.": "Ky kontroll u fshi.",
  "This check was removed.": "Ky kontroll u hoq.",
+ "This comes once you're back online.": "Kjo shfaqet sapo të jeni sërish online.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Kjo kompani ka tashmë një paketë. Ndryshoje te Llogaria, pastaj Paketa dhe faturimi.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Kjo kompani nuk ka paketë aktive. Pronari shton një kartë ose një paketë në aplikacionin web: Llogaria, pastaj Paketa dhe faturimi.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Kjo kompani nuk ka pronar flote. Me një lidhje pronari për një përdorim një person bashkohet si pronar (vlen 24 orë).",
@@ -2632,6 +2633,8 @@
   "one": "Sheh dhe menaxhon {n} stacion.",
   "other": "Sheh dhe menaxhon të gjitha {n} stacionet."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Ti bëre foton e panelit (AI nuk arriti ta lexonte).",
+ "You took the dashboard photo.": "Ti bëre foton e panelit.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Do të shohësh furgonët e stacionit tënd. Skano një furgon para dhe pas turnit; menaxheri yt i flotës shqyrton çdo dëmtim.",
  "You're already in {company}.": "Je tashmë në {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Je tashmë në {company}. Kërkoji pronarit të flotës të ndryshojë rolin ose stacionin tënd.",

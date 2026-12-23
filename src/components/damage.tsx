@@ -8,8 +8,10 @@ import { Button, F, MARKER, Pill, Row, T, ZoomPhoto, cap, fmtWhen, useColors, hs
 import { cropRegion, likelySame, whoHadIt, type Damage } from '@/lib/damage';
 import { comma, fwd, loc, t, tp } from '@/lib/i18n';
 import { photoUrl } from '@/lib/images';
-import { addDamageNote, watchVanRecords } from '@/lib/people';
 import { useWhoDid } from '@/lib/names';
+import { useUnsent } from '@/lib/outbox';
+import { withWaiting } from '@/lib/outboxcore';
+import { addDamageNote, watchVanRecords } from '@/lib/people';
 import { useSession } from '@/lib/session';
 import { failText } from '@/lib/store';
 import type { Assignment, Check, DamageNote, Photo, Walkaround } from '@/lib/types';
@@ -289,8 +291,10 @@ export function useVanRecords(vehicleId: string | undefined) {
     return watchVanRecords(orgId, vehicleId, scope === '*' ? null : scope ? scope.split(',') : [], setRecs,
       () => setError(t('Couldn\'t load all of this van\'s records, so only the latest are shown.')));
   }, [orgId, vehicleId, scope, s.mode, asked]);
+  const unsent = useUnsent();
   const walks = recs.walks ?? s.walks.filter((w) => w.vehicleId === vehicleId);
-  const checks = recs.checks ?? s.checks.filter((k) => k.vehicleId === vehicleId);
+  // (With a review that waits on this phone: lib/session.tsx.)
+  const checks = withWaiting(recs.checks ?? s.checks.filter((k) => k.vehicleId === vehicleId), unsent, orgId, 'checks');
   return { walks, checks, error };
 }
 

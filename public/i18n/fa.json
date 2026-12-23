@@ -2269,6 +2269,7 @@
  "This check needs a photo.": "این بررسی عکس لازم دارد.",
  "This check was deleted.": "این بررسی پاک شده است.",
  "This check was removed.": "این بررسی حذف شده است.",
+ "This comes once you're back online.": "این وقتی دوباره آنلاین شوید نمایش داده می‌شود.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "این شرکت از قبل پلن دارد. آن را در «حساب» و سپس «پلن و صورتحساب» تغییر دهید.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "این شرکت پلن فعالی ندارد. مالک در وب‌اپ کارت یا پلن اضافه می‌کند: «حساب» و سپس «پلن و صورتحساب».",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "این شرکت مالک ناوگان ندارد. با پیوند یک‌بارمصرف مالک یک نفر به‌عنوان مالک می‌پیوندد (۲۴ ساعت اعتبار دارد).",
@@ -2632,6 +2633,8 @@
   "one": "شما {n} ایستگاه را می‌بینید و مدیریت می‌کنید.",
   "other": "شما همه {n} ایستگاه را می‌بینید و مدیریت می‌کنید."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "شما عکس داشبورد را گرفتید (هوش مصنوعی نتوانست آن را بخواند).",
+ "You took the dashboard photo.": "شما عکس داشبورد را گرفتید.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "ون‌های ایستگاه خود را می‌بینید. پیش و پس از شیفت یک ون را اسکن کنید؛ مدیر ناوگان هر آسیبی را بازبینی می‌کند.",
  "You're already in {company}.": "شما از قبل در {company} هستید.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "شما از قبل در {company} هستید. از مالک ناوگان بخواهید نقش یا ایستگاه شما را تغییر دهد.",

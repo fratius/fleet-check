@@ -2269,6 +2269,7 @@
  "This check needs a photo.": "Bu kontrol için fotoğraf gerekli.",
  "This check was deleted.": "Bu kontrol silindi.",
  "This check was removed.": "Bu kontrol kaldırıldı.",
+ "This comes once you're back online.": "Bu, tekrar çevrimiçi olduğunuzda görünür.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Bu şirketin zaten bir planı var. Planı Hesap, ardından Plan ve faturalandırma bölümünden değiştirin.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Bu şirketin etkin bir planı yok. Filo sahibi web uygulamasında kart veya plan ekler: Hesap, ardından Plan ve faturalandırma.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Bu şirketin filo sahibi yok. Tek kullanımlık sahip bağlantısıyla bir kişi sahip olarak katılır (24 saat geçerlidir).",
@@ -2632,6 +2633,8 @@
   "one": "{n} istasyonu görür ve yönetirsiniz.",
   "other": "{n} istasyonun tümünü görür ve yönetirsiniz."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Gösterge paneli fotoğrafını çektiniz (yapay zekâ okuyamadı).",
+ "You took the dashboard photo.": "Gösterge paneli fotoğrafını çektiniz.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "İstasyonunuzun panelvanlarını göreceksiniz. Turunuzdan önce ve sonra panelvanı tarayın; hasarları filo yöneticiniz inceler.",
  "You're already in {company}.": "Zaten {company} şirketindesiniz.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Zaten {company} şirketindesiniz. Rolünüzü veya istasyonunuzu değiştirmesi için filo sahibine başvurun.",

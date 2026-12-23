@@ -10,6 +10,7 @@ import { useSession } from '@/lib/session';
 import { whoHad } from '@/lib/stats';
 import { ai, failText } from '@/lib/store';
 import { sendCall } from '@/lib/outbox';
+import { NotYet } from '@/components/unavailable';
 import { useWaitingFor, useWaitingWrites, Waiting } from '@/components/uploads';
 import type { DriverRecord, Incident, IncidentKind, Member } from '@/lib/types';
 import { comma, loc, N_, t, tp } from '@/lib/i18n';
@@ -165,7 +166,7 @@ function Incidents({ m, incidents, canAdd }: { m: Member; incidents: Incident[] 
         <T v="small">{t('Accidents, traffic fines and customer complaints. Kept, not deleted; corrections show who made them.')}</T>
       </View>
       <View style={{ padding: 12, gap: 10 }}>
-        {incidents == null ? <T v="hint">{t('Loading…')}</T> : !list.length ? <T v="hint">{t('Nothing recorded.')}</T> : null}
+        {incidents == null ? <NotYet /> : !list.length ? <T v="hint">{t('Nothing recorded.')}</T> : null}
         {list.map((i, n) => (edit === i.id ? <IncidentForm key={i.id} m={m} prev={i} onDone={() => setEdit(null)} /> : (
           <Pressable key={i.id} disabled={!canAdd || pending.has(i.id)} onPress={() => setEdit(i.id)} accessibilityRole={canAdd && !pending.has(i.id) ? 'button' : undefined}
             style={{ gap: 2, borderTopWidth: n ? 1 : 0, borderColor: c.rule, paddingTop: n ? 10 : 0 }}>
