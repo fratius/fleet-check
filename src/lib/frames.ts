@@ -10,7 +10,8 @@
  * attrPills() come back already translated (they're only shown).
  */
 import { N_, t, tp } from '@/lib/i18n';
-import { frameCam, frameLand, outlinePaths, OVERLAY_PAINT, THUMB_PAINT } from '@/lib/outline';
+import { exactFor, type Exact } from '@/lib/exact/registry';
+import { frameCam, frameLand, mirrorBox, outlinePaths, OVERLAY_PAINT, THUMB_PAINT } from '@/lib/outline';
 import { shapeFamily, type Fam, type LampStyle } from '@/lib/shape';
 
 export type BodyKind = 'car' | 'suv' | 'pickup' | 'compact' | 'mid' | 'large' | 'step' | 'box';
@@ -150,33 +151,43 @@ export interface Spec {
   /**
    * 1: the first outlines (one drawing per body class, flat corner views). 2: outlines in perspective from the
    * van's model (lib/shape.ts, lib/outline.ts). Walk-arounds say which one they were taken with (`overlay`), so a
-   * position in an older photo is read with the shapes it was lined up with.
+   * position in an older photo is read with the shapes it was lined up with. 3: silhouettes; 4: corners taken with
+   * the phone sideways; 5: close-ups of both mirrors, large vans cut at the gap behind the front door, and exact
+   * frames for vehicles that were measured (`exact`).
    */
-  ver: 1 | 2 | 3 | 4;
+  ver: Ver;
   /** The model the outlines follow (ver 2), or null for the class's own shape. */
   fam: { id: string; name: string } | null;
+  /** The measured vehicle (ver 5): its frames come from its 3D model (lib/exact). */
+  exact?: Exact | null;
 }
+/** The outlines' version, stored with each walk-around (`overlay`). */
+export type Ver = 1 | 2 | 3 | 4 | 5;
+export const VER: Ver = 5;
 
 /** What the shape is made from: the class and body details, and the make and model when known. */
 export type ShapeAttrs = Partial<VehicleAttrs> & { make?: string | null; model?: string | null };
 
-export function makeSpec(cls: string, attrs?: ShapeAttrs | null, ver: 1 | 2 | 3 | 4 = 4): Spec {
+export function makeSpec(cls: string, attrs?: ShapeAttrs | null, ver: Ver = VER): Spec {
   const c = CLS[cls] || CLS.large_van;
   const a = { ...defaultAttrs(), ...(attrs || {}) };
   const rear = a.rear !== 'unknown' && REAR_LABEL[a.rear as RearKind] ? (a.rear as RearKind) : c.rear;
   const slide = { left: a.slideL || 'unknown', right: a.slideR || 'unknown' };
   const fam = ver >= 2 ? shapeFamily(c, a.make, a.model) : null;
+  const exact = ver >= 5 ? exactFor(c.id, a.make, a.model, fam ? fam.id : null, a.roof) : null;
   if (fam) {
     const [L, f0, f1] = (c.id === 'large_van_long' && fam.long) || fam.std;
     const H = a.roof === 'high' ? fam.roofHigh : a.roof === 'low' ? fam.roofLow : fam.roofDef === 'high' ? fam.roofHigh : fam.roofLow;
     return { id: c.id, name: c.name, body: c.body, L, W: fam.W, H, rear, slide, b: famBody(fam, L, [f0, f1], H, ver),
-      ver, fam: fam.name ? { id: fam.id, name: fam.name } : null };
+      ver, fam: fam.name ? { id: fam.id, name: fam.name } : null, exact };
   }
-  let H = c.H;
+  // The class's own shape; a measured vehicle's in its real size.
+  const { L, W } = exact || c;
+  let { H } = exact || c;
   if (c.body === 'large' && a.roof === 'low') H = 2.35;
   if (c.body === 'mid' && a.roof === 'high') H = 2.3;
-  const b = BODY[c.body](c.L, H);
-  return { id: c.id, name: c.name, body: c.body, L: c.L, W: c.W, H, rear, slide, b: ver >= 2 ? withDetails(b, c.body, c.W, H) : b, ver, fam: null };
+  const b = BODY[c.body](L, H);
+  return { id: c.id, name: c.name, body: c.body, L, W, H, rear, slide, b: ver >= 2 ? withDetails(b, c.body, W, H) : b, ver, fam: null, exact };
 }
 
 /* ---------- shapes for the second outlines ---------- */
@@ -298,14 +309,44 @@ function withDetails(b: Body, kind: BodyKind, W: number, H: number): Body {
 }
 
 /* ---------- frames ---------- */
-export type FrameKind = 'front' | 'rear' | 'side' | 'corner';
+export type FrameKind = 'front' | 'rear' | 'side' | 'corner' | 'mirror';
 export interface Frame {
   n: number; kind: FrameKind; label: string; hint: string;
   side?: 'left' | 'right'; seg?: [string, number, number]; corner?: 'fl' | 'fr' | 'rl' | 'rr';
+  /** A mirror's close-up: its cover, from the front, or its glass, from behind. */
+  part?: 'cover' | 'glass';
+  /** The place of the frame (ver 5): front, fl, left-0 (the cab), left-cover, left-glass, left-1, … (lib/exact). */
+  key?: string;
   orient: 'portrait' | 'landscape'; dist: number;
 }
 
+/**
+ * A large van's side since ver 5 (product owner, 2026-12-23): the cab up to the gap behind the front door, and the part
+ * behind it in two photos, or three on vans longer than 6.1 m (two would be coarser than on a Vito). The van's height
+ * sets how far away the driver stands, so more photos would hardly show more. They overlap by 14 cm, and the rear
+ * wheel lies whole in one of them.
+ */
+function largeCuts(sp: Spec): [number, number][] {
+  const L = sp.L, a = sp.b.x?.seams[0]?.[4]?.[0] ?? 2.05, n = L > 6.1 ? 3 : 2, ov = 0.14;
+  const w = (L - a + (n - 1) * ov) / n;
+  const cuts = Array.from({ length: n }, (_, i) => [a + i * (w - ov), a + i * (w - ov) + w] as [number, number]);
+  const r0 = sp.b.wheels[1] - 0.46, r1w = sp.b.wheels[1] + 0.46;
+  if (!cuts.some(([p, q]) => p <= r0 && q >= r1w)) {
+    const miss = ([p, q]: [number, number]) => Math.max(p - r0, 0) + Math.max(r1w - q, 0);
+    const k = cuts.reduce((best, c, i) => (miss(c) < miss(cuts[best]) ? i : best), 0);
+    cuts[k] = [Math.min(cuts[k][0], r0), Math.max(cuts[k][1], r1w)];
+  }
+  return [[0, a], ...cuts];
+}
 function segDefs(sp: Spec): [string, number, number][] {
+  if (sp.exact) {
+    const names = segDefs({ ...sp, exact: null, ver: 4 }).map((x) => x[0]);
+    return sp.exact.sections.map(([a, b], i) => [names[i], a / sp.L, b / sp.L]);
+  }
+  if (sp.ver >= 5 && sp.body === 'large') {
+    const cuts = largeCuts(sp), names = cuts.length > 3 ? ['Cab door and wing', '@', 'Cargo side, rear half', 'Rear quarter'] : ['Cab door and wing', '@', 'Rear quarter'];
+    return cuts.map(([a, b], i) => [names[i], a / sp.L, b / sp.L]);
+  }
   switch (sp.body) {
     case 'car': case 'suv': return [['Front door and wing', 0, 0.56], ['Rear door and quarter', 0.44, 1]];
     case 'pickup': return [['Cab doors and wing', 0, 0.6], ['Load bed side', 0.54, 1]];
@@ -339,12 +380,15 @@ export const FRAME_LABELS = [
   N_('Right sliding door or side panel and rear quarter'), N_('Right sliding door'), N_('Right cargo side panel'),
   N_('Right sliding door or side panel'), N_('Right rear quarter'), N_('Right cargo side, rear half'), N_('Right cab door and front corner'),
   N_('Right cargo side, front half'), N_('Right box side, front half'), N_('Right box side, rear half'),
+  N_('Left mirror, front'), N_('Left mirror, glass'), N_('Right mirror, front'), N_('Right mirror, glass'),
 ];
 const HFOV = (67 * Math.PI) / 180, VFOV = (53 * Math.PI) / 180;
 /** Corner views: the flank is foreshortened by CA, skewed by CK, and shows its first CL metres. */
 export const CA = 0.6, CK = 0.16, CL = 2.4;
 /** How the phone is held for a frame (sideways for corners and parts wider than tall, since ver 4) and how far away to stand. */
 function measure(sp: Spec, f: Omit<Frame, 'orient' | 'dist' | 'hint'>) {
+  // Since ver 5 to the decimetre: a mirror is half a metre away, and a large van's sides 2.2 m rather than 3.
+  if (sp.ver >= 5) return { orient: frameLand(sp, f) ? 'landscape' as const : 'portrait' as const, dist: Math.round(frameCam(sp, f).dist * 10) / 10 };
   if (sp.ver >= 2) return { orient: frameLand(sp, f) ? 'landscape' as const : 'portrait' as const, dist: Math.max(1, Math.round(frameCam(sp, f).dist * 2) / 2) };
   let w: number, h: number;
   if (f.kind === 'front') { w = sp.W + 0.4; h = sp.H; }
@@ -369,7 +413,13 @@ function hintFor(sp: Spec, f: Omit<Frame, 'hint' | 'orient' | 'dist'>): string {
     }
   }
   if (f.kind === 'corner') return t('Stand at an angle to the corner. Bumper corner in the middle, wheel arch in view.');
+  if (f.kind === 'mirror') return f.part === 'cover' ? t('Fold the mirror out. Stand in front of it, the whole cover in frame.') : t('Stand behind the mirror, the whole glass in frame.');
   const from = f.seg![1] * sp.L, to = f.seg![2] * sp.L;
+  // Where the photo starts or ends at the gap behind the front door, that gap is what the driver looks for.
+  if (sp.ver >= 5 && (sp.exact || sp.body === 'large')) {
+    if (from <= 0) return t('From the front bumper to the gap behind the front door.');
+    if (f.key?.endsWith('-1')) return t('Start at the gap behind the front door. Sill to roof edge in frame.');
+  }
   const wheel = sp.b.wheels.some((x) => x >= from && x <= to);
   return wheel ? t('Sill to roof edge in frame. Keep the whole wheel arch in view.') : t('Sill to roof edge in frame. Overlap the next frame a little.');
 }
@@ -380,14 +430,23 @@ export function buildFrames(sp: Spec): Frame[] {
     const base = { n: out.length + 1, ...o };
     out.push({ ...base, hint: hintFor(sp, base), ...measure(sp, base) });
   };
-  push({ kind: 'front', label: 'Front' });
-  push({ kind: 'corner', corner: 'fl', label: 'Front left corner' });
-  segs.forEach((s) => push({ kind: 'side', side: 'left', seg: s, label: 'Left ' + segText(s[0], sp, 'left') }));
-  push({ kind: 'corner', corner: 'rl', label: 'Rear left corner' });
-  push({ kind: 'rear', label: REAR_LABEL[sp.rear] });
-  push({ kind: 'corner', corner: 'rr', label: 'Rear right corner' });
-  segs.slice().reverse().forEach((s) => push({ kind: 'side', side: 'right', seg: s, label: 'Right ' + segText(s[0], sp, 'right') }));
-  push({ kind: 'corner', corner: 'fr', label: 'Front right corner' });
+  const side = (which: 'left' | 'right', i: number) =>
+    push({ kind: 'side', side: which, seg: segs[i], label: (which === 'left' ? 'Left ' : 'Right ') + segText(segs[i][0], sp, which), key: `${which}-${i}` });
+  // Since ver 5 both mirrors get two close-ups (product owner, 2026-12-23): one photo can't show the cover and the
+  // glass. Right after the cab photo (before it on the way back), so the driver steps in once per side.
+  const mirror = (which: 'left' | 'right', part: 'cover' | 'glass') => {
+    if (sp.ver < 5 || !sp.b.x?.mirror) return;
+    const name = which === 'left' ? (part === 'cover' ? 'Left mirror, front' : 'Left mirror, glass') : part === 'cover' ? 'Right mirror, front' : 'Right mirror, glass';
+    push({ kind: 'mirror', side: which, part, label: name, key: `${which}-${part}` });
+  };
+  push({ kind: 'front', label: 'Front', key: 'front' });
+  push({ kind: 'corner', corner: 'fl', label: 'Front left corner', key: 'fl' });
+  segs.forEach((_, i) => { side('left', i); if (i === 0) { mirror('left', 'cover'); mirror('left', 'glass'); } });
+  push({ kind: 'corner', corner: 'rl', label: 'Rear left corner', key: 'rl' });
+  push({ kind: 'rear', label: REAR_LABEL[sp.rear], key: 'rear' });
+  push({ kind: 'corner', corner: 'rr', label: 'Rear right corner', key: 'rr' });
+  for (let i = segs.length - 1; i >= 0; i--) { if (i === 0) { mirror('right', 'glass'); mirror('right', 'cover'); } side('right', i); }
+  push({ kind: 'corner', corner: 'fr', label: 'Front right corner', key: 'fr' });
   return out;
 }
 
@@ -618,10 +677,17 @@ export function silhouetteSVG(sp: Spec, px: number, fit = false, ground = '#565C
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map(r1).join(' ')}"><path d="M${vb[0]} 0 H${r1(vb[0] + vb[2])}" stroke="${ground}" stroke-width="${r3(u)}"/>${profileInner(sp, 'left', styler(PAINT.silhouette, u))}</svg>`;
 }
 
+/** How far the map's ring is from the vehicle (more room since ver 5: the mirrors' close-ups stand inside it). */
+const ring = (sp: Spec) => (sp.ver >= 5 ? { m: 168, d: 122, pad: 58 } : { m: 122, d: 88, pad: 58 });
+/** Width and height of the map (mapSVG), to draw it at its own proportions. */
+export function mapSize(sp: Spec): [number, number] {
+  const { m, pad } = ring(sp);
+  return [sp.L * 100 + 2 * (m + pad), 2 * (sp.W * 50 + m + pad)];
+}
 /** Top-down walk-around map: front on the left, the vehicle's left side at the bottom. */
 export function mapSVG(sp: Spec, frames: Frame[], c: { ink: string; ink2: string; paper: string; page: string }): string {
-  const L = sp.L * 100, Wh = sp.W * 50, m = 122, d = 88, pad = 58, rr = 44;
-  const vb = [-m - pad, -Wh - m - pad, L + 2 * (m + pad), 2 * (Wh + m + pad)];
+  const L = sp.L * 100, Wh = sp.W * 50, { m, d, pad } = ring(sp), rr = 44;
+  const vb = [-m - pad, -Wh - m - pad, ...mapSize(sp)];
   const hood = sp.b.hood * 100;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map(r1).join(' ')}">`;
   s += `<rect x="${-m}" y="${r1(-Wh - m)}" width="${r1(L + 2 * m)}" height="${r1(2 * (Wh + m))}" rx="${r1(m * 0.9)}" fill="none" stroke="${c.ink2}" stroke-width="3" stroke-dasharray="10 12"/>`;
@@ -629,11 +695,21 @@ export function mapSVG(sp: Spec, frames: Frame[], c: { ink: string; ink2: string
   s += `<rect x="0" y="${r1(-Wh)}" width="${r1(L)}" height="${r1(2 * Wh)}" rx="24" fill="${c.paper}" stroke="${c.ink}" stroke-width="5"/>`;
   const gx = Math.max(hood, 30);
   s += `<path d="M${r1(gx)} ${r1(-Wh + 14)} L${r1(gx)} ${r1(Wh - 14)} M${r1(gx + 46)} ${r1(-Wh + 14)} L${r1(gx + 46)} ${r1(Wh - 14)}" fill="none" stroke="${c.ink}" stroke-width="3"/>`;
-  s += `<rect x="${r1(gx + 20)}" y="${r1(-Wh - 26)}" width="22" height="18" rx="4" fill="${c.ink}"/><rect x="${r1(gx + 20)}" y="${r1(Wh + 8)}" width="22" height="18" rx="4" fill="${c.ink}"/>`;
+  // The mirrors: where they are on this vehicle (ver 5, with their close-ups), else just behind the bonnet.
+  const mb = sp.ver >= 5 ? mirrorBox(sp) : null, mx = mb ? (mb.x0 + mb.x1) * 50 : gx + 31;
+  s += `<rect x="${r1(mx - 11)}" y="${r1(-Wh - 26)}" width="22" height="18" rx="4" fill="${c.ink}"/><rect x="${r1(mx - 11)}" y="${r1(Wh + 8)}" width="22" height="18" rx="4" fill="${c.ink}"/>`;
   const ax = Math.min(L * 0.62, gx + 200), aw = Math.min(110, L * 0.18);
   s += `<path d="M${r1(ax)} 0 L${r1(ax + aw)} -30 L${r1(ax + aw)} 30 Z" fill="${c.ink}" fill-opacity="0.25"/>`;
   frames.forEach((f) => {
     let x = 0, y = 0, tx = 0, ty = 0;
+    if (f.kind === 'mirror') {
+      // Close to the mirror, ahead of it (the cover) or behind it (the glass), drawn smaller and without an arrow.
+      const q = 32, my = (f.side === 'left' ? 1 : -1) * (Wh + 62);
+      x = mx + (f.part === 'cover' ? -46 : 46);
+      s += `<circle cx="${r1(x)}" cy="${r1(my)}" r="${q}" fill="${c.ink}"/>`
+        + `<text x="${r1(x)}" y="${r1(my + 12)}" text-anchor="middle" font-size="34" font-weight="700" fill="${c.paper}">${f.n}</text>`;
+      return;
+    }
     if (f.kind === 'front') { x = -m; y = 0; tx = 0; ty = 0; }
     else if (f.kind === 'rear') { x = L + m; y = 0; tx = L; ty = 0; }
     else if (f.kind === 'side') {
@@ -662,7 +738,7 @@ export function attrPills(sp: Spec, attrs: Partial<VehicleAttrs> | null, nFrames
     p.push(r === 'yes' ? t('Right: sliding door') : r === 'no' ? t('Right: no sliding door') : t('Right: not seen'));
   }
   p.push(t(REAR_PILL[sp.rear]));
-  if (sp.fam) p.push(t('Outline: {model}', { model: sp.fam.name }));
+  if (sp.exact || sp.fam) p.push(t('Outline: {model}', { model: sp.exact ? sp.exact.name : sp.fam!.name }));
   if (nFrames) p.push(tp(nFrames, '{n} frame', '{n} frames'));
   return p;
 }

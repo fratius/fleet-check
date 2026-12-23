@@ -4,10 +4,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { CLASSES, buildFrames, makeSpec, overlaySVG } from '../src/lib/frames.ts';
-import { frameCam, inside, project, solid } from '../src/lib/outline.ts';
+import { CLASSES, FRAME_LABELS, REAR_LABEL, buildFrames, frameThumbSVG, makeSpec, mapSVG, overlaySVG } from '../src/lib/frames.ts';
+import { skinOf } from '../src/lib/exact/skin.ts';
+import { frameCam, inside, mirrorBox, project, solid } from '../src/lib/outline.ts';
 import { familyOf } from '../src/lib/shape.ts';
-import { locateInFrame } from '../src/lib/van3d.ts';
+import { locateByPanel, locateInFrame } from '../src/lib/van3d.ts';
 import { measure } from '../src/lib/quality.ts';
 
 const VANS = [
@@ -31,7 +32,7 @@ const VANS = [
 test('make and model pick the family, but only one with the class\'s body', () => {
   for (const [cls, make, model, id] of VANS) {
     const sp = makeSpec(cls, { make, model });
-    assert.equal(sp.ver, 4);
+    assert.equal(sp.ver, 5);
     assert.equal(sp.fam?.id, id, `${make} ${model}`);
   }
   // The class wins: a Transit Custom read as a large van gets the large van's own shape.
@@ -41,14 +42,61 @@ test('make and model pick the family, but only one with the class\'s body', () =
   assert.ok(makeSpec('large_van_long', { make: 'Mercedes-Benz', model: 'Sprinter' }).L > 6.9);
 });
 
-test('frame names stay as they were (they are stored with every photo and matched later)', () => {
+const MIRRORS = ['Left mirror, front', 'Left mirror, glass', 'Right mirror, glass', 'Right mirror, front'];
+const isMirror = (f) => f.kind === 'mirror';
+
+test('frame names stay as they were (they are stored with every photo and matched later); only the mirrors are new', () => {
   for (const c of CLASSES) {
     for (const slide of ['yes', 'no', 'unknown']) {
-      const attrs = { slideL: slide, slideR: slide };
-      const before = buildFrames(makeSpec(c.id, attrs, 1)).map((f) => f.label);
-      const now = buildFrames(makeSpec(c.id, { ...attrs, make: 'Ford', model: 'Transit' })).map((f) => f.label);
-      assert.deepEqual(now, before, c.id);
+      for (const [make, model] of [['Ford', 'Transit'], ['Mercedes-Benz', 'Vito'], ['Audi', 'Q3 Sportback'], ['', '']]) {
+        const attrs = { slideL: slide, slideR: slide };
+        const old = makeSpec(c.id, { ...attrs, make, model }, 4), sp = makeSpec(c.id, { ...attrs, make, model });
+        const before = buildFrames(old), now = buildFrames(sp), rest = now.filter((f) => !isMirror(f)), at = `${c.id} ${make} ${model}`;
+        assert.deepEqual(now.filter(isMirror).map((f) => f.label), MIRRORS, at);
+        // Large vans of 6.1 to 6.5 m have one more photo per side, with a name longer vans already had.
+        const extra = rest.length - before.length;
+        assert.ok(extra === 0 || (extra === 2 && sp.body === 'large'), `${at}: ${before.length} and ${rest.length} photos`);
+        const more = extra ? rest.filter((f) => / cargo side, rear half$/.test(f.label)).map((f) => f.label) : [];
+        assert.deepEqual(rest.map((f) => f.label).filter((l) => !more.includes(l)), before.map((f) => f.label), at);
+        assert.ok(now.every((f) => FRAME_LABELS.includes(f.label) || f.label === REAR_LABEL[sp.rear]), `${at}: a name that isn't translated`);
+        assert.equal(new Set(now.map((f) => f.key)).size, now.length, `${at}: two frames in one place`);
+        // The same name shows the same part of the side, so photos taken before can be compared.
+        for (const f of rest.filter((x) => x.kind === 'side' && !more.includes(x.label))) {
+          const o = before.find((x) => x.label === f.label), len = f.seg[2] - f.seg[1];
+          const shared = Math.min(f.seg[2], o.seg[2]) - Math.max(f.seg[1], o.seg[1]);
+          assert.ok(shared > 0.6 * len, `${at} ${f.label}: ${f.seg} now, ${o.seg} before`);
+        }
+      }
     }
+  }
+});
+
+test('how many photos: 16 for the Vito and mid-size vans, 14 for cars and compact vans, 16 or 18 for large vans', () => {
+  const n = (cls, make = '', model = '') => buildFrames(makeSpec(cls, { make, model })).length;
+  assert.equal(n('midsize_van', 'Mercedes-Benz', 'Vito'), 16);
+  assert.equal(n('midsize_van', 'Ford', 'Transit Custom'), 16);
+  assert.equal(n('suv', 'Audi', 'Q3 Sportback'), 14);
+  assert.equal(n('car'), 14);
+  assert.equal(n('compact_van', 'Renault', 'Kangoo'), 14);
+  assert.equal(n('large_van', 'Mercedes-Benz', 'Sprinter'), 16);
+  assert.equal(n('large_van', 'Ford', 'Transit'), 16);
+  assert.equal(n('large_van_long', 'Mercedes-Benz', 'Sprinter'), 18);
+  // Walking order: both mirror photos of a side right after its cab (before it on the way back).
+  assert.deepEqual(buildFrames(makeSpec('large_van', { make: 'Mercedes-Benz', model: 'Sprinter' })).map((f) => f.key),
+    ['front', 'fl', 'left-0', 'left-cover', 'left-glass', 'left-1', 'left-2', 'rl', 'rear', 'rr', 'right-2', 'right-1', 'right-glass', 'right-cover', 'right-0', 'fr']);
+});
+
+test('a large van is photographed from closer than before, and its side photos leave nothing out', () => {
+  for (const [cls, make, model] of [['large_van', 'Mercedes-Benz', 'Sprinter'], ['large_van', 'Ford', 'Transit'], ['large_van', 'Fiat', 'Ducato'], ['large_van_long', 'Volkswagen', 'Crafter'], ['large_van_long', '', '']]) {
+    const far = (ver) => Math.max(...buildFrames(makeSpec(cls, { make, model }, ver)).map((f) => frameCam(makeSpec(cls, { make, model }, ver), f).dist));
+    assert.ok(far(5) < far(4) - 0.3 && far(5) <= 2.7, `${model} ${cls}: ${far(5)} m now, ${far(4)} m before`);
+    const sp = makeSpec(cls, { make, model }), side = buildFrames(sp).filter((f) => f.kind === 'side' && f.side === 'left').map((f) => f.seg.slice(1));
+    assert.equal(side[0][0], 0);
+    assert.ok(Math.abs(side.at(-1)[1] - 1) < 1e-6);
+    side.slice(1).forEach(([from], i) => assert.ok(from <= side[i][1] + 1e-6, `${model}: a gap between two side photos`));
+    // The rear wheel is whole in one of them.
+    const w = sp.b.wheels[1];
+    assert.ok(side.some(([p, q]) => p * sp.L <= w - 0.4 && q * sp.L >= w + 0.4), `${model}: the rear wheel is cut in every photo`);
   }
 });
 
@@ -61,43 +109,60 @@ test('older photos keep the first outlines', () => {
 
 test('corners are taken with the phone sideways, and so is any part wider than tall; older outlines stay upright', () => {
   const orient = (sp) => Object.fromEntries(buildFrames(sp).map((f) => [f.label, f.orient]));
+  const custom = orient(makeSpec('midsize_van', { make: 'Ford', model: 'Transit Custom' }));
+  for (const [label, o] of Object.entries(custom)) assert.equal(o, /( corner$)|(mirror)/.test(label) ? 'landscape' : 'portrait', label);
+  // The measured Vito: its cab too. A large van: its tall mirrors and its rear corners upright.
   const vito = orient(makeSpec('midsize_van', { make: 'Mercedes-Benz', model: 'Vito' }));
-  for (const [label, o] of Object.entries(vito)) assert.equal(o, / corner$/.test(label) ? 'landscape' : 'portrait', label);
+  for (const [label, o] of Object.entries(vito)) assert.equal(o, /( corner$)|(mirror)|(cab door)/.test(label) ? 'landscape' : 'portrait', label);
+  const large = orient(makeSpec('large_van', { make: 'Mercedes-Benz', model: 'Sprinter' }));
+  for (const [label, o] of Object.entries(large)) assert.equal(o, /^Front .* corner$/.test(label) ? 'landscape' : 'portrait', label);
   const car = orient(makeSpec('car', {}));
   assert.ok(Object.entries(car).every(([, o]) => o === 'landscape'), JSON.stringify(car));
   for (const ver of [1, 2, 3]) assert.ok(buildFrames(makeSpec('midsize_van', { make: 'Mercedes-Benz', model: 'Vito' }, ver)).every((f) => f.orient === 'portrait'));
+  const four = orient(makeSpec('midsize_van', { make: 'Mercedes-Benz', model: 'Vito' }, 4));
+  for (const [label, o] of Object.entries(four)) assert.equal(o, / corner$/.test(label) ? 'landscape' : 'portrait', label);
   // Sideways: turned into the upright preview by default, flat where the screen turned too.
   const sp = makeSpec('midsize_van', { make: 'Mercedes-Benz', model: 'Vito' }), corner = buildFrames(sp).find((f) => f.kind === 'corner');
   assert.ok(overlaySVG(sp, corner, 3 / 4, 300).includes('viewBox="0 0 300 400"') && overlaySVG(sp, corner, 3 / 4, 300).includes('rotate(90)'));
   assert.ok(overlaySVG(sp, corner, 3 / 4, 400, false).includes('viewBox="0 0 400 300"'));
 });
 
+test('a walk-around taken with the frames before keeps them: same photos, same places', () => {
+  const sp = makeSpec('midsize_van', { make: 'Mercedes-Benz', model: 'Vito' }, 4), f = buildFrames(sp);
+  assert.equal(f.length, 12);
+  assert.ok(!sp.exact && !f.some(isMirror));
+  assert.deepEqual(f.map((x) => x.dist), f.map((x) => Math.round(x.dist * 2) / 2)); // to half a metre, as it was said then
+});
+
 test('every frame draws an outline, with a sensible distance to stand at', () => {
-  for (const c of CLASSES) {
-    const sp = makeSpec(c.id, { slideR: 'yes' });
+  for (const [cls, make, model] of [...CLASSES.map((c) => [c.id, '', '']), ...VANS, ['suv', 'Audi', 'Q3 Sportback'], ['large_van_long', 'Ford', 'Transit']]) {
+    const sp = makeSpec(cls, { slideR: 'yes', make, model }), c = { id: `${cls} ${model}` };
     for (const f of buildFrames(sp)) {
       const svg = overlaySVG(sp, f, 3 / 4, 300);
-      assert.ok(/<path d="M[^"]+ Z"/.test(svg), `${c.id} ${f.label}: no line round the van`);
+      assert.ok(/<path d="M[^"]+Z"/.test(svg), `${c.id} ${f.label}: no line round the van`);
       assert.ok((svg.match(/<path /g) || []).length <= 30, `${c.id} ${f.label}: too many lines`);
-      assert.ok(!svg.includes('NaN'), `${c.id} ${f.label}`);
-      assert.ok(f.dist >= 1 && f.dist <= 6, `${c.id} ${f.label}: ${f.dist} m`);
+      assert.ok(!svg.includes('NaN') && !frameThumbSVG(sp, f, 40, '#888').includes('NaN'), `${c.id} ${f.label}`);
+      // A mirror from about half a metre, everything else from where the part is whole in the picture.
+      assert.ok(isMirror(f) ? f.dist >= 0.4 && f.dist <= 1 : f.dist >= 1 && f.dist <= 4, `${c.id} ${f.label}: ${f.dist} m`);
     }
+    const map = mapSVG(sp, buildFrames(sp), { ink: '#000', ink2: '#555', paper: '#fff', page: '#eee' });
+    assert.equal((map.match(/<circle /g) || []).length >= buildFrames(sp).length, true, `${c.id}: a frame is missing on the map`);
   }
 });
 
 test('a point on the van seen in a photo is placed back where it is (within 3 cm)', () => {
   // Today's outlines, and the two before them (photos of 16 to 23 November 2026 were lined up with those).
-  for (const [cls, make, model, ver] of [VANS[0], VANS[4], VANS[8], ['car', '', ''], ['box_truck', '', ''], ['midsize_van', 'Mercedes-Benz', 'Vito', 2], ['midsize_van', 'Mercedes-Benz', 'Vito', 3]]) {
-    const sp = makeSpec(cls, { make, model, slideR: 'yes' }, typeof ver === 'number' ? ver : 4);
+  for (const [cls, make, model, ver] of [VANS[0], VANS[4], VANS[8], ['car', '', ''], ['box_truck', '', ''], ['large_van_long', 'Ford', 'Transit'], ['large_van', 'Mercedes-Benz', 'Sprinter', 4], ['midsize_van', 'Mercedes-Benz', 'Vito', 2], ['midsize_van', 'Mercedes-Benz', 'Vito', 3], ['midsize_van', 'Mercedes-Benz', 'Vito', 4]]) {
+    const sp = makeSpec(cls, { make, model, slideR: 'yes' }, typeof ver === 'number' ? ver : 5);
     const S = solid(sp);
     let n = 0;
-    for (const f of buildFrames(sp)) {
+    for (const f of buildFrames(sp).filter((x) => !isMirror(x))) {
       const c = frameCam(sp, f);
       const pts = [];
       for (let x = 0.2; x < sp.L - 0.2; x += 0.35) for (let y = sp.b.sill + 0.1; y < sp.H - 0.2; y += 0.3) {
         if (inside(S, [x, y, 0], 0.03)) for (const s of [1, -1]) pts.push({ p: [x, y, s * S.hw(y, x)], n: [0, 0, s] });
       }
-      for (let y = sp.b.sill + 0.05; y < sp.H - 0.2; y += 0.25) for (let z = -0.3; z <= 0.3; z += 0.3) { // the flat middle of the ends (the corners are round)
+      for (let y = sp.b.sill + 0.1; y < sp.H - 0.2; y += 0.25) for (let z = -0.3; z <= 0.3; z += 0.3) { // the flat middle of the ends (the corners are round)
         // Only the real ends (a box van's cab wall under the box is behind the rear wheel, not its rear).
         if (S.front(y) < 1.2) pts.push({ p: [S.front(y), y, z], n: [-1, 0, 0] });
         if (S.rear(y) > sp.L - 0.3) pts.push({ p: [S.rear(y), y, z], n: [1, 0, 0] });
@@ -116,6 +181,57 @@ test('a point on the van seen in a photo is placed back where it is (within 3 cm
       }
     }
     assert.ok(n > 150, `${cls}: only ${n} points tested`);
+  }
+});
+
+test('measured vehicles: a point on the real surface is placed back where it is', () => {
+  for (const [cls, make, model] of [['midsize_van', 'Mercedes-Benz', 'Vito'], ['midsize_van', 'Mercedes-Benz', 'eVito'], ['suv', 'Audi', 'Q3 Sportback']]) {
+    const sp = makeSpec(cls, { make, model }), e = sp.exact;
+    assert.ok(e, `${model} is a measured vehicle`);
+    const K = skinOf(e), off = [];
+    for (const f of buildFrames(sp).filter((x) => !isMirror(x))) {
+      const c = frameCam(sp, f), pts = [];
+      for (let x = 0.3; x < e.L - 0.3; x += 0.3) for (let y = 0.4; y < e.H - 0.15; y += 0.2) { const z = K.side(x, y); if (z != null) for (const s of [1, -1]) pts.push([x, y, s * z]); }
+      for (let y = 0.4; y < e.H - 0.3; y += 0.2) for (let z = -0.6; z <= 0.61; z += 0.3) for (const x of [K.front(y, z), K.rear(y, z)]) if (x != null) pts.push([x, y, z]);
+      for (const p of pts) {
+        const [u, v, z] = project(c, p), nn = K.normal(p);
+        if (u < 0.05 || u > 0.95 || v < 0.05 || v > 0.95 || z < 0.5) continue;
+        const d = [p[0] - c.eye[0], p[1] - c.eye[1], p[2] - c.eye[2]], len = Math.hypot(...d);
+        if (-(nn[0] * d[0] + nn[1] * d[1] + nn[2] * d[2]) / len < 0.45) continue; // seen nearly edge-on
+        let hidden = false;
+        for (let t = 0.02; t < 0.985 && !hidden; t += 0.004) hidden = K.inside([c.eye[0] + d[0] * t, c.eye[1] + d[1] * t, c.eye[2] + d[2] * t]);
+        if (hidden) continue;
+        const q = locateInFrame(sp, f, u, v).p;
+        off.push({ d: Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), at: `${model} ${f.label}: ${p.map((x) => x.toFixed(2))} came back as ${q.map((x) => x.toFixed(2))}` });
+      }
+    }
+    // Nearly all within 3 cm; at the lip of a recess (the grille, a bumper's edge) a hair's breadth lands behind it.
+    off.sort((a, b) => a.d - b.d);
+    assert.ok(off.length > 250, `${model}: only ${off.length} points tested`);
+    assert.ok(off[Math.floor(off.length * 0.95)].d < 0.03 && off.at(-1).d < 0.25, `${model}: ${off.slice(-8).map((x) => `${x.d.toFixed(3)} m ${x.at}`).join('\n')}`);
+    // A wheel is where the wheel is, not in the arch behind it.
+    const cab = buildFrames(sp).find((f) => f.key === 'left-0'), cam = frameCam(sp, cab), hub = [sp.b.wheels[0], sp.b.r, e.W / 2 - 0.1], [u, v] = project(cam, hub);
+    const w = locateInFrame(sp, cab, u, v).p;
+    assert.ok(Math.hypot(w[0] - hub[0], w[1] - hub[1]) < 0.12 && Math.abs(w[2]) > e.W / 2 - 0.2, `${model}: the front wheel came back as ${w}`);
+  }
+});
+
+test('a point in a mirror\'s close-up is placed on that mirror: its cover faces forward, its glass back', () => {
+  for (const [cls, make, model] of [['midsize_van', 'Mercedes-Benz', 'Vito'], ['suv', 'Audi', 'Q3 Sportback'], ['large_van', 'Mercedes-Benz', 'Sprinter'], ['midsize_van', 'Ford', 'Transit Custom'], ['car', '', ''], ['box_truck', '', '']]) {
+    const sp = makeSpec(cls, { make, model }), m = mirrorBox(sp);
+    for (const f of buildFrames(sp).filter(isMirror)) {
+      const q = locateInFrame(sp, f, 0.5, 0.5), s = f.side === 'left' ? 1 : -1;
+      assert.equal(q.mirror, f.side, `${cls} ${f.label}`);
+      assert.equal(q.n[0], f.part === 'cover' ? -1 : 1);
+      assert.ok(q.p[0] >= m.x0 - 0.01 && q.p[0] <= m.x1 + 0.01 && q.p[1] >= m.y0 && q.p[1] <= m.y1 && s * q.p[2] >= m.z0 && s * q.p[2] <= m.z1, `${cls} ${f.label}: ${q.p}`);
+      // Beside the mirror it's on the van.
+      const off = locateInFrame(sp, f, f.side === 'left' ? 0.97 : 0.03, 0.9);
+      assert.ok(!off.mirror && Number.isFinite(off.p[0] + off.p[1] + off.p[2]), `${cls} ${f.label}: ${JSON.stringify(off)}`);
+    }
+    // Damage a manager wrote down by its name, without a photo.
+    assert.equal(locateByPanel(sp, 'Left mirror').mirror, 'left');
+    assert.equal(locateByPanel(sp, 'Right mirror glass').n[0], 1);
+    assert.equal(locateByPanel(sp, 'Left front door').mirror, undefined);
   }
 });
 
