@@ -14,7 +14,7 @@ jobs:
   layout:
     name: Cold start ${{ matrix.n }}
     runs-on: ubuntu-24.04
-    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4] } }
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,7 +44,7 @@ jobs:
           echo "SMTP_URL=none" >> functions/.secret.local
           echo "STRIPE_SECRET_KEY=not-used-in-tests" >> functions/.secret.local
           echo "STRIPE_WEBHOOK_SECRET=whsec_not_used_in_tests" >> functions/.secret.local
-          for i in $(seq 1 11); do APP_DIR="$PWD/dist-e2e" npx -y "$FIREBASE_TOOLS" emulators:exec --only auth,firestore,functions,storage --project demo-fleet-check "npm --prefix tests run layout" 2>&1 | tee -a layout.log | grep -E "COLD" || true; done
+          for i in $(seq 1 9); do APP_DIR="$PWD/dist-e2e" npx -y "$FIREBASE_TOOLS" emulators:exec --only auth,firestore,functions,storage --project demo-fleet-check "npm --prefix tests run layout" 2>&1 | tee -a layout.log | grep -E "COLD" || true; done
       - name: Show failures
         if: always()
         run: |

@@ -228,16 +228,18 @@ test('hunt: a van tapped right after the app opens, cold', async () => {
     addEventListener('popstate', () => say('popstate ' + location.href));
     new MutationObserver(() => { const n = document.querySelectorAll('[role=button][aria-label^="B-LY 1"]').length, h = document.querySelectorAll('[data-testid=header-back]').length, k = `${n}/${h}/${document.querySelectorAll('[role=progressbar]').length}`; if (k !== window.__k) { window.__k = k; say(`rows/back/wheels ${k} at ${location.pathname}`); } }).observe(document.documentElement, { childList: true, subtree: true });
   });
-  t0 = Date.now();
-  await page.goto(`${URL0}/`);
-  await page.locator('[role=button][aria-label^="B-LY 1"] >> visible=true').first().click({ timeout: 30_000 });
-  const clicked = Date.now() - t0;
-  const ok = await page.locator(`[aria-label="${back}"] >> visible=true`).first().waitFor({ timeout: 15_000 }).then(() => true, () => false);
-  if (ok) console.log(`COLD ok, clicked ${clicked}, back ${Date.now() - t0}`);
-  else {
-    const s = await page.evaluate(() => ({ url: location.href, lang: document.documentElement.lang, text: document.getElementById('root').innerText.replace(/\s+/g, ' ').slice(0, 500),
-      header: [...document.querySelectorAll('[data-testid=header-back]')].map((e) => `${e.getAttribute('aria-label')} ${JSON.stringify(e.getBoundingClientRect())}`) }));
-    console.log(`COLD FAILED clicked ${clicked}`, JSON.stringify(s), JSON.stringify(nav), JSON.stringify(errors)); for (const l of log) console.log(`COLD log ${l}`);
+  for (let round = 0; round < 8; round++) {
+    for (const [what, url, row] of [['van', '/', '[role=button][aria-label^="B-LY 1"] >> visible=true'], ['person', '/people', 'text=/Maximilian/ >> visible=true']]) {
+      log.length = 0; nav.length = 0; t0 = Date.now();
+      await page.goto(`${URL0}${url}`);
+      await page.locator(row).first().click({ timeout: 30_000 });
+      const clicked = Date.now() - t0;
+      const ok = await page.locator(`[aria-label="${back}"] >> visible=true`).first().waitFor({ timeout: 15_000 }).then(() => true, () => false);
+      if (ok) { console.log(`COLD ok ${round} ${what}, clicked ${clicked}, back ${Date.now() - t0}`); await page.waitForTimeout(1000); continue; }
+      const st = await page.evaluate(() => ({ url: location.href, lang: document.documentElement.lang, text: document.getElementById('root').innerText.replace(/\s+/g, ' ').slice(0, 700),
+        header: [...document.querySelectorAll('[data-testid=header-back]')].map((e) => `${e.getAttribute('aria-label')} ${JSON.stringify(e.getBoundingClientRect())}`) }));
+      console.log(`COLD FAILED ${round} ${what} clicked ${clicked}`, JSON.stringify(st), JSON.stringify(nav), JSON.stringify(errors)); for (const l of log) console.log(`COLD log ${l}`);
+    }
   }
   await ctx.close();
 });
