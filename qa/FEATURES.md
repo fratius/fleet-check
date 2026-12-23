@@ -554,6 +554,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 3.23 (23 Dec 2026, blind test) After a move the new manager reads the earlier drivers' names on the van's page
   only. Their own pages stay closed ("Not available") while they work at another station: never "Left the company",
   never their record.
+- SHOULD 3.24 (23 Dec 2026, blind test) "In this time" on a van's Drivers tab counts the handover's own pick-up and
+  drop-off walk-arounds and the checks of their photos, also when the check came after the drop-off.
 - SHOULD 14.33 (1 Dec 2026) Once a garage appointment's time has come, the Fleet van card and the driver's garage
   card show that time ("Garage: Today, 09:30") instead of "Garage: Now"; it still goes 12 hours after.
 

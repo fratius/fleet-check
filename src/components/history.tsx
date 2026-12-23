@@ -13,6 +13,7 @@ import { VideoHandover } from '@/components/video';
 import { flash } from '@/lib/flash';
 import { comma, fwd, t, tp } from '@/lib/i18n';
 import { AiError, ai, failText } from '@/lib/store';
+import { duringHandover } from '@/lib/damage';
 import { handoverText } from '@/lib/says';
 import { ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member, type VanMove, type Vehicle } from '@/lib/types';
 import { vanName, vanAlias } from '@/lib/vans';
@@ -76,10 +77,8 @@ export function HistoryRow({ a, show, first }: { a: Assignment; show: 'driver' |
   const c = useColors();
   const open = a.end == null;
   const end = a.end ?? Date.now();
-  // What happened to the van while this person had it (from the records loaded in the app).
-  const inside = (t: number) => t >= a.start && t <= end;
-  const walks = s.walks.filter((w) => w.vehicleId === a.vehicleId && inside(w.createdAt));
-  const checks = s.checks.filter((k) => k.vehicleId === a.vehicleId && inside(k.createdAt));
+  // What happened to the van while this person had it, with its pick-up and drop-off (from the records loaded in the app).
+  const { walks, checks } = duringHandover(a, s.walks, s.checks, end);
   const damage = checks.reduce((n, k) => n + approvedDamage(k).length, 0);
   const canOpen = show === 'driver' ? s.staff || a.driverId === s.user?.uid : s.vehicles.some((v) => v.id === a.vehicleId);
   // The reader's own time with the van says "You", never their own name (blind test, cause 5.4; MUST 14.7).

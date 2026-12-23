@@ -144,7 +144,7 @@ export function UploadsStrip() {
   if (!mine.length && s.offlineAt) {
     return (
       <View style={{ backgroundColor: MARKER, paddingHorizontal: 14, paddingVertical: 7, borderTopWidth: 2, borderColor: '#000' }}>
-        <Text numberOfLines={2} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18, color: '#000' }}>{t('No connection. Showing what this phone last saw ({when}). Changes you make wait here and go through by themselves.', { when: fmtWhen(s.offlineAt) })}</Text>
+        <Text numberOfLines={5} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18, color: '#000' }}>{t('No connection. Showing what this phone last saw ({when}). Changes you make wait here and go through by themselves.', { when: fmtWhen(s.offlineAt) })}</Text>
       </View>
     );
   }
@@ -161,7 +161,7 @@ export function UploadsStrip() {
   return (
     <Pressable accessibilityRole="link" disabled={!mine.length} onPress={() => router.push('/uploads')}
       style={{ backgroundColor: bg, paddingHorizontal: 14, paddingVertical: 7, borderTopWidth: 2, borderColor: failed || waiting ? '#000' : c.ink }}>
-      <Text numberOfLines={2} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18, color: fg }}>{text}</Text>
+      <Text numberOfLines={4} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18, color: fg }}>{text}</Text>
     </Pressable>
   );
 }

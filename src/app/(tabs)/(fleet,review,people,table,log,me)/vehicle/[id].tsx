@@ -376,7 +376,7 @@ export default function VehicleScreen() {
         <View style={{ gap: 6 }}>
           <T v="h3">{t('Body')}</T>
           <Row gap={6}>{attrPills(sp, v, undefined).map((p) => <Pill key={p} text={t(p)} />)}</Row>
-          <T v="small">{t('Sets the photo frames of a walk-around. Change it under Name, plate and type.')}</T>
+          <T v="small">{t('Sets the photo frames of a walk-around. Change it under Plate, name and type.')}</T>
         </View>
       ) : null}
 
