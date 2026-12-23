@@ -261,6 +261,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 5.38 (23 Dec 2026) Mirror photos are compared by the AI with the earlier photo of the same mirror; the first
   walk-around that has them is their start. What a mirror only reflects isn't damage. All other photos keep their
   names, so they go on being compared with the walk-arounds before.
+- MUST 5.41 (23 Dec 2026, blind test) Every thin line of the Vito's and the Q3 Sportback's outlines ends on another line
+  or leaves the picture; none stops beside one or turns back in.
 
 ## 6. Review and the damage record
 
@@ -400,6 +402,12 @@ a decision about what the app must do, so it goes in a pull request of its own t
   decision in a damage review, a van's new name), and what's saved later is what was tapped.
 - MUST 11.14 (23 Dec 2026, blind test) Without a connection no page says there is nothing where it can't know: a van's
   damage and drivers show what the phone last saw, the Data tab says it comes once back online instead of zeros.
+- MUST 11.15 (23 Dec 2026, blind test) Changes of the same thing go through in the order they were made, also when the
+  page was loaded again or a second tab was used in between. None is refused because a later one overtook it.
+- MUST 11.16 (23 Dec 2026, blind test) "No connection" and how many changes wait are said also while something on this
+  phone stopped; what stopped has its own line below. Signing out counts only what still goes through by itself.
+- MUST 11.17 (23 Dec 2026, blind test) What the server refuses at once with a connection (a service at 0 km) is refused
+  at once without one too, where the phone can know it.
 
 ## 12. Languages
 
@@ -565,6 +573,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
   drop-off walk-arounds and the checks of their photos, also when the check came after the drop-off.
 - SHOULD 14.33 (1 Dec 2026) Once a garage appointment's time has come, the Fleet van card and the driver's garage
   card show that time ("Garage: Today, 09:30") instead of "Garage: Now"; it still goes 12 hours after.
+- SHOULD 14.34 (23 Dec 2026, blind test) "12 min ago" goes on counting while the page stays open: on the refuel and wash
+  pages, their cards, and in Review.
 
 ## 15. The website (fratius.com)
 
