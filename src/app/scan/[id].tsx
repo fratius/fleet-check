@@ -34,7 +34,7 @@ function Btn({ title, onPress, kind = 'outline', disabled }: { title: string; on
   const fg = kind === 'marker' || kind === 'armed' ? '#000' : '#fff';
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 46, minWidth: 46, paddingHorizontal: 14, borderRadius: 4, borderWidth: kind === 'ghost' ? 0 : 2,
+      style={({ pressed }) => ({ minHeight: 46, minWidth: 46, paddingHorizontal: kind === 'ghost' ? 2 : 14, borderRadius: 4, borderWidth: kind === 'ghost' ? 0 : 2,
         borderColor: kind === 'outline' ? 'rgba(255,255,255,0.7)' : bg, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
       <Text style={{ fontFamily: F.cond, fontSize: hs(19), color: fg, textDecorationLine: kind === 'ghost' ? 'underline' : 'none' }}>{title}</Text>
     </Pressable>
@@ -411,16 +411,20 @@ export default function ScanScreen() {
       setSaveDetail(failDetail(e));
     }
   };
+  const title = phase === 'summary' || phase === 'saving' ? (ho === 'pickup' ? t('Pick-up photos') : ho === 'dropoff' ? t('Drop-off photos') : t('Walk-around done')) : t(f.label);
+  // A long name gets a line of its own under the buttons: its end tells a mirror's cover from its glass.
+  const long = title.length > 15;
   const header = (
     <View style={{ paddingHorizontal: 12, paddingTop: 6, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Btn title={t('Close')} onPress={close} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={st.step} numberOfLines={1}>{phase === 'summary' || phase === 'saving' ? vanName(v) : t('{van}, frame {n} of {total}', { van: vanName(v), n: f.n, total: frames.length })}</Text>
-          <Text style={st.name} numberOfLines={1}>{phase === 'summary' || phase === 'saving' ? (ho === 'pickup' ? t('Pick-up photos') : ho === 'dropoff' ? t('Drop-off photos') : t('Walk-around done')) : t(f.label)}</Text>
+          <Text style={st.step} numberOfLines={long ? 2 : 1}>{phase === 'summary' || phase === 'saving' ? vanName(v) : t('{van}, frame {n} of {total}', { van: vanName(v), n: f.n, total: frames.length })}</Text>
+          {long ? null : <Text style={st.name} numberOfLines={1}>{title}</Text>}
         </View>
         {phase === 'aim' && ready ? <Btn title={t('Light')} kind={torch ? 'marker' : 'outline'} onPress={() => setTorch(!torch)} /> : null}
       </View>
+      {long ? <Text style={[st.name, { fontSize: hs(20), lineHeight: hs(23) }]} numberOfLines={2}>{title}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 3 }}>
         {frames.map((fr, k) => {
           const sl = slots[k];
