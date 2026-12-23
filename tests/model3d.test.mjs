@@ -8,10 +8,13 @@ import { test } from 'node:test';
 
 import * as THREE from 'three';
 
+import { plates } from '../src/components/model3d/plates.ts';
 import { buildDamages } from '../src/lib/damage.ts';
 import { Q3_SPORTBACK } from '../src/lib/exact/q3-sportback.ts';
+import { skinOf } from '../src/lib/exact/skin.ts';
 import { VITO } from '../src/lib/exact/vito.ts';
 import { buildFrames, makeSpec } from '../src/lib/frames.ts';
+import { PLATE, plateArt } from '../src/lib/plate.ts';
 import { HOME_VIEW, VIEWS, WHOLE, behindBody, camera, locateByPanel, pinch, yawTo } from '../src/lib/van3d.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -106,6 +109,61 @@ test('the damage record puts a mirror photo\'s spot on that mirror, and other sp
   // Added by a manager without a photo: shown with that mirror's own close-up.
   assert.equal(d['k1:m0'].pos.mirror, 'left');
   assert.equal(d['k1:m0'].afterPhoto.label, 'Left mirror, front');
+});
+
+test('number plates: the number as saved, every letter and digit drawn, and it fits on the plate; no number, no plate', () => {
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789') {
+    const [q] = plateArt(c).chars;
+    assert.ok(q.ch === c && q.d, `${c} has no lines of its own`);
+  }
+  const read = (n) => { const a = plateArt(n); return [a.chars.map((q) => q.ch).join(''), a.country, a.seal !== null]; };
+  // A German number, however it was typed: the seal stands where the dash is written.
+  for (const n of ['M-FR 2026', 'm-fr 2026', 'M FR 2026', ' M - FR2026 ', 'M–FR 2026']) assert.deepEqual(read(n), ['MFR2026', 'D', true], n);
+  assert.deepEqual(read('TÜ-VS 96E'), ['TÜVS96E', 'D', true]);
+  const g = plateArt('M-FR 2026');
+  assert.ok(g.seal > g.chars[0].x + g.chars[0].w + PLATE.seal / 2 && g.seal < g.chars[1].x - PLATE.seal / 2, 'the seal is between the two parts');
+  // Other countries' numbers as they're written, without Germany's letter and seal.
+  assert.deepEqual(read('B 123 ABC'), ['B123ABC', null, false]);
+  assert.deepEqual(read('AB-123-CD'), ['AB-123-CD', null, false]);
+  assert.deepEqual(read('1234 BCD'), ['1234BCD', null, false]);
+  assert.deepEqual(read('СВ 1234 АК'), ['CB1234AK', null, false], 'Bulgarian letters');
+  assert.deepEqual(read('IKA-1234'), read('ΙΚΑ-1234'), 'Greek letters');
+  // Up to the 14 characters the app saves: always on the white part, evenly in the middle, narrower only when it must be.
+  for (const n of ['M-K 7', 'M-FR 2026', 'EBE-CL 212', 'GAP-DX 1234E', 'QUIET 4', 'WWWWWWWWWWWWWW', '1']) {
+    const a = plateArt(n), z = a.chars.at(-1), from = a.x, to = a.x + (z.x + z.w) * a.squeeze;
+    assert.ok(from >= PLATE.band + PLATE.free - 0.01 && to <= PLATE.w - PLATE.free + 0.01, `${n}: ${from} to ${to}`);
+    assert.ok(Math.abs(from - PLATE.band - (PLATE.w - to)) < 0.01, `${n}: not in the middle`);
+    assert.equal(a.squeeze < 1, n.length > 10, `${n}: ${a.squeeze}`);
+  }
+  for (const n of ['', '  ', ' - ', null, undefined]) assert.equal(plateArt(n), null);
+});
+
+test('number plates: at the front and the rear, on the body, and they read the right way round from outside', () => {
+  // Only where the plates are is looked at here; what is painted on them needs a browser (tests/offline.e2e.mjs, A9).
+  globalThis.Path2D = class { moveTo() {} arcTo() {} closePath() {} };
+  globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };
+  try {
+    for (const sp of [vito, q3]) {
+      const e = sp.exact, made = plates('M-FR 2026', e.model.plates, 1), W2 = PLATE.w / 2000, H2 = PLATE.h / 2000;
+      made.group.updateMatrixWorld(true);
+      assert.equal(made.group.children.length, 2);
+      made.group.children.forEach((one, i) => {
+        const at = (x, y) => new THREE.Vector3(x, y, 0).applyMatrix4(one.matrixWorld).toArray(), mid = at(0, 0), end = i ? 1 : -1, name = `${e.id} ${i ? 'rear' : 'front'}`;
+        assert.deepEqual(mid.map((v) => +v.toFixed(3)), e.model.plates[i].at);
+        const cam = camera(sp, VIEWS[i ? 'rear' : 'front'].yaw, 0.1, W, H), [l, r, up, low] = [at(-W2, 0), at(W2, 0), at(0, H2), at(0, -H2)].map((p) => cam.project(p));
+        assert.ok(l[0] < r[0] - 40 && Math.abs(l[1] - r[1]) < 2 && up[1] < low[1] - 5, `${name}: mirrored or upside down`);
+        assert.ok(cam.facing(mid, e.model.plates[i].n) > 0.95, `${name}: faces the wrong way`);
+        assert.ok(mid[1] > 0.4 && mid[1] < 1.1 && Math.abs(mid[2]) + W2 < e.W / 2, `${name}: ${mid}`);
+        // In front of the body everywhere (its surface is known to about a centimetre), and never far from it.
+        for (const [x, y] of [[0, 0], [-W2, H2], [W2, H2], [-W2, -H2], [W2, -H2]]) {
+          const p = at(x, y), s = skinOf(e)[i ? 'rear' : 'front'](p[1], p[2]), gap = (p[0] - s) * end;
+          assert.ok(gap > -0.012 && gap < 0.1, `${name}: ${(gap * 1000).toFixed(0)} mm from the body at ${p.map((v) => v.toFixed(2))}`);
+        }
+      });
+      made.free();
+      assert.equal(plates('', e.model.plates, 1), null);
+    }
+  } finally { delete globalThis.Path2D; delete globalThis.document; }
 });
 
 /** The parts of a GLB: its description, and the box round all its points in metres. */

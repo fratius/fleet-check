@@ -28,6 +28,11 @@ export interface Exact {
     file: string; bytes: number; shadow: string;
     /** The shadow picture's size on the ground, the height the camera looks at, and the light. */
     ground: number[]; mid: number; light: { top: number; amb: number; key: number };
+    /**
+     * Its number plates, front and rear, as measured: the middle of the plate, the way it faces, and its holder: how
+     * far it shows round the plate (below 0: hidden behind it) and how deep it is, so there's no gap to the body.
+     */
+    plates: { at: number[]; n: number[]; rim: number; back: number }[];
   };
   /**
    * The outermost surface seen from the left, the front, the rear and above (left and right are the same), as bytes in

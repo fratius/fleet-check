@@ -27,12 +27,13 @@ const isFace = (d: Line3 | Face3): d is Face3 => (d as Face3).kind !== undefined
  * view buttons; two fingers zoom. Tapping a dot selects it and shows `bubble` next to it. `focus` turns the vehicle to
  * face a dot.
  *
- * A measured vehicle (Spec.exact) shows its real 3D model (components/model3d), any other a drawing in its shape. The
- * drawing is also what shows while the model loads (paler, so it reads as loading), and what stays when it can't be
- * shown (no connection, an old phone). Both have the same camera, so every dot is in the same place.
+ * A measured vehicle (Spec.exact) shows its real 3D model (components/model3d) with its own `plate` on it, front and
+ * rear, any other a drawing in its shape. The drawing is also what shows while the model loads (paler, so it reads as
+ * loading), and what stays when it can't be shown (no connection, an old phone). Both have the same camera, so every
+ * dot is in the same place.
  */
-export function Van3D({ sp, dots, selected, onSelect, bubble, focus, height = 340 }: {
-  sp: Spec; dots: Dot[]; selected: string | null; onSelect: (key: string | null) => void;
+export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, height = 340 }: {
+  sp: Spec; plate?: string | null; dots: Dot[]; selected: string | null; onSelect: (key: string | null) => void;
   bubble?: React.ReactNode; focus?: { key: string; n: number } | null; height?: number;
 }) {
   const c = useColors();
@@ -208,7 +209,7 @@ export function Van3D({ sp, dots, selected, onSelect, bubble, focus, height = 34
           Platform.OS === 'web' ? ({ touchAction: 'pan-y', userSelect: 'none', cursor: 'grab' } as unknown as ViewStyle) : null]}>
         {file && cam && model !== 'off' ? (
           <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 2 }]}>
-            <ModelView key={file} model={sp.exact!.model} length={sp.L} w={cw} h={ch} shot={cam.shot} marks={marks}
+            <ModelView key={file} model={sp.exact!.model} length={sp.L} plate={plate || ''} w={cw} h={ch} shot={cam.shot} marks={marks}
               colors={{ paper: c.paper, dot: c.alert, dotOn: MARKER }} onState={(state) => setSeen({ file, state })} />
           </View>
         ) : null}

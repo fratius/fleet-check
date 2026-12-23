@@ -15,12 +15,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Exact } from '@/lib/exact/types';
 import type { Shot } from '@/lib/van3d';
 
+import { plates } from './plates';
+
 /** A damage's dot, where it is in the picture. `approx`: placed by the panel's name only (a dashed edge). */
 export interface Mark { key: string; no: string; x: number; y: number; on: boolean; approx: boolean }
 export type StageState = 'loading' | 'ready' | 'failed';
 export interface StageProps {
   /** The web app's address ('' in the web app itself), the model's files under it, and the vehicle's length. */
   base: string; model: Exact['model']; length: number;
+  /** The van's number, for its plates ('' = none: no plates). */
+  plate: string;
   w: number; h: number; shot: Shot; marks: Mark[];
   colors: { paper: string; dot: string; dotOn: string };
   onState: (s: StageState) => void | Promise<void>;
@@ -88,7 +92,7 @@ function load(url: string): Promise<THREE.Group> {
   return p;
 }
 
-interface Scene { aim(s: Shot, w: number, h: number): void; close(): void }
+interface Scene { aim(s: Shot, w: number, h: number): void; name(plate: string): void; close(): void }
 /** Sets the scene up on a canvas and tells how it goes: loading, ready (the first picture is drawn), failed. */
 function open(canvas: HTMLCanvasElement, base: string, model: Exact['model'], length: number, say: (s: StageState) => void): Scene {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -98,7 +102,7 @@ function open(canvas: HTMLCanvasElement, base: string, model: Exact['model'], le
   key.position.set(-3, 8, 5);
   scene.add(key);
   let env: THREE.WebGLRenderTarget | null = null, body: THREE.Group | null = null, shown = false, gone = false, frame = 0;
-  let now: { s: Shot; w: number; h: number } | null = null;
+  let now: { s: Shot; w: number; h: number } | null = null, tags: ReturnType<typeof plates> = null;
   const light = () => {
     env?.dispose();
     const pm = new THREE.PMREMGenerator(gl);
@@ -147,12 +151,19 @@ function open(canvas: HTMLCanvasElement, base: string, model: Exact['model'], le
       now = { s, w, h };
       draw();
     },
+    name(plate) {
+      if (tags) { scene.remove(tags.group); tags.free(); tags = null; }
+      try { tags = plates(plate, model.plates, Math.min(8, gl.capabilities.getMaxAnisotropy())); } catch (e) { console.warn('No plates on the model', e); }
+      if (tags) scene.add(tags.group);
+      draw();
+    },
     close() {
       gone = true;
       cancelAnimationFrame(frame);
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', back);
       if (body) scene.remove(body);
+      tags?.free();
       ground.geometry.dispose(); ground.material.map?.dispose(); ground.material.dispose();
       env?.dispose();
       gl.dispose();
@@ -161,7 +172,7 @@ function open(canvas: HTMLCanvasElement, base: string, model: Exact['model'], le
   };
 }
 
-export default function Stage({ base, model, length, w, h, shot, marks, colors, onState }: StageProps) {
+export default function Stage({ base, model, length, plate, w, h, shot, marks, colors, onState }: StageProps) {
   const holder = useRef<HTMLDivElement>(null), scene = useRef<Scene | null>(null);
   const tell = useRef(onState);
   useEffect(() => { tell.current = onState; }, [onState]);
@@ -175,6 +186,7 @@ export default function Stage({ base, model, length, w, h, shot, marks, colors, 
     return () => { scene.current?.close(); scene.current = null; canvas.remove(); };
   }, [base, model.file]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (w > 0 && h > 0) scene.current?.aim(shot, w, h); }, [shot, w, h]);
+  useEffect(() => { scene.current?.name(plate); }, [plate, base, model.file]);
   return (
     <div ref={holder} aria-hidden style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, overflow: 'hidden', background: colors.paper, touchAction: 'none', userSelect: 'none' }}>
       {marks.map((m) => {

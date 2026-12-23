@@ -174,7 +174,7 @@ export default function VehicleScreen() {
       {/* Checks for drivers due on this van now (the driver who has it, and the station's managers). */}
       <DueChecks v={v} />
       <View style={{ zIndex: 5 }} onLayout={(e) => { spots.current.model = e.nativeEvent.layout.y; }}>
-        <Van3D sp={sp} dots={damages.map((d) => ({ key: d.key, label: String(d.no), pos: d.pos }))} selected={sel} onSelect={setSel} focus={focus}
+        <Van3D sp={sp} plate={v.plate} dots={damages.map((d) => ({ key: d.key, label: String(d.no), pos: d.pos }))} selected={sel} onSelect={setSel} focus={focus}
           bubble={selD ? <DamageBubble d={selD} history={history.rows} notes={notes} vehicleId={v.id} onClose={() => setSel(null)} onMore={() => showInList(selD.key)} /> : null} />
       </View>
       <View style={{ gap: 6 }}>

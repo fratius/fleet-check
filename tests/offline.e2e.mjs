@@ -22,6 +22,7 @@ const fnRequire = createRequire(new URL('../functions/package.json', import.meta
 const { initializeApp } = fnRequire('firebase-admin/app');
 const { getAuth } = fnRequire('firebase-admin/auth');
 const { FieldValue, getFirestore } = fnRequire('firebase-admin/firestore');
+const sharp = fnRequire('sharp');
 
 const APP_DIR = process.env.APP_DIR || new URL('../dist-e2e', import.meta.url).pathname;
 const PORT = 8099;
@@ -1041,7 +1042,7 @@ test('new frames (23 Dec 2026), A1, A6: both mirrors are asked for; a walk-aroun
   } finally { await ctx.close(); }
 });
 
-test('3D models (23 Dec 2026), A4, A5: a Vito\'s page shows its real 3D model and turns; without the model the drawing stays and works', async () => {
+test('3D models (23 Dec 2026), A4, A5, A9: a Vito\'s page shows its real 3D model with its number plates and turns; without the model the drawing stays and works', async () => {
   // A company of its own, and a browser that can draw in 3D without a graphics card.
   const who = { email: 'mia.model@example.com', password: 'model-pass-1', name: 'Mia Model' }, org = 'modelOrg1', st = 'modelSt1', van = 'modelVito1', now = Date.now();
   const u = await auth.createUser({ email: who.email, password: who.password, displayName: who.name });
@@ -1075,6 +1076,34 @@ test('3D models (23 Dec 2026), A4, A5: a Vito\'s page shows its real 3D model an
     await page.waitForTimeout(1500);
     const rear = await picture();
     assert.notEqual(rear, home, 'it turns with the buttons');
+    // Its plates (A9): the blue at a plate's left end is the only blue there is, front and rear.
+    const points = async () => (await sharp(await canvas.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true })).data;
+    const blue = async () => {
+      const p = await points();
+      let n = 0;
+      for (let i = 0; i < p.length; i += 3) if (p[i + 2] > 90 && p[i + 2] > p[i] * 1.8 && p[i + 2] > p[i + 1] * 1.5) n++;
+      return n;
+    };
+    const unlike = async (was) => { const p = await points(); let n = 0; for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i] - was[i]) > 40) n++; return n; };
+    assert.ok((await blue()) > 12, 'the plate at the rear');
+    await button(page, 'Front').click();
+    await page.waitForTimeout(1500);
+    assert.ok((await blue()) > 12, 'the plate at the front');
+    await button(page, 'Left').click();
+    await page.waitForTimeout(1500);
+    assert.equal(await blue(), 0, 'and nowhere else');
+    // Another number (changed by somebody else, with the page open) is on the plates at once; without one there are none.
+    await button(page, 'Rear').click();
+    await page.waitForTimeout(1500);
+    const own = await points();
+    assert.ok((await unlike(own)) < 5, 'nothing moves by itself');
+    await db.doc(`orgs/${org}/vehicles/${van}`).update({ plate: 'M-FR 2026' });
+    await until(async () => (await unlike(own)) > 40 || null, 20_000, 'the new number on the model');
+    assert.ok((await blue()) > 12);
+    await db.doc(`orgs/${org}/vehicles/${van}`).update({ plate: '', name: 'Van 4' });
+    await until(async () => (await blue()) === 0 || null, 20_000, 'no plates without a number');
+    await db.doc(`orgs/${org}/vehicles/${van}`).update({ plate: 'QUIET 4', name: '' });
+    await until(async () => (await unlike(own)) < 5 || null, 20_000, 'its own number again');
     const box = await canvas.boundingBox();
     await page.mouse.move(box.x + 80, box.y + 200);
     await page.mouse.down();

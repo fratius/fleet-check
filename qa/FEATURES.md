@@ -280,6 +280,9 @@ a decision about what the app must do, so it goes in a pull request of its own t
   before. Every other vehicle keeps the drawing.
 - MUST 6.8 (23 Dec 2026) Without a connection before the model was ever loaded, or on a phone that can't show it, the
   van's page shows the drawing instead, and everything on it works.
+- MUST 6.9 (23 Dec 2026, product owner) The 3D model has the van's own number plates, front and rear, where the real
+  vehicle has them, with the number saved in the app. Zoomed in, the number is sharp and easy to read. A changed number
+  shows on the model at once; a van without a number has no plates on it.
 
 ## 7. Refuel, wash and parts
 
