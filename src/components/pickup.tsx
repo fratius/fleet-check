@@ -3,24 +3,40 @@ import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { dur } from '@/components/history';
-import { Button, Card, Row, T, fmtWhen, useColors } from '@/components/ui';
+import { Button, Card, MoreOptions, Row, T, fmtWhen, useColors } from '@/components/ui';
 import { HandoverWaiting, useHandoverWaiting } from '@/components/uploads';
 import { VIDEO_HOW, VideoHandover } from '@/components/video';
 import { buildFrames, makeSpec } from '@/lib/frames';
+import { pendingHandover, useOutbox } from '@/lib/outbox';
 import { disablePush, enablePush, pushState, type PushState } from '@/lib/push';
 import { useSession } from '@/lib/session';
 import type { Assignment, Vehicle } from '@/lib/types';
-import { needsPickup } from '@/lib/videos';
+import { needsPickup, pickupWay } from '@/lib/videos';
 import { comma, N_, t } from '@/lib/i18n';
 import { vanName, vanAlias } from '@/lib/vans';
+
+/** The driver's open assignment of this van: null when the van isn't theirs, or it isn't loaded yet. */
+function useMyHandover(v: Vehicle | null | undefined): Assignment | null {
+  const s = useSession();
+  if (!v || s.mode !== 'firebase' || !v.assignedTo || v.assignedTo.driverId !== s.user?.uid) return null;
+  return s.assignments.find((x) => x.id === v.assignedTo!.assignmentId)
+    || s.assignments.find((x) => x.end == null && x.vehicleId === v.id && x.driverId === s.user?.uid) || null;
+}
 
 /** The driver's open assignment of this van, when it was given to them and still needs its pick-up photos or video. */
 export function usePickupRequest(v: Vehicle | null | undefined): Assignment | null {
   const s = useSession();
-  if (!v || s.mode !== 'firebase' || v.assignedTo?.driverId !== s.user?.uid) return null;
-  const a = s.assignments.find((x) => x.id === v.assignedTo!.assignmentId)
-    || s.assignments.find((x) => x.end == null && x.vehicleId === v.id && x.driverId === s.user?.uid);
-  return a && needsPickup(a, s.videos, s.walks) ? a : null;
+  const a = useMyHandover(v);
+  return a && needsPickup(a, s.videos, s.walks, v) ? a : null;
+}
+
+/** How the driver picked up the van they have (lib/videos.ts pickupWay): null when it isn't theirs, or until that's known. */
+export function usePickupWay(v: Vehicle | null | undefined) {
+  const s = useSession();
+  const ob = useOutbox();
+  const a = useMyHandover(v);
+  if (!v || s.mode !== 'firebase' || !v.assignedTo || v.assignedTo.driverId !== s.user?.uid || (!a && !v.assignedTo.pickup)) return null;
+  return pickupWay(v, a, s.videos, s.walks, a ? pendingHandover(ob.jobs, s.user?.uid, v.id, 'pickup', a.id) : null);
 }
 
 /**
@@ -41,9 +57,12 @@ export function PickupRequest({ v, a, compact }: { v: Vehicle; a: Assignment; co
       </T>
       {sending ? <HandoverWaiting vehicleId={v.id} what="pickup" assignmentId={a.id} /> : (
         <>
-          <VideoHandover v={v} kind="pickup" assignmentId={a.id} title={t('Record the pick-up video')} primary wide />
-          <Button wide title={t('Take the {n} pick-up photos', { n: frames })} onPress={() => router.push({ pathname: '/scan/[id]', params: { id: v.id, handover: 'pickup', assignment: a.id } })} />
-          <T v="small" color="#000">{t(VIDEO_HOW)}</T>
+          {/* The photos first; the video is behind "More options" (product owner, 2026-12-23). */}
+          <Button v="primary" wide title={t('Take the {n} pick-up photos', { n: frames })} onPress={() => router.push({ pathname: '/scan/[id]', params: { id: v.id, handover: 'pickup', assignment: a.id } })} />
+          <MoreOptions>
+            <VideoHandover v={v} kind="pickup" assignmentId={a.id} title={t('Record the pick-up video')} wide />
+            <T v="small" color="#000">{t(VIDEO_HOW)}</T>
+          </MoreOptions>
         </>
       )}
       {compact ? <Button small v="link" title={t('Open {name}', { name: vanName(v) })} onPress={() => router.push(`/vehicle/${v.id}`)} /> : null}

@@ -166,6 +166,17 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - LIMIT 4.10 On the test system the AI's reading of plates is made up: on pick-up photos it always reads the van's own
   plate (so the refusals of 4.8 can't be tried there), and a photo of a plate on "Pick up a van" always reads B-FR 1234.
   Type the plate instead.
+- MUST 4.11 (23 Dec 2026, product owner) **Photos first.** Where a driver picks up a van ("Pick up a van", the card
+  for a van a manager or owner gave them), the photos are offered first; the video is behind a small "More options"
+  button. A driver who was asked for the pick-up isn't offered a video anywhere else first.
+- MUST 4.12 (23 Dec 2026) **No drop-off before the pick-up.** A driver's van page shows no "Drop off" until the
+  pick-up has its photos or video, and the server refuses one.
+- MUST 4.13 (23 Dec 2026) **Dropped off the way it was picked up**: photos after photos, a video after a video. The
+  other way isn't offered and is refused. A handover that never asked for a pick-up (older ones) takes either.
+- MUST 4.14 (23 Dec 2026) **A driver's van page is short**: no "Start scanning", no "Damage checks" or "Check photos
+  from your library", no walk-around list. Damage shows on the 3D model and under "Damage". Owners and the station's
+  fleet manager keep all of them; drivers still have "Start scanning" on the Vans tab. What a driver may open (1.4a)
+  is unchanged.
 
 ## 5. Walk-around and the AI damage check
 

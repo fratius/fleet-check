@@ -36,7 +36,9 @@ export interface Vehicle {
   stationId?: string;
   /** Who drives it now (set by the server, mirrors the open assignment, with their km so far). */
   /** Who has it, by account id (drivers read the van, so the name isn't on it since 2026-11-20; lib/names.ts). */
-  assignedTo?: { assignmentId: string; driverId: string; /** Older records only. */ driverName?: string; since: number; kmStart?: number | null; kmEnd?: number | null } | null;
+  assignedTo?: { assignmentId: string; driverId: string; /** Older records only. */ driverName?: string; since: number; kmStart?: number | null; kmEnd?: number | null;
+    /** How its pick-up was done (the server, since 2026-12-23): the drop-off is done the same way (lib/videos.ts pickupWay). */
+    pickup?: 'photos' | 'video' } | null;
   /** The latest dashboard photo (set by the server): everyone at the station sees the km, levels and warning lights. */
   dash?: VanDash | null;
   /**

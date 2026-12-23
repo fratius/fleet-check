@@ -98,9 +98,9 @@ export function HistoryRow({ a, show, first, moves }: { a: Assignment; show: 'dr
   // The proof at each end (photos or video, also videos added later), and whether the drop-off is missing.
   const m = handoverMedia(a, s.videos, s.walks);
   const missing = noDropoff(a, s.videos, s.walks, s.stations);
-  const noPickup = needsPickup(a, s.videos, s.walks);
   const out = stillOut(a, s.stations);
   const van = s.vehicles.find((x) => x.id === a.vehicleId);
+  const noPickup = needsPickup(a, s.videos, s.walks, van);
   // Who ended it: kept on the record, except a takeover by another driver, which the driver who had it reads
   // (lib/names.ts): owners and managers see that name from the company's names.
   const endedName = a.endedByName || (s.staff ? nameOf(a.endedBy) : null);
@@ -134,7 +134,8 @@ export function HistoryRow({ a, show, first, moves }: { a: Assignment; show: 'dr
       {out ? <T v="small" color={c.alert}>{t('Not dropped off after {time}.', { time: dur(Date.now() - a.start) })}</T> : null}
       {noPickup ? <T v="small" color={c.alert}>{t('No pick-up video or photos yet.')}</T> : null}
       {van && s.mode === 'firebase' && missing && s.runs(a.stationId) ? <VideoHandover v={van} kind="dropoff" assignmentId={a.id} title={t('Add the drop-off video')} /> : null}
-      {van && s.mode === 'firebase' && open && !m.start.walkId && !m.start.videoId && (a.driverId === s.user?.uid || s.runs(a.stationId))
+      {/* Staff, or a driver who was never asked for it: a driver who was asked has the pick-up card, photos first. */}
+      {van && s.mode === 'firebase' && open && !m.start.walkId && !m.start.videoId && (s.runs(a.stationId) || (a.driverId === s.user?.uid && !a.pickupRequested))
         ? <VideoHandover v={van} kind="pickup" assignmentId={a.id} title={t('Add a pick-up video')} /> : null}
       {walks.length || checks.length ? (
         <T v="small">{damage

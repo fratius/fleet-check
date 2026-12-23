@@ -2166,3 +2166,148 @@ test('cause 2b (B4, F01): a km typed lower than the van\'s shows in the manager\
   } finally { await ctx.close(); }
   await db.doc(`orgs/${RW_ORG}/vehicles/${RW_V1}`).update({ kmLower: FieldValue.delete() });
 });
+
+// ---------- Product owner, 2026-12-23: the driver's van page (photos first, drop-off the way of the pick-up) ----------
+// A company of its own: a driver where drivers pick up vans themselves, their fleet manager, and two vans.
+const DP_ORG = 'dpOrg1', DP_ST = 'dpSt1', DP_VAN = 'dpVan1', DP_FREE = 'dpVan2';
+const DP_DRIVER = { email: 'pia.photos@example.com', password: 'pickup-pass-1', name: 'Pia Photos' };
+const DP_MANAGER = { email: 'mira.manager@example.com', password: 'pickup-pass-2', name: 'Mira Manager' };
+let dpReady = null;
+function dpWorld() {
+  dpReady ??= (async () => {
+    const now = Date.now();
+    const b = db.batch();
+    b.set(db.doc(`orgs/${DP_ORG}`), { name: 'Pickup DSP', createdBy: OWNER.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+    b.set(db.doc(`orgs/${DP_ORG}/stations/${DP_ST}`), { name: 'Pickup station', code: 'DPU1', createdAt: now, selfAssign: true, selfAssignBy: DP_MANAGER.name, selfAssignAt: now });
+    for (const [p, role] of [[DP_DRIVER, 'driver'], [DP_MANAGER, 'manager']]) {
+      const u = await auth.createUser({ email: p.email, password: p.password, displayName: p.name });
+      p.uid = u.uid;
+      b.set(db.doc(`orgs/${DP_ORG}/members/${p.uid}`), { role, stationIds: [DP_ST], email: p.email, name: p.name, joinedAt: now });
+      b.set(db.doc(`users/${p.uid}`), { orgIds: [DP_ORG], orgId: DP_ORG, email: p.email, name: p.name });
+    }
+    for (const [id, plate] of [[DP_VAN, 'QUIET 10'], [DP_FREE, 'QUIET 11']]) {
+      b.set(db.doc(`orgs/${DP_ORG}/vehicles/${id}`), { name: '', plate, cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: DP_ST, createdAt: now, createdBy: OWNER.uid, scanId: null });
+    }
+    await b.commit();
+  })();
+  return dpReady;
+}
+/** The manager gives the driver QUIET 10 and asks for the pick-up photos or video, as assignVan does. */
+let dpGiven = null;
+function dpGive() {
+  dpGiven ??= (async () => {
+    await dpWorld();
+    const now = Date.now();
+    await db.doc(`orgs/${DP_ORG}/assignments/dpA1`).set({ vehicleId: DP_VAN, vehicleName: 'QUIET 10', plate: 'QUIET 10', driverId: DP_DRIVER.uid, driverName: DP_DRIVER.name, stationId: DP_ST,
+      start: now, end: null, startedBy: DP_MANAGER.uid, startedByName: DP_MANAGER.name, endedBy: null, endedByName: null, endReason: null, createdAt: now, pickupRequested: true });
+    await db.doc(`orgs/${DP_ORG}/vehicles/${DP_VAN}`).update({ assignedTo: { assignmentId: 'dpA1', driverId: DP_DRIVER.uid, since: now, kmStart: null, kmEnd: null } });
+  })();
+  return dpGiven;
+}
+/** The pick-up is done, noted on the van as the server does it ('photos' or 'video'). */
+const dpPickedUp = (how) => db.doc(`orgs/${DP_ORG}/vehicles/${DP_VAN}`).update({ 'assignedTo.pickup': how });
+async function dpPage(who) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await signIn(page, who);
+  await visible(page, 'Account').waitFor({ timeout: 60_000 });
+  return { ctx, page, errors };
+}
+/** Buttons and texts on the screen, counted: by exact words or a pattern. */
+const buttons = (page, words) => page.locator(`[role=button] >> text=${words} >> visible=true`);
+const words = (page, w) => page.locator(`text=${w} >> visible=true`);
+const PHOTOS_PICKUP = '/^Take the \\d+ pick-up photos$/', PHOTOS_DROP = '/^Drop off with \\d+ photos$/';
+
+test('A1: a driver picking up a van is offered the photos first; the video is behind "More options"', async () => {
+  await dpWorld();
+  const { ctx, page, errors } = await dpPage(DP_DRIVER);
+  try {
+    // By the number plate (no van yet).
+    await button(page, 'Pick up a van').waitFor({ timeout: 60_000 });
+    await button(page, 'Pick up a van').click();
+    await page.getByPlaceholder('B-XY 123').first().fill('QUIET 11');
+    await button(page, 'Find the van').click();
+    await button(page, 'Take the photos to pick it up').waitFor({ timeout: 60_000 });
+    assert.equal(await buttons(page, '"Record a video instead"').count(), 0, 'plate page: no video button yet');
+    await button(page, 'More options').click();
+    await button(page, 'Record a video instead').waitFor({ timeout: 10_000 });
+    // Given by the manager: the card on the Vans tab, then on the van's page.
+    await dpGive();
+    for (const url of ['/', `/vehicle/${DP_VAN}`]) {
+      await page.goto(URL0 + url);
+      await buttons(page, PHOTOS_PICKUP).first().waitFor({ timeout: 60_000 });
+      assert.equal(await buttons(page, '"Record the pick-up video"').count(), 0, `${url}: no video button yet`);
+      await button(page, 'More options').click();
+      await button(page, 'Record the pick-up video').waitFor({ timeout: 10_000 });
+    }
+    // The history under "Drivers" doesn't offer them a video either.
+    await tab(page, 'Drivers').click();
+    await visible(page, 'No pick-up video or photos yet.').waitFor({ timeout: 30_000 });
+    assert.equal(await buttons(page, '"Add a pick-up video"').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('A2, A3: "Drop off" comes only after the pick-up, and only the way it was done: photos or a video', async () => {
+  await dpGive();
+  const { ctx, page, errors } = await dpPage(DP_DRIVER);
+  try {
+    await page.goto(`${URL0}/vehicle/${DP_VAN}`);
+    await visible(page, 'Take the pick-up video or photos').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(2000);
+    assert.equal(await words(page, '"Drop off"').count(), 0, 'no drop-off before the pick-up');
+    assert.equal(await buttons(page, PHOTOS_DROP).count() + await buttons(page, '"Drop off with a video"').count(), 0);
+    // Picked up with photos: photos only.
+    await dpPickedUp('photos');
+    await visible(page, 'You picked it up with photos, so drop it off with photos too.').waitFor({ timeout: 30_000 });
+    await buttons(page, PHOTOS_DROP).first().waitFor({ timeout: 10_000 });
+    assert.equal(await buttons(page, '"Drop off with a video"').count(), 0);
+    assert.equal(await buttons(page, '"More options"').count(), 0);
+    // Picked up with a video: a video only, also by the camera's link.
+    await dpPickedUp('video');
+    await button(page, 'Drop off with a video').waitFor({ timeout: 30_000 });
+    assert.equal(await buttons(page, PHOTOS_DROP).count(), 0);
+    await page.goto(`${URL0}/scan/${DP_VAN}?handover=dropoff`);
+    await visible(page, 'You picked it up with a video, so drop it off with a video too.').waitFor({ timeout: 60_000 });
+    assert.equal(await page.getByRole('button', { name: 'Take photo 1', exact: true }).count(), 0, 'no camera');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('A4, A5, A6: the driver\'s van page has no "Start scanning", no damage checks, no gallery photos, no walk-around list', async () => {
+  await dpGive();
+  await dpPickedUp('photos');
+  const { ctx, page, errors } = await dpPage(DP_DRIVER);
+  try {
+    await page.goto(`${URL0}/vehicle/${DP_VAN}`);
+    await buttons(page, PHOTOS_DROP).first().waitFor({ timeout: 60_000 });
+    await tab(page, 'Details').waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(2000);
+    assert.equal(await buttons(page, '"Start scanning"').count(), 0);
+    assert.equal(await words(page, '"Damage checks"').count(), 0);
+    assert.equal(await buttons(page, '"Check photos from your library"').count(), 0);
+    assert.equal(await words(page, '"Walk-arounds"').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('A7: the fleet manager keeps them on the van page, and the driver keeps "Start scanning" on the Vans tab', async () => {
+  await dpGive();
+  await dpPickedUp('photos');
+  const m = await dpPage(DP_MANAGER);
+  try {
+    await m.page.goto(`${URL0}/vehicle/${DP_VAN}`);
+    await button(m.page, 'Start scanning').waitFor({ timeout: 60_000 });
+    await words(m.page, '"Damage checks"').first().waitFor({ timeout: 30_000 });
+    await button(m.page, 'Check photos from your library').waitFor({ timeout: 10_000 });
+    await words(m.page, '"Walk-arounds"').first().waitFor({ timeout: 10_000 });
+    assert.deepEqual(m.errors, []);
+  } finally { await m.ctx.close(); }
+  const d = await dpPage(DP_DRIVER);
+  try {
+    await button(d.page, 'Start scanning').waitFor({ timeout: 60_000 });
+    assert.deepEqual(d.errors, []);
+  } finally { await d.ctx.close(); }
+});
