@@ -31,7 +31,7 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 // The web build, served like Hosting does (every page is the app).
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.glb': 'model/gltf-binary' };
 const server = createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, URL0).pathname);
   let f = join(APP_DIR, p);
@@ -997,6 +997,99 @@ test('A2: a reload part-way through keeps the photos already taken and goes on w
     await p2.goto(`${URL0}/scan/${CAM_WALK}`);
     assert.equal((await frameNow(p2)).n, 1);
   } finally { await ctx.close(); }
+});
+
+test('new frames (23 Dec 2026), A1, A6: both mirrors are asked for; a walk-around started before the update is finished with its own 12 photos', async () => {
+  await camWorld();
+  const CAM_WALK = CAM_DROP; // Dirk's own van, a large van: 16 photos, 12 before
+  const { ctx, page, errors } = await camPage(CAM2);
+  try {
+    await page.goto(`${URL0}/scan/${CAM_WALK}`);
+    assert.equal((await frameNow(page)).total, 16);
+    // After the cab: the left mirror's cover, then its glass.
+    for (const [n, name, how] of [[4, 'Left mirror, front', 'Fit the mirror to the outline.'], [5, 'Left mirror, glass', 'Stand behind the mirror, the whole glass in frame.']]) {
+      await page.getByLabel(`Frame ${n}, ${name}`, { exact: true }).click();
+      await visible(page, name).waitFor({ timeout: 10_000 });
+      await visible(page, how).waitFor({ timeout: 10_000 });
+    }
+    await page.getByLabel('Frame 1, Front', { exact: true }).click();
+    await takePhotos(page, 2);
+    await page.waitForTimeout(1500);
+    // The kept photos as the app before the update wrote them: no version, 12 places.
+    const was = await page.evaluate(() => {
+      const k = Object.keys(localStorage).find((x) => x.startsWith('walkDraft:')), d = JSON.parse(localStorage.getItem(k));
+      const ver = d.ver;
+      delete d.ver;
+      localStorage.setItem(k, JSON.stringify({ ...d, slots: [...d.slots.slice(0, 2), ...Array(10).fill(null)] }));
+      return ver;
+    });
+    assert.equal(was, 5);
+    await page.reload();
+    const f = await frameNow(page);
+    assert.deepEqual([f.n, f.total], [3, 12], 'goes on with the frames it was started with');
+    await visible(page, 'Continued where you stopped: 2 photos kept.').waitFor({ timeout: 10_000 });
+    assert.equal(await page.getByLabel(/mirror/).count(), 0);
+    const before = (await walksOf(CAM_WALK, CAM2.uid)).length;
+    await takePhotos(page);
+    await page.locator('[role=button] >> text=/^Save 12 photos$/ >> visible=true').first().click();
+    const w = await until(async () => { const all = await walksOf(CAM_WALK, CAM2.uid); return all.length > before ? all.map((x) => x.data()).sort((a, b) => b.createdAt - a.createdAt)[0] : null; }, 120_000, 'the walk-around to arrive');
+    assert.deepEqual([w.overlay, w.frames, w.photos.length], [4, 12, 12]);
+    // The next one has the new frames again.
+    await page.goto(`${URL0}/scan/${CAM_WALK}`);
+    assert.equal((await frameNow(page)).total, 16);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('3D models (23 Dec 2026), A4, A5: a Vito\'s page shows its real 3D model and turns; without the model the drawing stays and works', async () => {
+  // A company of its own, and a browser that can draw in 3D without a graphics card.
+  const who = { email: 'mia.model@example.com', password: 'model-pass-1', name: 'Mia Model' }, org = 'modelOrg1', st = 'modelSt1', van = 'modelVito1', now = Date.now();
+  const u = await auth.createUser({ email: who.email, password: who.password, displayName: who.name });
+  await db.doc(`orgs/${org}`).set({ name: 'Model DSP', createdBy: u.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+  await db.doc(`orgs/${org}/members/${u.uid}`).set({ role: 'owner', stationIds: [], email: who.email, name: who.name, joinedAt: now });
+  await db.doc(`orgs/${org}/stations/${st}`).set({ name: 'Model station', code: 'DMO1', createdAt: now });
+  await db.doc(`orgs/${org}/vehicles/${van}`).set({ name: '', plate: 'QUIET 4', cls: 'midsize_van', make: 'Mercedes-Benz', model: 'Vito', roof: 'low', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: st, createdAt: now, createdBy: u.uid, scanId: null });
+  await db.doc(`users/${u.uid}`).set({ orgIds: [org], orgId: org, email: who.email, name: who.name });
+  const gl = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const errors = [];
+  /** Signed in on a page where the model can or can't be loaded (no service worker there: it would answer from what it kept). */
+  const open = async (reachable) => {
+    const ctx = await gl.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(String(e)));
+    if (!reachable) await page.route('**/models/*.glb', (r) => r.abort());
+    await signIn(page, who);
+    await visible(page, 'Model DSP').waitFor({ timeout: 60_000 });
+    return { page, canvas: page.locator('canvas'), drawing: page.locator('svg polygon') };
+  };
+  try {
+    const { page, canvas, drawing } = await open(true);
+    const got = page.waitForResponse((r) => /\/models\/vito-[0-9a-f]{8}\.glb$/.test(r.url()), { timeout: 60_000 });
+    await page.goto(`${URL0}/vehicle/${van}`);
+    assert.equal((await got).headers()['content-type'], 'model/gltf-binary');
+    // The model takes the drawing's place once it's drawn (the drawing's shapes are gone then).
+    await until(async () => ((await canvas.count()) === 1 && (await drawing.count()) === 0) || null, 60_000, 'the 3D model');
+    const picture = async () => (await canvas.screenshot()).toString('base64');
+    const home = await picture();
+    await button(page, 'Rear').click();
+    await page.waitForTimeout(1500);
+    const rear = await picture();
+    assert.notEqual(rear, home, 'it turns with the buttons');
+    const box = await canvas.boundingBox();
+    await page.mouse.move(box.x + 80, box.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 260, box.y + 205, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    assert.notEqual(await picture(), rear, 'and with a finger or the mouse');
+    // The model can't be loaded: the page is whole, with the drawing in its place.
+    const no = await open(false);
+    await no.page.goto(`${URL0}/vehicle/${van}`);
+    await until(async () => ((await no.canvas.count()) === 0 && (await no.drawing.count()) > 20) || null, 60_000, 'the drawing');
+    await button(no.page, 'Left').click();
+    await visible(no.page, 'QUIET 4').waitFor({ timeout: 5000 });
+    assert.deepEqual(errors, []);
+  } finally { await gl.close(); }
 });
 
 /**

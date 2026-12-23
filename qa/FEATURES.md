@@ -248,6 +248,19 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 5.32 (8 Dec 2026) After a photo, the review shows it exactly as the camera did, lined up with the outline.
 - MUST 5.33 (8 Dec 2026) Photos stored lying on their side before are turned upright once on the server, with the damage
   spots marked on them; until a van has an upright photo of a frame, the automatic comparison skips that frame.
+- MUST 5.34 (23 Dec 2026, product owner) Every walk-around, pick-up and drop-off also asks for two close-ups of each
+  mirror, one right after the other beside that side's cab door: the cover from the front, then the glass from behind
+  (on the right side the glass first). The camera shows the mirror's outline and says how far away to stand.
+- MUST 5.35 (23 Dec 2026) How many photos: a Mercedes Vito and other mid-size vans 16, cars and compact vans 14, large
+  vans 16 (18 when longer than 6.1 m), walk-in and box vans 16. On a large van the camera never asks to stand further
+  away than about 2.7 m.
+- MUST 5.36 (23 Dec 2026) The outlines of a Mercedes Vito (normal roof) and an Audi Q3 Sportback are drawn from that
+  vehicle's own 3D model; every other vehicle has smooth lines in its shape. No outline has wobbles or steps.
+- MUST 5.37 (23 Dec 2026) A walk-around kept on the phone from before these photos is finished with the photos it was
+  started with; none of its photos is lost.
+- MUST 5.38 (23 Dec 2026) Mirror photos are compared by the AI with the earlier photo of the same mirror; the first
+  walk-around that has them is their start. What a mirror only reflects isn't damage. All other photos keep their
+  names, so they go on being compared with the walk-arounds before.
 
 ## 6. Review and the damage record
 
@@ -261,6 +274,12 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 6.5 (2026-11-26) Damage from a check is recorded as found by the driver who took the photos.
 - MUST 6.6 (2026-11-26) After "Finish review", nothing can change until someone presses "Change the review". The
   reopening is recorded with who and when, and the van's damage record only changes through such a change.
+- MUST 6.7 (23 Dec 2026, product owner) The page of a Mercedes Vito (normal roof) or an Audi Q3 Sportback shows its real
+  3D model. One finger sideways turns it, Front, Left, Rear, Right and Top turn it, two fingers zoom, and one finger up
+  or down still scrolls the page. The numbered damage dots sit where the damage is, also on the mirrors, and work as
+  before. Every other vehicle keeps the drawing.
+- MUST 6.8 (23 Dec 2026) Without a connection before the model was ever loaded, or on a phone that can't show it, the
+  van's page shows the drawing instead, and everything on it works.
 
 ## 7. Refuel, wash and parts
 

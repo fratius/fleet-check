@@ -192,6 +192,8 @@ src/app/            screens (expo-router). Every tab is its own stack, so the ta
   scan/[id].tsx     the camera, full screen over the tabs
 src/components/     shared UI
 src/lib/frames.ts   vehicle classes, frame sets and outlines
+src/lib/exact/      measured vehicles: exact frames and the surface damage is placed on
+public/models/      their 3D models
 src/lib/            Firebase, data, session, image upload
 functions/src/      AI functions: prompts, image prep (sharp), Claude calls, cost
 firestore.rules     who can read and write what (roles and stations)
