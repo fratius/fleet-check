@@ -371,15 +371,32 @@ export function vanMesh(sp: Spec): Face3[] {
 
 /* ---------- camera ---------- */
 
-export interface Cam { project(p: V3): [number, number, number]; eye: V3; facing(p: V3, n: V3): number }
+/** The same camera for the 3D model (components/model3d): where it is and looks, its field of view up and down (degrees), and the window of its whole picture that shows: the picture's size and the window's corner in it. */
+export interface Shot { eye: V3; at: V3; fov: number; full: [number, number]; off: [number, number] }
+export interface Cam { project(p: V3): [number, number, number]; eye: V3; facing(p: V3, n: V3): number; shot: Shot }
+/** How far the picture is zoomed in: `k` times as big, and moved by (x, y) pixels. */
+export interface Zoom { k: number; x: number; y: number }
+export const WHOLE: Zoom = { k: 1, x: 0, y: 0 };
+export const ZOOM_MAX = 5;
+/**
+ * Two fingers on the picture: it grows with the distance between them, and what was between them stays there. `from`:
+ * the zoom when they came down, `gap` and `mid` then and now; never smaller than the whole picture, never past its edge.
+ */
+export function pinch(from: Zoom, was: { gap: number; mid: [number, number] }, now: { gap: number; mid: [number, number] }, w: number, h: number): Zoom {
+  const k = clamp((from.k * now.gap) / Math.max(1, was.gap), 1, ZOOM_MAX);
+  const at = (i: 0 | 1) => (was.mid[i] - (i ? from.y : from.x)) / from.k;
+  return { k, x: clamp(now.mid[0] - at(0) * k, w * (1 - k), 0), y: clamp(now.mid[1] - at(1) * k, h * (1 - k), 0) };
+}
 
 /**
  * A perspective camera looking at the middle of the vehicle from `yaw` around it and `pitch` above it, sized so
- * the whole vehicle fits a w x h box at any angle.
+ * the whole vehicle fits a w x h box at any angle. A measured vehicle (with its 3D model) is seen from nearer, and
+ * fills the box from every side.
  */
-export function camera(sp: Spec, yaw: number, pitch: number, w: number, h: number): Cam {
-  const center: V3 = [sp.L / 2, sp.H * 0.45, 0];
-  const R = Math.max(sp.L, 3.5) * 2.8;
+export function camera(sp: Spec, yaw: number, pitch: number, w: number, h: number, zoom = WHOLE): Cam {
+  const e = sp.exact;
+  const center: V3 = [sp.L / 2, e ? e.model.mid : sp.H * 0.45, 0];
+  const R = Math.max(sp.L, 3.5) * (e ? 2 : 2.8);
   const dir: V3 = [Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), Math.cos(pitch) * Math.sin(yaw)];
   const eye = add(center, mul(dir, R));
   const fwd = norm(sub(center, eye));
@@ -388,19 +405,46 @@ export function camera(sp: Spec, yaw: number, pitch: number, w: number, h: numbe
   // Fit the widest the vehicle can look at this tilt, so its size doesn't change while it turns.
   const D = Math.hypot(sp.L, sp.W);
   const tall = sp.H * Math.cos(pitch) + D * Math.sin(pitch);
-  const focal = Math.min((0.86 * w * R) / D, (0.78 * h * R) / tall);
+  let focal = Math.min((0.86 * w * R) / D, (0.78 * h * R) / tall), mx = w / 2, my = h * 0.52;
+  if (e) {
+    // As big as the box round it (with its mirrors) looks from here, in the middle of the room below the view buttons.
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const px of [0, sp.L]) for (const py of [0, sp.H]) for (const pz of [e.mirror.z1, -e.mirror.z1]) {
+      const d = sub([px, py, pz], eye), z = dot(d, fwd), u = dot(d, right) / z, v = dot(d, up) / z;
+      u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+    }
+    const top = 40, room = h - top - 28;
+    focal = Math.min((0.97 * w) / (u1 - u0), room / (v1 - v0));
+    mx = w / 2 - (focal * (u0 + u1)) / 2;
+    my = top + room / 2 + (focal * (v0 + v1)) / 2;
+  }
+  const { k, x, y } = zoom;
   return {
     eye,
+    shot: { eye, at: center, fov: (2 * Math.atan(h / 2 / focal) * 180) / Math.PI, full: [w * k, h * k], off: [-(x + k * (mx - w / 2)), -(y + k * (my - h / 2))] },
     project(p) {
       const d = sub(p, eye);
       const z = dot(d, fwd);
-      return [w / 2 + (focal * dot(d, right)) / z, h * 0.52 - (focal * dot(d, up)) / z, z];
+      return [k * (mx + (focal * dot(d, right)) / z) + x, k * (my - (focal * dot(d, up)) / z) + y, z];
     },
     /** > 0 when the surface at p with normal n faces the camera. */
     facing(p, n) { return dot(n, norm(sub(eye, p))); },
   };
 }
 
+/** Whether the body stands between the eye and a point beside it: a mirror on the far side, or behind the cab. */
+export function behindBody(sp: Spec, p: V3, eye: V3): boolean {
+  const d = norm(sub(eye, p)), K = sp.exact ? skinOf(sp.exact) : null, S = solid(sp);
+  for (let t = 0.06; t < sp.L + 1; t += 0.06) {
+    const q = add(p, mul(d, t));
+    if (K ? K.inside(q) : inside(S, q, 0)) return true;
+  }
+  return false;
+}
+/** The yaw that shows a place best: a mirror from its own side (straight from the front or rear the van hides it), anything else straight on. */
+export function yawTo(pos: Pos) {
+  return pos.mirror ? Math.atan2(pos.mirror === 'left' ? 0.66 : -0.66, 0.75 * pos.n[0]) : yawFacing(pos.n);
+}
 /** The yaw that looks straight at a surface with normal n (from the front-left when it faces up). */
 export function yawFacing(n: V3) {
   if (Math.abs(n[0]) < 0.05 && Math.abs(n[2]) < 0.05) return (3 * Math.PI) / 4;

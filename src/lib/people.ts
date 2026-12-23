@@ -158,10 +158,14 @@ export async function loadWebUrl() {
     if (typeof u === 'string' && /^https:\/\/[a-z0-9.-]+$/.test(u)) webOrigin = u;
   } catch { /* offline: the address below */ }
 }
+/** The web app's address, also where the phone apps get the 3D models from (components/model3d). */
+export function webAppUrl() {
+  const here = typeof window !== 'undefined' && window.location?.origin?.startsWith('http') ? window.location.origin : null;
+  return webOrigin || here || `https://${fb()?.app.options.projectId}.web.app`;
+}
 /** The web address of an invite link. It opens the join page of the web app. */
 export function inviteUrl(token: string) {
-  const here = typeof window !== 'undefined' && window.location?.origin?.startsWith('http') ? window.location.origin : null;
-  return `${webOrigin || here || `https://${fb()?.app.options.projectId}.web.app`}/join/${token}`;
+  return `${webAppUrl()}/join/${token}`;
 }
 /** The token from a pasted invite link (or the bare token). */
 export function tokenFrom(text: string) {
