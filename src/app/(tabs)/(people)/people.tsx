@@ -229,7 +229,7 @@ function DriverLinkCard() {
   };
   // A company made before every company had its link gets it now, without a button (the server makes it once).
   useEffect(() => { if (link === null && orgId && !tried.current) { tried.current = true; make(false); } }, [link, orgId]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (link === undefined && s.offlineAt == null) return null;
+  if (s.mode !== 'firebase') return null;
   const url = link ? inviteUrl(link.token) : '';
   const share = () => Share.share({
     message: t('Sign up as a driver at {company} in Fratius: open this link on your phone, pick your station and create your account. A fleet manager then approves you. {link}', { company: s.org!.name, link: url }),
@@ -238,7 +238,9 @@ function DriverLinkCard() {
     <Card>
       <T v="h3">{t('Driver sign-up link')}</T>
       <T v="small">{t('One link for all your drivers. They pick their station when they sign up, and you approve them here.')}</T>
-      {link === undefined ? <NotYet /> : link ? (
+      {/* At its full height from the start: it came in late and pushed the list down under the finger, so a tap on someone
+          was lost or met the person above (found in the layout test, 23 Dec 2026). */}
+      {link === undefined ? <View style={{ minHeight: s.offlineAt == null ? 118 : 0 }}><NotYet /></View> : link ? (
         <>
           <T v="small" selectable numberOfLines={2}>{url}</T>
           {asking ? (

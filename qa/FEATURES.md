@@ -575,6 +575,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
   card show that time ("Garage: Today, 09:30") instead of "Garage: Now"; it still goes 12 hours after.
 - SHOULD 14.34 (23 Dec 2026, blind test) "12 min ago" goes on counting while the page stays open: on the refuel and wash
   pages, their cards, and in Review.
+- SHOULD 14.35 (23 Dec 2026) The People list doesn't move down under the finger while the page loads: the driver link's
+  card has its place from the start.
 
 ## 15. The website (fratius.com)
 
