@@ -229,6 +229,7 @@ if (tabs) {
 export async function startOutbox(uid: string | null) {
   uidNow = uid;
   await ready();
+  outbox.load([]); // the screens look again: what waits is this person's now (useUnsent)
   outbox.start(runner ? uid : null);
 }
 

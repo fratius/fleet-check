@@ -53,6 +53,8 @@ export function usePeriodData(from: number): PeriodData {
 
   useEffect(() => {
     if (!orgId || !s.staff) return;
+    // Which stations a fleet manager runs isn't known yet: still loading, not "nothing".
+    if (firebase && !scopeKey && !s.loaded.stations) return;
     setError(null);
     if (!firebase) {
       const a = s.store!.tours.subscribe((r) => setLocal((l) => ({ ...l, tours: r })));
@@ -82,7 +84,7 @@ export function usePeriodData(from: number): PeriodData {
     }
     return () => subs.forEach((u) => u());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgId, firebase, scopeKey, from, s.staff]);
+  }, [orgId, firebase, scopeKey, from, s.staff, s.loaded.stations]);
 
   return useMemo(() => {
     if (!firebase) {
@@ -121,7 +123,7 @@ export function useDriverData(uid: string | undefined) {
     const stations = scopeKey === '*' ? null : scopeKey ? scopeKey.split(',') : [];
     // No stations (yet: a page opened by its address before the company's stations have loaded): nothing to ask.
     // A query "in" no stations throws, and the page went blank (blind QA, PR #29).
-    if (stations && !stations.length && !own) { setTours([]); setIncidents([]); setLogs([]); return; }
+    if (stations && !stations.length && !own) { if (s.loaded.stations) { setTours([]); setIncidents([]); setLogs([]); } return; }
     const base = (name: string) => collection(db(), 'orgs', orgId, name);
     const mine = (field: string, op: '==' | 'array-contains' = '==') => where(field, op, uid);
     const st = stations && !own ? [where('stationId', 'in', stations.slice(0, 30))] : [];
@@ -135,7 +137,7 @@ export function useDriverData(uid: string | undefined) {
     ];
     return () => subs.forEach((u) => u());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgId, uid, firebase, own, scopeKey, s.staff]);
+  }, [orgId, uid, firebase, own, scopeKey, s.staff, s.loaded.stations]);
   // Without a connection: the person's tours this phone has, and an incident that waits on it to be sent.
   const unsent = useUnsent();
   const offline = s.offlineAt != null;
