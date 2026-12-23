@@ -67,8 +67,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
 
 - MUST 2.1 Nobody gets into a company without an owner's or a manager's action: a one-time invite they sent, or their
   approval of a sign-up.
-- MUST 2.2 **Drivers join with the company's one driver link.** Owners and managers can see and share it (People).
-  Only owners can make a new one, and then the old link stops working at once.
+- MUST 2.2 **Drivers join with the company's one driver link.** Owners and managers can see and share it (People),
+  and both can make a new one (product owner, 26 Nov 2026; see 14.13), and then the old link stops working at once.
 - MUST 2.3 Opening the driver link: the driver picks their station from the company's stations, gives first and last
   name (mobile number and Transporter ID optional), and makes an account or uses an existing one. That is a
   **request**: until it's approved they see nothing of the company, only "Waiting for approval".
