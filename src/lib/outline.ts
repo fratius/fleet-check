@@ -296,9 +296,11 @@ export function frameCam(sp: Spec, f: Place): FrameCam {
   const near = Math.max(...P.map((p) => dot(sub(p, target), dir)));
   let aim = target, c = camAt(target, dir, 30, land, y);
   // Since ver 5 the phone is turned until the part is in the middle, as a driver does it (before: the picture shifted).
-  for (let turn = sp.ver >= 5 ? 6 : 1; turn > 0; turn--) {
-    let lo = near + least, hi = 30;
-    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (box(camAt(target, dir, m, land, y, aim)).size > fill) lo = m; else hi = m; }
+  for (let turn = sp.ver >= 5 ? 6 : 1, last = 0; turn > 0; turn--) {
+    // (After the first turn only near the distance found: this runs for every frame of every van shown.)
+    let lo = Math.max(near + least, last * 0.75), hi = last ? last * 1.35 : 30;
+    for (let k = sp.ver < 5 ? 40 : last ? 15 : 22; k > 0; k--) { const m = (lo + hi) / 2; if (box(camAt(target, dir, m, land, y, aim)).size > fill) lo = m; else hi = m; }
+    last = hi;
     c = camAt(target, dir, hi, land, y, aim);
     const bb = box(c), du = 0.5 - (bb.u0 + bb.u1) / 2, dv = 0.5 - (bb.v0 + bb.v1) / 2;
     if (turn === 1 || Math.hypot(du, dv) < 0.002) { c.du = du; c.dv = dv; break; }

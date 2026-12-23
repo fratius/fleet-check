@@ -131,7 +131,13 @@ function open(canvas: HTMLCanvasElement, base: string, model: Exact['model'], le
   canvas.addEventListener('webglcontextlost', lost);
   canvas.addEventListener('webglcontextrestored', back);
   light();
-  load(base + model.file).then((g) => { if (gone) return; body = g; scene.add(g); draw(); }, (e) => { console.warn('3D model not loaded', e); if (!gone) say('failed'); });
+  load(base + model.file).then((g) => {
+    if (gone) return;
+    // A copy (its shapes and paints are shared): two vans of one model can be open at once in the web app.
+    body = g.clone();
+    scene.add(body);
+    draw();
+  }, (e) => { console.warn('3D model not loaded', e); if (!gone) say('failed'); });
   return {
     aim(s, w, h) {
       if (!now || now.w !== w || now.h !== h) {

@@ -221,7 +221,7 @@ export function Van3D({ sp, dots, selected, onSelect, bubble, focus, height = 34
         </Pressable>
         {dotViews}
         {bubbleStyle ? <View style={bubbleStyle}>{bubble}</View> : null}
-        {sel && !anchor ? (
+        {sel && !anchor && zoom.k === 1 ? (
           <View style={{ position: 'absolute', bottom: 8, left: 8, right: 8, alignItems: 'center' }} pointerEvents="none">
             <T v="small" style={{ backgroundColor: c.page, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 3 }}>{t('Damage {no} is on the other side. Turn the van.', { no: sel.label })}</T>
           </View>
