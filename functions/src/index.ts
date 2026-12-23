@@ -1869,7 +1869,8 @@ export const pickUpVan = onCallOnce('pickUpVan', { ...opts(120), secrets: [ANTHR
         ...(pc?.result === 'unread' ? { plateUnread: true } : {}),
       };
       tx.set(aref, a);
-      tx.update(vref, { assignedTo: { assignmentId: aref.id, driverId: who.uid, since: now, kmStart, kmEnd: null } });
+      // How it was picked up goes on the van, which its driver reads: the drop-off is done the same way (needSameWay).
+      tx.update(vref, { assignedTo: { assignmentId: aref.id, driverId: who.uid, since: now, kmStart, kmEnd: null, pickup: m.media.walkId ? 'photos' : 'video' } });
       mark('pickup', aref.id);
       return { assignmentId: aref.id, tookOver: !!van.assignedTo, van: vanName(van), stationId: van.stationId || null };
     });
@@ -1903,6 +1904,23 @@ async function tellPickUp(who: Who, o: { van: string; stationId: string | null; 
   }));
 }
 
+/**
+ * A driver drops a van off only once its pick-up has photos or a video, and the same way: photos after photos, a video
+ * after a video (product owner, 2026-12-23). A handover that never asked for a pick-up (older ones) takes either.
+ */
+async function needSameWay(tx: FirebaseFirestore.Transaction, org: FirebaseFirestore.DocumentReference, assignmentId: string, media: Media) {
+  const a = (await tx.get(org.collection('assignments').doc(assignmentId))).data() as Assignment | undefined;
+  // Given with the pick-up itself, or added to it later (a van a manager gave).
+  const added = a?.startWalkId || a?.startVideoId ? null : await addedProof(tx, org, assignmentId, 'pickup');
+  const photos = !!a?.startWalkId || !!added?.photos, video = !!a?.startVideoId || !!added?.video;
+  if (!photos && !video) {
+    if (a?.pickupRequested) throw fail('failed-precondition', 'First the pick-up photos or video, then you can drop it off.');
+    return;
+  }
+  if (!photos && !media.videoId) throw fail('failed-precondition', 'You picked it up with a video, so drop it off with a video too.');
+  if (!video && !media.walkId) throw fail('failed-precondition', 'You picked it up with photos, so drop it off with photos too.');
+}
+
 /** The driver hands back the van they have, with drop-off photos or a video. */
 export const dropOffVan = onCallOnce('dropOffVan', { timeoutSeconds: 120, memory: '2GiB' }, async (req) => {
   const who = await guard(req);
@@ -1913,6 +1931,7 @@ export const dropOffVan = onCallOnce('dropOffVan', { timeoutSeconds: 120, memory
     await db().runTransaction(async (tx) => {
       const { org, vref, van } = await selfService(tx, who, vehicleId);
       if (van.assignedTo?.driverId !== who.uid) throw fail('failed-precondition', 'You don\'t have this van.');
+      await needSameWay(tx, org, van.assignedTo.assignmentId, m.media);
       const mark = await useMedia(tx, org, who, m, { id: vehicleId, name: vanName(van), stationId: van.stationId });
       tx.update(org.collection('assignments').doc(van.assignedTo.assignmentId), closeWith(who, 'dropped off', m.media));
       tx.update(vref, { assignedTo: null });
@@ -2002,7 +2021,9 @@ export const addHandoverVideo = onCallOnce('addHandoverVideo', { timeoutSeconds:
       const used = await tx.get(vref);
       if (used.exists) throw fail('failed-precondition', 'This video was already used. Record a new one.');
       await noProofYet(tx, org, assignmentId, kind);
+      const van = kind === 'pickup' ? await vanOnHandover(tx, org, a.vehicleId, assignmentId) : null;
       tx.create(vref, videoDoc(who, { id: a.vehicleId, name: a.vehicleName, stationId: a.stationId || undefined }, v, kind, assignmentId, isLate(who, a, kind)));
+      if (van) tx.update(van, { 'assignedTo.pickup': 'video' });
     });
     return { ok: true, unchanged: false as boolean };
   });
@@ -2016,13 +2037,24 @@ export const addHandoverVideo = onCallOnce('addHandoverVideo', { timeoutSeconds:
 function isLate(who: Who, a: Assignment, kind: 'pickup' | 'dropoff') {
   return !(kind === 'pickup' && a.driverId === who.uid && (a.startedBy !== a.driverId || a.pickupRequested === true));
 }
-/** In the transaction: nobody added photos or a video for this end of the handover yet. */
-async function noProofYet(tx: FirebaseFirestore.Transaction, org: FirebaseFirestore.DocumentReference, assignmentId: string, kind: 'pickup' | 'dropoff') {
+/** In the transaction: what was added to one end of a handover, photos or a video. */
+async function addedProof(tx: FirebaseFirestore.Transaction, org: FirebaseFirestore.DocumentReference, assignmentId: string, kind: 'pickup' | 'dropoff') {
   const [vids, walks] = await Promise.all([
     tx.get(org.collection('videos').where('assignmentId', '==', assignmentId).where('kind', '==', kind).limit(1)),
     tx.get(org.collection('walkarounds').where('handover.assignmentId', '==', assignmentId).where('handover.kind', '==', kind).limit(1)),
   ]);
-  if (!vids.empty || !walks.empty) throw fail('failed-precondition', 'Someone already added photos or a video for this.');
+  return { video: !vids.empty, photos: !walks.empty };
+}
+/** In the transaction: nobody added photos or a video for this end of the handover yet. */
+async function noProofYet(tx: FirebaseFirestore.Transaction, org: FirebaseFirestore.DocumentReference, assignmentId: string, kind: 'pickup' | 'dropoff') {
+  const added = await addedProof(tx, org, assignmentId, kind);
+  if (added.video || added.photos) throw fail('failed-precondition', 'Someone already added photos or a video for this.');
+}
+/** In the transaction: the van, while it's on this handover (where a pick-up added later is noted for its driver). */
+async function vanOnHandover(tx: FirebaseFirestore.Transaction, org: FirebaseFirestore.DocumentReference, vehicleId: string, assignmentId: string) {
+  const ref = org.collection('vehicles').doc(vehicleId);
+  const v = (await tx.get(ref)).data() as { assignedTo?: { assignmentId?: string } | null } | undefined;
+  return v?.assignedTo?.assignmentId === assignmentId ? ref : null;
 }
 
 /**
@@ -2048,7 +2080,9 @@ export const addHandoverPhotos = onCallOnce('addHandoverPhotos', { timeoutSecond
     await db().runTransaction(async (tx) => {
       const wref = await useHandoverPhotos(tx, org, walkId);
       await noProofYet(tx, org, assignmentId, kind);
+      const van = kind === 'pickup' ? await vanOnHandover(tx, org, a.vehicleId, assignmentId) : null;
       tx.update(wref, { handover: { kind, assignmentId, late: isLate(who, a, kind) } });
+      if (van) tx.update(van, { 'assignedTo.pickup': 'photos' });
     });
     return { ok: true, unchanged: false as boolean };
   });

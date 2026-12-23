@@ -214,6 +214,16 @@ export function ConfirmButton({ title, armedTitle, onConfirm, cancelTitle, v = '
   );
 }
 
+/**
+ * The second way to do something, behind a small "More options" button: pick-ups ask for photos first and offer the
+ * video there (product owner, 2026-12-23). `shown` keeps it open, for a video already on its way.
+ */
+export function MoreOptions({ children, shown }: { children: React.ReactNode; shown?: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (!open && !shown) return <Button small title={t('More options')} onPress={() => setOpen(true)} />;
+  return <View style={{ gap: 6 }}>{children}</View>;
+}
+
 export function Card({ children, style, dashed }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; dashed?: boolean }) {
   const c = useColors();
   return <View style={[{ backgroundColor: dashed ? 'transparent' : c.paper, borderWidth: 2, borderStyle: dashed ? 'dashed' : 'solid', borderColor: dashed ? c.ink2 : c.ink, borderRadius: 4, padding: 16, gap: 10 }, style]}>{children}</View>;

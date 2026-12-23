@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { N_ } from './i18n';
 import { watchOne } from './people';
-import type { Assignment, Station, Video, Walkaround } from './types';
+import type { Assignment, Station, Vehicle, Video, Walkaround } from './types';
 
 export interface Recorded { uri: string; mime: string; ext: string; size: number | null; file?: File }
 
@@ -48,11 +48,30 @@ export function handoverMedia(a: Assignment, videos: Video[], walks: Walkaround[
   return { start: end('pickup', a.startWalkId, a.startVideoId), end: end('dropoff', a.endWalkId, a.endVideoId) };
 }
 
-/** A van given by a manager or owner whose driver hasn't taken the pick-up photos or video yet. */
-export function needsPickup(a: Assignment, videos: Video[], walks: Walkaround[]) {
-  if (!a.pickupRequested) return false;
+/**
+ * A van given by a manager or owner whose driver hasn't taken the pick-up photos or video yet. With `van`, its own note
+ * of the pick-up counts too: a manager may have added it, and drivers don't read the manager's photos or videos.
+ */
+export function needsPickup(a: Assignment, videos: Video[], walks: Walkaround[], van?: Vehicle | null) {
+  if (!a.pickupRequested || (van?.assignedTo?.assignmentId === a.id && van.assignedTo.pickup)) return false;
   const m = handoverMedia(a, videos, walks).start;
   return !m.walkId && !m.videoId;
+}
+/**
+ * How the driver picked up the van they have: the drop-off is done the same way (product owner, 2026-12-23). `todo`
+ * while the pick-up is still to do, so there's no drop-off yet; `any` for a handover that never asked for one (older
+ * records). `sending` is the driver's own pick-up photos or video still on their way from this phone (lib/outbox.ts).
+ * The server refuses anything else (needSameWay in functions/src/index.ts).
+ */
+export function pickupWay(v: Vehicle, a: Assignment | null | undefined, videos: Video[], walks: Walkaround[], sending?: { type: string; status: string } | null): 'photos' | 'video' | 'todo' | 'any' {
+  if (v.assignedTo?.pickup) return v.assignedTo.pickup;
+  if (a) {
+    const m = handoverMedia(a, videos, walks).start;
+    if (m.walkId) return 'photos';
+    if (m.videoId) return 'video';
+  }
+  if (sending && sending.status !== 'failed') return sending.type === 'video' ? 'video' : 'photos';
+  return a && !a.pickupRequested ? 'any' : 'todo';
 }
 /** How long the driver has for the pick-up photos or video before the manager is told. */
 export const PICKUP_GRACE_MS = 2 * 3600_000;

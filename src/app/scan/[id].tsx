@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePickupWay } from '@/components/pickup';
 import { F, MARKER, Svg, mmss, hs } from '@/components/ui';
 import { buildFrames, makeSpec, overlaySVG, VER, type Ver } from '@/lib/frames';
 import { useSession } from '@/lib/session';
@@ -90,6 +91,8 @@ export default function ScanScreen() {
   const [camErr, setCamErr] = useState<string | null>(null);
   // The phone's own reason when a photo couldn't be shrunk or kept, in small print (lib/store.ts failDetail).
   const [camDetail, setCamDetail] = useState<string | null>(null);
+  // For a drop-off: how the van was picked up (the server takes it off only the same way).
+  const way = usePickupWay(ho === 'dropoff' ? v : null);
   const [i, setI] = useState(0);
   const [slots, setSlots] = useState<Slot[]>(() => frames.map(() => null));
   // `turned`: the photo opened lying on its side and was stored turned upright (lib/sideways.ts).
@@ -237,7 +240,9 @@ export default function ScanScreen() {
   if (ho && !assignment && !walkId && s.user) {
     const me = s.user.uid;
     const mine = s.vehicles.find((x) => !x.retired && x.assignedTo?.driverId === me);
-    const why = ho === 'dropoff' ? (v.assignedTo?.driverId !== me ? t('You don\'t have this van.') : null)
+    const notYet = way === 'todo' ? t('First the pick-up photos or video, then you can drop it off.')
+      : way === 'video' ? t('You picked it up with a video, so drop it off with a video too.') : null;
+    const why = ho === 'dropoff' ? (v.assignedTo?.driverId !== me ? t('You don\'t have this van.') : notYet)
       : mine?.id === v.id ? t('You have {van}.', { van: vanName(v) })
         : mine ? t('You have {van}. Drop it off first, with a video or its photos, then you can pick up this one.', { van: vanName(mine) }) : null;
     if (why) return <Shell style={{ padding: 24, gap: 16, justifyContent: 'center' }}><Text style={st.msg}>{why}</Text><Btn title={t('Close')} onPress={goAway} /></Shell>;

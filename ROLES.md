@@ -266,6 +266,13 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
   only (marked `handover` on the walk-around by the server); **or one video** walking around the van, recorded by
   that driver, 8 seconds to 5 minutes long, recorded and uploaded in the last two hours, used once. The server
   checks it (`pickUpVan`, `dropOffVan`) before anything changes. A drop-off always needs one of the two.
+- **The drop-off is done the way of the pick-up** (product owner, 2026-12-23): a driver drops off only once the
+  pick-up has photos or a video, then photos after photos and a video after a video (`needSameWay` in `dropOffVan`).
+  The server notes the way on the van the driver reads (`assignedTo.pickup`), also when staff add the pick-up proof
+  later (drivers don't read those). A handover that never asked for a pick-up (older ones) takes either.
+- **What a driver sees** (product owner, 2026-12-23): photos are offered first, the video behind "More options". No
+  "Drop off" before the pick-up. Their van page has no "Start scanning", damage checks or walk-around list; the
+  station's staff keep them, and drivers still have "Start scanning" on the Vans tab.
 - **Any change made without a connection** (giving a van, retiring it, roles, records...) waits on that person's phone
   and goes through when it can, under their name, at that time, with the same checks as always (a refusal shows with
   its reason). Giving or taking back a van that way is refused if someone else changed who has it meanwhile.
