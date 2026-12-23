@@ -1209,6 +1209,13 @@ test('A5: offline, a drop-off waits on the phone and goes through once when the 
     await visible(page, 'The photos are saved on this phone.').waitFor({ timeout: 60_000 });
     await page.waitForTimeout(3000);
     assert.equal((await walksOf(CAM_PICK, CAM1.uid)).length, before, 'nothing reached the server offline');
+    // The page reloaded while it waits: every photo is still shown, none is asked for again (blind test, 23 Dec 2026).
+    await page.reload();
+    await visible(page, 'The photos are saved on this phone.').waitFor({ timeout: 60_000 });
+    await until(async () => (await page.locator('text="No photo" >> visible=true').count()) === 0 || null, 15_000, 'every photo to show again');
+    const [, taken, of] = /(\d+)\/(\d+)/.exec(await page.locator('text=/^\\d+\\/\\d+$/ >> visible=true').first().textContent());
+    assert.ok(taken === of && Number(of) >= 14, `${taken} of ${of} photos shown`);
+    assert.equal(await page.locator('text="0:00" >> visible=true').count(), 0, 'and how long it took');
     await ctx.setOffline(false);
     await until(async () => (await db.doc(`orgs/${CAM_ORG}/vehicles/${CAM_PICK}`).get()).data().assignedTo == null || null, 180_000, 'the drop-off after the connection is back');
     await page.waitForTimeout(5000);
@@ -1393,9 +1400,11 @@ test('cause 2 (A3): after "Finish review" nothing can change until "Change the r
     assert.equal(k.reopens.length, 1);
     assert.equal(k.reopens[0].by, RW_MGR.uid);
     assert.ok(Math.abs(k.reopens[0].at - Date.now()) < 120_000);
-    // Finished again: locked again, the reopening still shown.
-    await button(page, 'Finish review').click();
+    // Finished again: locked again, the reopening still shown. Tapped twice: done once, and nothing says "refused" (blind test, 23 Dec 2026, F02).
+    await button(page, 'Finish review').dblclick();
     await button(page, 'Change the review').waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(3000);
+    assert.equal(await page.locator('text=/refused/i >> visible=true').count(), 0, 'no false refusal after a double tap');
     assert.equal(await button(page, 'Not damage').count(), 0);
     await visible(page, 'Review reopened by Rita Manager').waitFor({ timeout: 10_000 });
     await until(async () => (await db.doc(`orgs/${RW_ORG}/checks/${RW_K2}`).get()).data().status === 'reviewed' || null, 30_000, 'the review finished again on the server');
@@ -1591,6 +1600,60 @@ test('cause 3b (2): a van given out offline in a second tab survives a reload of
     assert.equal(given.size, 1, 'once');
     assert.deepEqual([...errors, ...a.errors], []);
   } finally { await a.ctx.close(); }
+});
+
+// Blind test, 23 Dec 2026: what the tester found, each as a test first.
+test('23 Dec, F01: a van renamed offline in a second tab waits visibly, survives an offline reload of that tab, and goes through once', async () => {
+  await sbWorld();
+  const a = await sbPage(SB_MGR);
+  // The first tab sends what waits. The change to the van itself was kept in the second tab's memory only, and went with it.
+  const page = await a.ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  try {
+    await page.goto(`${URL0}/vehicle/${SB_VAN(4)}?tab=details`);
+    await button(page, 'Plate, name and type').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await a.ctx.setOffline(true);
+    await button(page, 'Plate, name and type').click();
+    await page.locator('input >> visible=true').nth(1).fill('Van Four');
+    await button(page, 'Save changes').click();
+    // Shown at once, and as waiting.
+    await visible(page, 'Van Four').waitFor({ timeout: 15_000 });
+    await visible(page, 'A change to a van').waitFor({ timeout: 15_000 });
+    await page.reload();
+    await visible(page, 'A change to a van').waitFor({ timeout: 60_000 });
+    assert.equal((await sbVan(4)).name, '', 'nothing reached the server yet');
+    await a.ctx.setOffline(false);
+    await until(async () => (await sbVan(4)).name === 'Van Four' || null, 90_000, 'the new name to reach the server');
+    await visible(page, 'Van Four').waitFor({ timeout: 30_000 });
+    await until(async () => (await visible(page, 'A change to a van').count()) === 0 || null, 30_000, 'the waiting item to go');
+    // The same in this second tab with a connection: saved at once, nothing left waiting.
+    await button(page, 'Plate, name and type').click();
+    await page.locator('input >> visible=true').nth(1).fill('Van Vier');
+    await button(page, 'Save changes').click();
+    await until(async () => (await sbVan(4)).name === 'Van Vier' || null, 30_000, 'the second change');
+    await until(async () => (await visible(page, 'A change to a van').count()) === 0 || null, 30_000, 'nothing left waiting');
+    await page.waitForTimeout(5000);
+    assert.equal((await sbVan(4)).name, 'Van Vier', 'the first change is not sent again after the second');
+    assert.deepEqual([...errors, ...a.errors], []);
+  } finally { await a.ctx.close(); }
+});
+
+test('23 Dec, F03: the list to give a van names the van somebody has by its plate, never with nothing', async () => {
+  await sbWorld();
+  // B-SB 2 has no name of its own; Cem has it since "cause 3b (2)".
+  assert.equal((await sbVan(2)).name, '');
+  const who = (await sbVan(2)).assignedTo?.driverId;
+  const { ctx, page, errors } = await sbPage(SB_MGR);
+  try {
+    if (!who) await sbGive(2, SB_CEM, 'sbA2b');
+    await page.goto(`${URL0}/vehicle/${SB_VAN(5)}`);
+    await button(page, 'Give to a driver').click();
+    await visible(page, 'Has B-SB 2 now').waitFor({ timeout: 30_000 });
+    assert.equal(await page.locator('text=/Has\\s+now/ >> visible=true').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
 });
 
 test('cause 3b (3): while "Cancel the wash" waits offline, no button offers it again; back online it is done once', async () => {

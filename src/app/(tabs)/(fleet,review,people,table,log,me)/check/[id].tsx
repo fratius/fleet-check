@@ -107,6 +107,10 @@ function CheckView({ id }: { id: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // Finishing or reopening the review: one at a time, so a second tap isn't sent as well and refused (the first one
+  // locked the review; blind test, 23 Dec 2026).
+  const [closing, setClosing] = useState(false);
+  const closingNow = useRef(false);
   // Sent from this phone and still waiting (or stopped): not offered again (cause 3b).
   const waiting = useWaitingFor('submitCheck', (d) => d.checkId === id);
   useTicker(phase === 'running');
@@ -235,6 +239,12 @@ function CheckView({ id }: { id: string }) {
     if (finish === 'reviewed') { next.by = s.user?.uid || null; next.byName = s.user?.name || null; next.at = Date.now(); fields.status = 'reviewed'; fields.reviewedAt = Date.now(); }
     try { await s.store!.checks.update(k.id, fields as Partial<Check>); } catch (e) { setErr(failText(e, 'Saving the damage review')); return; }
     if (finish) logIt();
+  };
+  /** Finishing or reopening the review: once, also when it's tapped again before the screen has changed. */
+  const once = async (fn: () => Promise<void>) => {
+    if (closingNow.current) return;
+    closingNow.current = true; setClosing(true);
+    try { await fn(); } finally { closingNow.current = false; setClosing(false); }
   };
   // The damage log (new damage and who had the van) follows the review, for the drivers' numbers.
   const logIt = () => {
@@ -472,10 +482,10 @@ function CheckView({ id }: { id: string }) {
           <T v="h3">{t('Finish the review')}</T>
           <T v="hint">{decidedAll ? tp(approved, '{n} damage will go on the van\'s record.', '{n} damages will go on the van\'s record.')
             : tp(k.spots.filter((_, j) => !decisions[String(j)]).length, 'Decide every spot first: {n} left.', 'Decide every spot first: {n} left.')}</T>
-          <Button v="primary" wide title={t('Finish review')} disabled={!decidedAll} onPress={() => saveReview({}, 'reviewed')} />
+          <Button v="primary" wide title={t('Finish review')} disabled={!decidedAll} loading={closing} onPress={() => once(() => saveReview({}, 'reviewed'))} />
         </Card>
       ) : null}
-      {reviewer && status === 'reviewed' ? <Button title={t('Change the review')} onPress={reopen} /> : null}
+      {reviewer && status === 'reviewed' ? <Button title={t('Change the review')} loading={closing} onPress={() => once(reopen)} /> : null}
     </Screen>
   );
 }

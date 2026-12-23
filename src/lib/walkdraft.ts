@@ -3,7 +3,8 @@ import { Platform } from 'react-native';
 
 import type { Ver } from './frames';
 import { dropKept, keepFile, keptBlob, keptUri, sweepDrafts } from './keep';
-import type { PhotoQuality } from './types';
+import type { Job } from './outboxcore';
+import type { Photo, PhotoQuality } from './types';
 import type { LocalShot } from './walks';
 
 /**
@@ -68,6 +69,18 @@ export async function loadDraft(key: string, frames: (ver: Ver) => number | null
   }));
   if (!slots.some((x) => x && x !== 'skip')) { await dropDraft(key, d); return null; }
   return { draft: d, ver, slots, dropped };
+}
+
+/**
+ * The photos of a walk-around that's already on its way (lib/outbox.ts), to show them again when the camera page was
+ * loaded again while they wait (blind test, 23 Dec 2026: "0/16 photos", "No photo" on every frame). The address is
+ * empty for a photo that's up and no longer on the phone.
+ */
+export function queuedShots(j: Job): Promise<LocalShot[]> {
+  return Promise.all(((j.walk?.photos || []) as Photo[]).map(async (p) => {
+    const f = j.files.find((x) => x.path === p.path);
+    return { n: p.n, label: p.label, w: p.w, h: p.h, takenAt: p.takenAt, q: p.q ?? null, uri: (f && (await uriOf(f.key).catch(() => null))) || '' };
+  }));
 }
 
 /**
