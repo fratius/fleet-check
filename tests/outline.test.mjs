@@ -216,6 +216,47 @@ test('measured vehicles: a point on the real surface is placed back where it is'
   }
 });
 
+/** The points of an exact frame's outline (an SVG path of cubic curves), about one unit apart. */
+function trace(d) {
+  const n = d.match(/[MCZ]|-?\d+(?:\.\d+)?/g), P = [];
+  let i = 0, c = null;
+  const next = () => [+n[i++], +n[i++]];
+  while (i < n.length) {
+    const k = n[i++];
+    if (k === 'M') P.push((c = next()));
+    else if (k === 'C') do {
+      const a = next(), b = next(), e = next();
+      for (let t = 1; t <= 200; t++) { const u = t / 200, v = 1 - u; P.push([0, 1].map((j) => v ** 3 * c[j] + 3 * v * v * u * a[j] + 3 * v * u * u * b[j] + u ** 3 * e[j])); }
+      c = e;
+    } while (i < n.length && !/[A-Z]/.test(n[i]));
+  }
+  return P.filter((() => { let last = null; return (p) => { if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 1) return false; last = p; return true; }; })());
+}
+
+test('measured vehicles: no kink where the outline is cut at a door gap, no hook and no thorn anywhere (blind test, 23 Dec 2026)', () => {
+  /** How far the upright edge on one side strays from one gentle curve (300 units are the picture's short side). */
+  const kink = (d, right) => {
+    const P = trace(d), X = P.map((p) => p[0]), Y = P.map((p) => p[1]), x0 = Math.min(...X), w = Math.max(...X) - x0, y0 = Math.min(...Y), h = Math.max(...Y) - y0;
+    const E = P.filter(([x, y]) => y > y0 + 0.12 * h && y < y0 + 0.9 * h && (right ? x > x0 + 0.87 * w : x < x0 + 0.13 * w)).map(([x, y]) => [((y - y0) / h) * 2 - 1, x]);
+    const m = 4, A = Array.from({ length: m }, (_, r) => [...Array.from({ length: m }, (_, c) => E.reduce((s, [u]) => s + u ** (r + c), 0)), E.reduce((s, [u, x]) => s + x * u ** r, 0)]);
+    for (let i = 0; i < m; i++) for (let r = 0; r < m; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c <= m; c++) A[r][c] -= f * A[i][c]; }
+    assert.ok(E.length > 60, 'the edge was found');
+    return Math.max(...E.map(([u, x]) => Math.abs(x - A.reduce((s, row, i) => s + (row[m] / row[i]) * u ** i, 0))));
+  };
+  for (const [cls, make, model, edges] of [['midsize_van', 'Mercedes-Benz', 'Vito', ['left-0 right', 'left-1 left', 'right-0 left', 'right-1 left', 'right-1 right']], ['suv', 'Audi', 'Q3 Sportback', ['left-0 right', 'left-1 left', 'right-0 left', 'right-1 right']]]) {
+    const e = makeSpec(cls, { make, model }).exact, body = (key) => e.frames[key].lines.find((l) => l[0] === 'body')[1];
+    for (const x of edges) { const [key, side] = x.split(' '), k = kink(body(key), side === 'right'); assert.ok(k < 0.25, `${model} ${x} edge: ${k.toFixed(2)} units off a clean line`); }
+    for (const key of Object.keys(e.frames)) {
+      const P = trace(body(key)), n = P.length;
+      P.forEach((b, i) => {
+        const a = P[(i - 6 + n) % n], c = P[(i + 6) % n], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]];
+        const turn = (Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])) * 180) / Math.PI;
+        assert.ok(turn < 91, `${model} ${key}: a thorn at ${b.map(Math.round)} (${turn.toFixed(0)}°)`);
+      });
+    }
+  }
+});
+
 test('a point in a mirror\'s close-up is placed on that mirror: its cover faces forward, its glass back', () => {
   for (const [cls, make, model] of [['midsize_van', 'Mercedes-Benz', 'Vito'], ['suv', 'Audi', 'Q3 Sportback'], ['large_van', 'Mercedes-Benz', 'Sprinter'], ['midsize_van', 'Ford', 'Transit Custom'], ['car', '', ''], ['box_truck', '', '']]) {
     const sp = makeSpec(cls, { make, model }), m = mirrorBox(sp);
