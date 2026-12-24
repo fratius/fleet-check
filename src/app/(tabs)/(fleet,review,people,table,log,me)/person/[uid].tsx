@@ -13,7 +13,7 @@ import { useDriverData } from '@/lib/data';
 import { CHECK_MONTHS, driverDeadlines } from '@/lib/fleet';
 import { useFlash } from '@/lib/flash';
 import { watchMember, watchName } from '@/lib/people';
-import { Opening, Unavailable, useOffline } from '@/components/unavailable';
+import { NotYet, Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { useSession } from '@/lib/session';
 import { driverRows } from '@/lib/stats';
 import { ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member } from '@/lib/types';
@@ -73,9 +73,10 @@ export default function PersonScreen() {
 
   const rows = history.rows || [];
   const rowsKnown = history.rows != null || !!history.error;
-  // A manager still sees their station's history of someone now at another station (the rules let them): then the
-  // page shows that, without the person's details.
-  if (hidden && !rows.length) return rowsKnown ? <Unavailable /> : <Opening />;
+  // Someone at another station: nothing of them, also when a van they had is at this station now and its history with it
+  // (blind test, 23 Dec 2026: the new fleet manager read "Left the company" and could fill in the driver's record). Who
+  // had the van is on the van's page (qa/FEATURES.md MUST 1.3a, 3.20, 14.17).
+  if (hidden) return <Unavailable />;
   // Not a member any more: owners see everyone who left; a fleet manager only someone who drove at their station (that
   // history is theirs to see), else nothing of them, not even that they were in the company (blind QA of cause 5,
   // round 1, F01: Potsdam's manager read "Left the company" for a Berlin driver).
@@ -85,7 +86,7 @@ export default function PersonScreen() {
     if (wasIn === undefined) return offline ? <Unavailable offline /> : <Opening />;
   }
   // Not yet known: still asking, or no connection and not on this phone (never "Left the company").
-  if (member === undefined && !rows.length) return offline ? <Unavailable offline /> : <Opening />;
+  if (member === undefined && (offline || !rows.length)) return offline ? <Unavailable offline /> : <Opening />;
   const name = member?.name || rows[0]?.driverName || (me ? s.user?.name : '') || t('Unknown person');
   const r = member ? roleOf(member) : null;
   const van = s.vehicles.find((v) => !v.retired && v.assignedTo?.driverId === uid);
@@ -216,7 +217,7 @@ function Numbers({ uid, member, data, history }: { uid: string; member: Member |
       </T>
       <T v="h2">{t('Tours')}</T>
       <Card>
-        {data.tours == null ? <T v="hint">{t('Loading…')}</T> : !tours.length ? <T v="hint">{t('No tours yet.')}</T> : null}
+        {data.tours == null ? <NotYet /> : !tours.length ? <T v="hint">{t('No tours yet.')}</T> : null}
         {shown.map((t, i) => (
           <Pressable key={t.id} onPress={() => router.push(`/vehicle/${t.vehicleId}`)} style={{ borderTopWidth: i ? 1 : 0, borderColor: c.rule, paddingTop: i ? 8 : 0 }}>
             <TourLine t={t} show="van" />

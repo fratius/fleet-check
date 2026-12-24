@@ -102,6 +102,9 @@ async function signIn(page, who) {
   await page.locator('input[type=email] >> visible=true').fill(who.email);
   await page.locator('input[type=password] >> visible=true').fill(who.password);
   await page.locator('[role=button] >> text=Sign in >> visible=true').last().click();
+  // Until it's through: a test that goes on to another address at once cuts the sign-in off (the sign-in page has the
+  // word "Account" too, so waiting for that isn't enough).
+  await page.locator('input[type=password] >> visible=true').first().waitFor({ state: 'hidden', timeout: 60_000 });
 }
 // The yellow strip of an app opened without a connection ("No connection. Showing what this phone last saw (…)").
 const offlineStrip = (page) => page.locator('text=Showing what this phone last saw >> visible=true');
@@ -1209,6 +1212,13 @@ test('A5: offline, a drop-off waits on the phone and goes through once when the 
     await visible(page, 'The photos are saved on this phone.').waitFor({ timeout: 60_000 });
     await page.waitForTimeout(3000);
     assert.equal((await walksOf(CAM_PICK, CAM1.uid)).length, before, 'nothing reached the server offline');
+    // The page reloaded while it waits: every photo is still shown, none is asked for again (blind test, 23 Dec 2026).
+    await page.reload();
+    await visible(page, 'The photos are saved on this phone.').waitFor({ timeout: 60_000 });
+    await until(async () => (await page.locator('text="No photo" >> visible=true').count()) === 0 || null, 15_000, 'every photo to show again');
+    const [, taken, of] = /(\d+)\/(\d+)/.exec(await page.locator('text=/^\\d+\\/\\d+$/ >> visible=true').first().textContent());
+    assert.ok(taken === of && Number(of) >= 14, `${taken} of ${of} photos shown`);
+    assert.equal(await page.locator('text="0:00" >> visible=true').count(), 0, 'and how long it took');
     await ctx.setOffline(false);
     await until(async () => (await db.doc(`orgs/${CAM_ORG}/vehicles/${CAM_PICK}`).get()).data().assignedTo == null || null, 180_000, 'the drop-off after the connection is back');
     await page.waitForTimeout(5000);
@@ -1393,9 +1403,11 @@ test('cause 2 (A3): after "Finish review" nothing can change until "Change the r
     assert.equal(k.reopens.length, 1);
     assert.equal(k.reopens[0].by, RW_MGR.uid);
     assert.ok(Math.abs(k.reopens[0].at - Date.now()) < 120_000);
-    // Finished again: locked again, the reopening still shown.
-    await button(page, 'Finish review').click();
+    // Finished again: locked again, the reopening still shown. Tapped twice: done once, and nothing says "refused" (blind test, 23 Dec 2026, F02).
+    await button(page, 'Finish review').dblclick();
     await button(page, 'Change the review').waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(3000);
+    assert.equal(await page.locator('text=/refused/i >> visible=true').count(), 0, 'no false refusal after a double tap');
     assert.equal(await button(page, 'Not damage').count(), 0);
     await visible(page, 'Review reopened by Rita Manager').waitFor({ timeout: 10_000 });
     await until(async () => (await db.doc(`orgs/${RW_ORG}/checks/${RW_K2}`).get()).data().status === 'reviewed' || null, 30_000, 'the review finished again on the server');
@@ -1591,6 +1603,270 @@ test('cause 3b (2): a van given out offline in a second tab survives a reload of
     assert.equal(given.size, 1, 'once');
     assert.deepEqual([...errors, ...a.errors], []);
   } finally { await a.ctx.close(); }
+});
+
+// Blind test, 23 Dec 2026: what the tester found, each as a test first.
+test('23 Dec, F01: a van renamed offline in a second tab waits visibly, survives an offline reload of that tab, and goes through once', async () => {
+  await sbWorld();
+  const a = await sbPage(SB_MGR);
+  // The first tab sends what waits. The change to the van itself was kept in the second tab's memory only, and went with it.
+  const page = await a.ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  try {
+    await page.goto(`${URL0}/vehicle/${SB_VAN(4)}?tab=details`);
+    await button(page, 'Plate, name and type').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await a.ctx.setOffline(true);
+    await button(page, 'Plate, name and type').click();
+    await page.locator('input >> visible=true').nth(1).fill('Van Four');
+    await button(page, 'Save changes').click();
+    // Shown at once, and as waiting.
+    await visible(page, 'Van Four').waitFor({ timeout: 15_000 });
+    await visible(page, 'A change to a van').waitFor({ timeout: 15_000 });
+    await page.reload();
+    await visible(page, 'A change to a van').waitFor({ timeout: 60_000 });
+    assert.equal((await sbVan(4)).name, '', 'nothing reached the server yet');
+    // Changed once more in the tab loaded again: both wait, and the later one stays when both went through (the first is
+    // sent by the other tab by now, this one by this tab: their order must not turn round).
+    const waits = page.locator('text="A change to a van" >> visible=true');
+    await button(page, 'Plate, name and type').click();
+    await page.locator('input >> visible=true').nth(1).fill('Van Five');
+    await button(page, 'Save changes').click();
+    await until(async () => (await waits.count()) === 2 || null, 15_000, 'both changes to show as waiting');
+    await a.ctx.setOffline(false);
+    await until(async () => (await sbVan(4)).name === 'Van Five' || null, 90_000, 'the later name to reach the server');
+    await until(async () => (await waits.count()) === 0 || null, 60_000, 'the waiting items to go');
+    await page.waitForTimeout(4000);
+    assert.equal((await sbVan(4)).name, 'Van Five', 'the first change doesn\'t come after the second');
+    await visible(page, 'Van Five').waitFor({ timeout: 30_000 });
+    // The same in this second tab with a connection: saved at once, nothing left waiting.
+    await button(page, 'Plate, name and type').click();
+    await page.locator('input >> visible=true').nth(1).fill('Van Vier');
+    await button(page, 'Save changes').click();
+    await until(async () => (await sbVan(4)).name === 'Van Vier' || null, 30_000, 'the second change');
+    await until(async () => (await visible(page, 'A change to a van').count()) === 0 || null, 30_000, 'nothing left waiting');
+    await page.waitForTimeout(5000);
+    assert.equal((await sbVan(4)).name, 'Van Vier', 'the first change is not sent again after the second');
+    assert.deepEqual([...errors, ...a.errors], []);
+  } finally { await a.ctx.close(); }
+});
+
+// Round 2 of the same day: an app opened without a connection.
+test('23 Dec, round 2, F01 and F02: a review made in an app opened without a connection shows each tap and saves what was tapped', async () => {
+  await sbWorld();
+  // A check whose one spot was called damage; the review was opened again, so the decision can still be changed.
+  const now = Date.now(), K = 'sbCheckOff';
+  await db.doc(`orgs/${SB_ORG}/walkarounds/sbWalkOff`).set({ vehicleId: SB_VAN(5), vehicleName: 'B-SB 5', cls: 'large_van', stationId: SB_ST, source: 'camera', createdAt: now - 300_000,
+    createdBy: SB_MGR.uid, demo: true, totalMs: null, frames: 1, taken: 1, skipped: 0, retakes: 0, photos: [{ n: 1, label: 'Rear', w: 900, h: 1200, takenAt: now - 300_000 }] });
+  await db.doc(`orgs/${SB_ORG}/checks/${K}`).set({ vehicleId: SB_VAN(5), vehicleName: 'B-SB 5', cls: 'large_van', walkId: 'sbWalkOff', createdBy: SB_MGR.uid, walkBy: SB_MGR.uid, stationId: SB_ST,
+    tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '', createdAt: now - 200_000, status: 'submitted', submittedAt: now - 100_000,
+    review: { decisions: { 0: { damage: true, note: '', by: SB_MGR.uid, byName: SB_MGR.name, at: now - 50_000, known: null } }, manual: [], by: null, byName: null, at: null },
+    spots: [{ photo: 0, photoLabel: 'Rear', box: [0.3, 0.35, 0.5, 0.5], panel: 'rear bumper', type: 'dent', sizeCm: 6, conf: 0.8, mightBe: null, closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null }] });
+  const { ctx, page, errors } = await sbPage(SB_MGR);
+  try {
+    await page.goto(`${URL0}/check/${K}`);
+    await visible(page, '1 damage will go on the van\'s record.').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(5000);
+    // The app is opened again in the garage: only this phone's copy is there.
+    await ctx.setOffline(true);
+    await page.reload();
+    await visible(page, '1 damage will go on the van\'s record.').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await button(page, 'Not damage').click();
+    await visible(page, '0 damages will go on the van\'s record.').waitFor({ timeout: 5_000 });
+    await button(page, 'Finish review').click();
+    await button(page, 'Change the review').waitFor({ timeout: 10_000 });
+    assert.equal(await button(page, 'Finish review').count(), 0, 'not offered again');
+    // Opened once more, still in the garage: the same.
+    await page.reload();
+    await button(page, 'Change the review').waitFor({ timeout: 60_000 });
+    assert.equal((await db.doc(`orgs/${SB_ORG}/checks/${K}`).get()).data().status, 'submitted', 'nothing reached the server yet');
+    await ctx.setOffline(false);
+    const k = await until(async () => { const d = (await db.doc(`orgs/${SB_ORG}/checks/${K}`).get()).data(); return d.status === 'reviewed' ? d : null; }, 90_000, 'the review on the server');
+    assert.equal(k.review.decisions['0'].damage, false, 'the decision made in the garage, not the one before');
+    await page.waitForTimeout(5000);
+    assert.equal(await page.locator('text=/refused|stopped/i >> visible=true').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('23 Dec, round 2: an app opened without a connection never says "nothing" about what it can\'t know: damage, drivers, numbers', async () => {
+  await sbWorld();
+  const now = Date.now();
+  // B-SB 5 has one approved damage, and Ali had it last week; a wash of Dev's that was refused.
+  const K = 'sbCheckKept';
+  await db.doc(`orgs/${SB_ORG}/checks/${K}`).set({ vehicleId: SB_VAN(5), vehicleName: 'B-SB 5', cls: 'large_van', walkId: 'sbWalk5', createdBy: SB_MGR.uid, walkBy: SB_MGR.uid, stationId: SB_ST,
+    tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '', createdAt: now - 250_000, status: 'reviewed', submittedAt: now - 240_000, reviewedAt: now - 230_000,
+    review: { decisions: { 0: { damage: true, note: '', by: SB_MGR.uid, byName: SB_MGR.name, at: now - 230_000, known: null } }, manual: [], by: SB_MGR.uid, byName: SB_MGR.name, at: now - 230_000 },
+    spots: [{ photo: 0, photoLabel: 'Front', box: [0.6, 0.6, 0.7, 0.7], panel: 'left sliding door', type: 'scratch', sizeCm: 6, conf: 0.8, mightBe: null, closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null }] });
+  await db.doc(`orgs/${SB_ORG}/assignments/sbA5old`).set({ vehicleId: SB_VAN(5), vehicleName: 'B-SB 5', plate: 'B-SB 5', driverId: SB_ALI.uid, driverName: SB_ALI.name, stationId: SB_ST,
+    start: now - 7 * 86400_000, end: now - 6 * 86400_000, startedBy: SB_MGR.uid, startedByName: SB_MGR.name, endedBy: SB_MGR.uid, endedByName: SB_MGR.name, endReason: 'ended', createdAt: now - 7 * 86400_000 });
+  await db.doc(`orgs/${SB_ORG}/purchases/sbWashNo`).set({ ...(await db.doc(`orgs/${SB_ORG}/purchases/${SB_BUY}`).get()).data(), status: 'refused', cancel: null, createdAt: now - 60_000 });
+  const { ctx, page, errors } = await sbPage(SB_MGR);
+  try {
+    // A refused wash says so and nothing else ("Still going on." stood under "Refused").
+    await page.goto(`${URL0}/buy/sbWashNo`);
+    await visible(page, 'refused it').waitFor({ timeout: 60_000 });
+    assert.equal(await visible(page, 'Still going on.').count(), 0);
+    await page.goto(`${URL0}/vehicle/${SB_VAN(5)}`);
+    await page.locator('text=/left sliding door/i >> visible=true').first().waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(5000);
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.locator('text=/left sliding door/i >> visible=true').first().waitFor({ timeout: 60_000 });
+    // Firestore says "an empty list" once it has given up on the connection (10 s).
+    await page.waitForTimeout(13_000);
+    assert.ok(await page.locator('text=/left sliding door/i >> visible=true').count(), 'the damage is still listed');
+    assert.equal(await visible(page, 'No damage on record').count(), 0);
+    await tab(page, 'Drivers').click();
+    await visible(page, SB_ALI.name).waitFor({ timeout: 10_000 });
+    assert.equal(await visible(page, 'Nobody has had this van').count(), 0);
+    // The Data tab adds up nothing it doesn't have.
+    await tab(page, 'Data').click();
+    await visible(page, 'This comes once you\'re back online.').waitFor({ timeout: 20_000 });
+    assert.equal(await page.locator('text="tours" >> visible=true').count(), 0, 'no "0 tours"');
+    await ctx.setOffline(false);
+    await page.locator('text="tours" >> visible=true').first().waitFor({ timeout: 60_000 });
+    await until(async () => (await visible(page, 'Loading the numbers…').count()) === 0 || null, 60_000, 'the numbers');
+    assert.deepEqual(errors, []);
+  } finally {
+    await ctx.close();
+    // The next tests start from this world: B-SB 5 without damage.
+    for (const path of [`checks/${K}`, 'assignments/sbA5old', 'purchases/sbWashNo']) await db.doc(`orgs/${SB_ORG}/${path}`).delete();
+  }
+});
+
+// Blind test, 23 Dec 2026, round 3.
+test('23 Dec, round 3, F03: decisions made offline before and after a reload and in a second tab reach the server in their order, before "Finish review"; nothing is refused', async () => {
+  await sbWorld();
+  const now = Date.now(), K = 'sbCheckMany', at = db.doc(`orgs/${SB_ORG}/checks/${K}`);
+  const spot = (panel) => ({ photo: 0, photoLabel: 'Rear', box: [0.3, 0.35, 0.5, 0.5], panel, type: 'dent', sizeCm: 6, conf: 0.8, mightBe: null, closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null });
+  await db.doc(`orgs/${SB_ORG}/walkarounds/sbWalkMany`).set({ vehicleId: SB_VAN(4), vehicleName: 'B-SB 4', cls: 'large_van', stationId: SB_ST, source: 'camera', createdAt: now - 300_000,
+    createdBy: SB_MGR.uid, demo: true, totalMs: null, frames: 1, taken: 1, skipped: 0, retakes: 0, photos: [{ n: 1, label: 'Rear', w: 900, h: 1200, takenAt: now - 300_000 }] });
+  await at.set({ vehicleId: SB_VAN(4), vehicleName: 'B-SB 4', cls: 'large_van', walkId: 'sbWalkMany', createdBy: SB_MGR.uid, walkBy: SB_MGR.uid, stationId: SB_ST,
+    tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '', createdAt: now - 200_000, status: 'submitted', submittedAt: now - 100_000, review: null,
+    spots: [spot('rear bumper'), spot('left rear door'), spot('right rear door')] });
+  const { ctx, page, errors } = await sbPage(SB_MGR);
+  const tap = (p, i, what) => p.locator(`[role=button] >> text="${what}" >> visible=true`).nth(i).click();
+  const says = (p, n) => visible(p, `${n} damage${n === 1 ? '' : 's'} will go on the van's record.`);
+  try {
+    await page.goto(`${URL0}/check/${K}`);
+    await button(page, 'Not damage').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(5000);
+    await ctx.setOffline(true);
+    await page.reload();
+    await button(page, 'Not damage').waitFor({ timeout: 60_000 });
+    for (const i of [0, 1, 2]) await tap(page, i, 'Damage');
+    await says(page, 3).waitFor({ timeout: 10_000 });
+    // Loaded again: of what waits only the oldest is started by itself. What's tapped now used to overtake the others.
+    await page.reload();
+    await says(page, 3).waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await tap(page, 0, 'Not damage');
+    await says(page, 2).waitFor({ timeout: 10_000 });
+    const two = await ctx.newPage();
+    two.on('pageerror', (e) => errors.push(String(e)));
+    await two.goto(`${URL0}/check/${K}`);
+    await says(two, 2).waitFor({ timeout: 60_000 });
+    await tap(two, 1, 'Not damage');
+    await says(page, 1).waitFor({ timeout: 20_000 });
+    await tap(page, 2, 'Not damage');
+    await says(page, 0).waitFor({ timeout: 10_000 });
+    await button(page, 'Finish review').click();
+    await button(page, 'Change the review').waitFor({ timeout: 10_000 });
+    assert.equal((await at.get()).data().review, null, 'nothing reached the server yet');
+    await ctx.setOffline(false);
+    const said = async () => { const k = (await at.get()).data(); return k.status === 'reviewed' ? Object.keys(k.review.decisions).sort().map((i) => k.review.decisions[i].damage) : null; };
+    assert.deepEqual(await until(said, 90_000, 'the review on the server'), [false, false, false]);
+    await page.waitForTimeout(10_000);
+    assert.deepEqual(await said(), [false, false, false], 'no older decision comes after it');
+    for (const p of [page, two]) assert.equal(await p.locator('text=/stopped|refused/i >> visible=true').count(), 0, 'nothing is refused');
+    await page.goto(`${URL0}/uploads`);
+    await visible(page, 'Nothing waiting. Everything is sent.').waitFor({ timeout: 60_000 });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('23 Dec, round 3, F04, F06, F09: "No connection" is said also with a stopped item on the phone; offline, 0 km is refused at once and the driver link says it comes later', async () => {
+  await sbWorld();
+  const { ctx, page, errors } = await sbPage(SB_MGR);
+  try {
+    // A give that was refused some time ago, still on this phone.
+    await page.evaluate((job) => localStorage.setItem('fc.outbox.v1', JSON.stringify([job])), {
+      id: 'sbStopped1', type: 'change', what: 'change', orgId: SB_ORG, uid: SB_MGR.uid, vehicleId: SB_VAN(5), vehicleName: 'B-SB 5', assignmentId: null, then: null, createdAt: Date.now() - 60_000,
+      files: [], status: 'failed', title: 'Give B-SB 5 to Ali Driver', error: 'This change was refused. Check that you still belong to this company and may change it.', errorCode: 'permission-denied',
+      change: { kind: 'call', fn: 'assignVan', data: { orgId: SB_ORG, vehicleId: SB_VAN(5), driverId: SB_ALI.uid, expect: null, rid: 'rsbstopped1' } },
+    });
+    await page.goto(`${URL0}/vehicle/${SB_VAN(4)}`);
+    await visible(page, '1 item stopped. Tap to see why.').waitFor({ timeout: 60_000 });
+    assert.equal(await visible(page, 'No connection').count(), 0);
+    await page.waitForTimeout(5000);
+    await ctx.setOffline(true);
+    await visible(page, 'No connection').waitFor({ timeout: 15_000 });
+    assert.ok(await visible(page, '1 item stopped. Tap to see why.').count(), 'the stopped one is still said');
+    // As with a connection: refused at once, not kept and refused much later.
+    await tab(page, 'Service').click();
+    await button(page, 'Add service').click();
+    await button(page, 'Tyres').click();
+    await page.getByRole('textbox', { name: 'Odometer (km)', exact: true }).fill('0');
+    await button(page, 'Save').click();
+    await visible(page, 'The km must be more than 0.').waitFor({ timeout: 5_000 });
+    assert.equal(await visible(page, 'item waits on this phone').count(), 0, 'nothing was kept to be sent');
+    // The app opened without a connection: the link isn't known, and there's no wheel turning for ever.
+    await page.goto(`${URL0}/people`);
+    await visible(page, 'Driver sign-up link').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(13_000);
+    assert.ok(await visible(page, 'This comes once you\'re back online.').count());
+    assert.equal(await page.locator('[role=progressbar] >> visible=true').count(), 0, 'no wheel');
+    await ctx.setOffline(false);
+    await button(page, 'Share').waitFor({ timeout: 60_000 });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('23 Dec, round 3, F05, F07: "Stopped 10 min ago" goes on counting; a driver\'s own record is there without a connection', async () => {
+  await sbWorld();
+  const now = Date.now(), wash = (await db.doc(`orgs/${SB_ORG}/purchases/${SB_BUY}`).get()).data();
+  await db.doc(`orgs/${SB_ORG}/purchases/sbWait1`).set({ ...wash, status: 'waiting', by: SB_BEN.uid, byName: SB_BEN.name, decision: null, cancel: null, createdAt: now - 700_000, updatedAt: now - 620_000,
+    card: { needed: true, expected: '4821', result: 'mismatch', read: { kind: 'fuel', issuer: 'DKV', last4: '1111', plate: null, expiry: null }, tries: 1, why: 'Another card.', expired: false, at: now - 620_000 } });
+  await db.doc(`orgs/${SB_ORG}/driverRecords/${SB_BEN.uid}`).set({ stationId: SB_ST, createdAt: now, updatedAt: now, updatedByName: SB_MGR.name, licenceClasses: ['B', 'C1'], emergencyName: 'Berta Bestfriend' });
+  const m = await sbPage(SB_MGR);
+  try {
+    await m.page.goto(`${URL0}/buy/sbWait1`);
+    const since = async () => Number(/Stopped (\d+) min ago/.exec(await m.page.locator('body').innerText())?.[1] || 0);
+    const first = await until(since, 60_000, 'how long ago Ben was stopped');
+    await until(async () => (await since()) > first || null, 100_000, `more than ${first} min`);
+    assert.deepEqual(m.errors, []);
+  } finally { await m.ctx.close(); await db.doc(`orgs/${SB_ORG}/purchases/sbWait1`).delete(); }
+  const b = await sbPage(SB_BEN);
+  try {
+    await b.page.goto(`${URL0}/person/${SB_BEN.uid}`);
+    await visible(b.page, 'Berta Bestfriend').waitFor({ timeout: 60_000 });
+    await b.page.waitForTimeout(6000);
+    await b.ctx.setOffline(true);
+    await b.page.reload();
+    await visible(b.page, 'Berta Bestfriend').waitFor({ timeout: 60_000 });
+    await b.page.waitForTimeout(13_000);
+    assert.ok(await visible(b.page, 'Berta Bestfriend').count(), 'what this phone last saw stays');
+    assert.deepEqual(b.errors, []);
+  } finally { await b.ctx.close(); await db.doc(`orgs/${SB_ORG}/driverRecords/${SB_BEN.uid}`).delete(); }
+});
+
+test('23 Dec, F03: the list to give a van names the van somebody has by its plate, never with nothing', async () => {
+  await sbWorld();
+  // B-SB 2 has no name of its own; Cem has it since "cause 3b (2)".
+  assert.equal((await sbVan(2)).name, '');
+  const who = (await sbVan(2)).assignedTo?.driverId;
+  const { ctx, page, errors } = await sbPage(SB_MGR);
+  try {
+    if (!who) await sbGive(2, SB_CEM, 'sbA2b');
+    await page.goto(`${URL0}/vehicle/${SB_VAN(5)}`);
+    await button(page, 'Give to a driver').click();
+    await visible(page, 'Has B-SB 2 now').waitFor({ timeout: 30_000 });
+    assert.equal(await page.locator('text=/Has\\s+now/ >> visible=true').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
 });
 
 test('cause 3b (3): while "Cancel the wash" waits offline, no button offers it again; back online it is done once', async () => {

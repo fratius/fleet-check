@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { dur } from '@/components/history';
 import { Button, F, MARKER, Pill, Row, T, fmtWhen, useColors, type PillV, hs } from '@/components/ui';
+import { useNow } from '@/lib/now';
 import { useSession, type Session } from '@/lib/session';
 import type { BuyKind, Purchase, Vehicle } from '@/lib/types';
 import { comma, loc, N_, t, tp } from '@/lib/i18n';
@@ -133,6 +134,7 @@ function unfinished(kind: BuyKind, van?: string) {
 export function MineCard({ p, withVan }: { p: Purchase; withVan?: boolean }) {
   const s = useSession();
   const c = useColors();
+  const now = useNow();
   const waiting = p.status === 'waiting', refused = p.status === 'refused';
   const line = waiting ? t('Waiting for your fleet manager to allow or refuse it. Don\'t start yet.')
     : refused ? (p.decision?.byName ? t('{name} refused it. Cancel it.', { name: p.decision.byName }) : t('Your fleet manager refused it. Cancel it.'))
@@ -144,7 +146,7 @@ export function MineCard({ p, withVan }: { p: Purchase; withVan?: boolean }) {
         {unfinished(p.kind, withVan ? s.vanName(p) : undefined)} ›
       </Text>
       <T v="body" color={waiting || refused ? undefined : '#000'}>{line}</T>
-      <T v="small" color={waiting || refused ? undefined : '#000'}>{t('Started {time} ago.', { time: dur(Date.now() - p.createdAt) })}</T>
+      <T v="small" color={waiting || refused ? undefined : '#000'}>{t('Started {time} ago.', { time: dur(now - p.createdAt) })}</T>
     </Pressable>
   );
 }
@@ -156,7 +158,7 @@ export const waitingTitle = (p: Purchase) => (p.kind === 'wash' ? t('{name} is w
 export function WaitingCard({ p, where }: { p: Purchase; where?: string }) {
   const s = useSession();
   const c = useColors();
-  const time = dur(Date.now() - (p.card.at || p.createdAt));
+  const time = dur(useNow() - (p.card.at || p.createdAt));
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(`/buy/${p.id}`)}
       style={{ backgroundColor: c.paper, borderWidth: 3, borderColor: c.alert, borderRadius: 4, padding: 14, gap: 4 }}>

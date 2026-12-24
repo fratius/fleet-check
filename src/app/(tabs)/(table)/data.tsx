@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { DataTable, sortRows, type Col, type Sort } from '@/components/table';
 import { Button, Card, Chip, F, Field, Notice, PageHead, Row, Screen, Segmented, T, Tabs, fitSize, fmtWhen, useColors, useFontsReady, hs } from '@/components/ui';
 import { DateField, TimeField, DAY_MIN, TIME_MIN } from '@/components/pickers';
+import { NotYet, useOffline } from '@/components/unavailable';
 import { usePeriodData } from '@/lib/data';
 import { CHECK_MONTHS, FUEL, daysTo, fmtDay, parseDay, today } from '@/lib/fleet';
 import { watchMembers, peopleScope } from '@/lib/people';
@@ -52,6 +53,7 @@ export default function DataScreen() {
     return d.getTime() - (Number(period) - 1) * 86_400_000;
   }, [period]);
   const data = usePeriodData(from);
+  const offline = useOffline();
   const orgId = s.org?.id;
   useEffect(() => {
     if (!orgId || s.mode !== 'firebase' || !s.staff) return;
@@ -131,6 +133,15 @@ export default function DataScreen() {
     } catch (e) { setErr(e instanceof Error ? e.message : t('Couldn\'t make the file.')); } finally { setSaving(false); }
   };
 
+  // Without a connection there are no numbers to add up (blind test, 23 Dec 2026: "0 tours, 0 km" as if it were so).
+  if (offline && data.loading) {
+    return (
+      <Screen wide>
+        <PageHead title={t('Data')} />
+        <Card dashed><View style={{ gap: 6 }}><T v="h3">{t('No connection')}</T><NotYet /></View></Card>
+      </Screen>
+    );
+  }
   return (
     <Screen wide>
       <PageHead title={t('Data')}
@@ -149,12 +160,13 @@ export default function DataScreen() {
 
       {/* The period at a glance. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderWidth: 2, borderColor: c.ink, borderRadius: 4, backgroundColor: c.paper }}>
-        <Big value={int(sum1.tours) || '0'} label={t('tours')} />
-        <Big value={int(sum1.km) || '0'} label="km" />
+        {/* (A dash until the server has answered: "0 tours" would be a number.) */}
+        <Big value={data.loading ? '–' : int(sum1.tours) || '0'} label={t('tours')} />
+        <Big value={data.loading ? '–' : int(sum1.km) || '0'} label="km" />
         <Big value={sum1.diesel != null ? one(sum1.diesel) : '–'} label={t('l/100 km, diesel')} />
         <Big value={sum1.electric != null ? one(sum1.electric) : '–'} label={t('kWh/100 km, electric')} />
-        <Big value={String(sum1.damage)} label={t('new damage')} />
-        <Big value={String(sum1.incidents)} label={t('incidents')} />
+        <Big value={data.loading ? '–' : String(sum1.damage)} label={t('new damage')} />
+        <Big value={data.loading ? '–' : String(sum1.incidents)} label={t('incidents')} />
       </View>
       {data.loading ? <T v="hint">{t('Loading the numbers…')}</T> : null}
       {!s.org?.dashScans && !data.tours.length ? (
@@ -261,7 +273,7 @@ function tourCols(c: C, station: boolean, stationName: (id: string | null) => st
     { key: 'km', label: 'km', width: 70, get: (r) => r.km, text: (r) => int(r.km), total: (ts) => int(sum(ts, (r) => r.km)) },
     { key: 'startKm', label: t('Odometer at start'), width: 96, get: (r) => r.start.km, text: (r) => int(r.start.km) },
     { key: 'used', label: t('Used'), width: 74, get: (r) => r.used, text: (r) => (r.used == null ? '' : `${one(r.used)} ${r.unit === 'kwh' ? 'kWh' : 'l'}`) },
-    { key: 'per100', label: t('per 100 km'), width: 84, get: (r) => r.per100, text: (r) => (r.per100 == null ? '' : `${one(r.per100)} ${r.unit === 'kwh' ? 'kWh' : 'l'}`) },
+    { key: 'per100', label: t('per 100 km'), width: 100, get: (r) => r.per100, text: (r) => (r.per100 == null ? '' : `${one(r.per100)} ${r.unit === 'kwh' ? 'kWh' : 'l'}`) },
     { key: 'refuel', label: t('Refuelled'), width: 84, get: (r) => (r.refuel?.litres ?? (r.refuel?.unknown ? t('yes') : r.refuel ? t('no') : null)),
       text: (r) => (r.refuel?.litres ? `${one(r.refuel.litres)} l` : r.refuel?.unknown ? t('yes, amount unknown') : r.refuel ? t('no') : '') },
     { key: 'endPhoto', label: t('End photo'), width: 86, align: 'left', get: ended, tone: (r) => (r.endedHow === 'next' || r.endedHow === 'none' ? c.amber : undefined) },
@@ -285,7 +297,7 @@ function vanCols(c: C, station: boolean, stationName: (id: string | null) => str
     { key: 'km', label: t('km in period'), width: 84, get: (v) => v.km, text: (v) => int(v.km), total: (vs) => int(sum(vs, (v) => v.km)) },
     { key: 'tours', label: t('Tours'), width: 60, get: (v) => v.tours, total: (vs) => int(sum(vs, (v) => v.tours)) },
     { key: 'drivers', label: t('Drivers'), width: 64, get: (v) => v.drivers },
-    { key: 'per100', label: t('per 100 km'), width: 84, get: (v) => (v.per100 == null ? null : Math.round(v.per100 * 10) / 10), text: (v) => (v.per100 == null ? '' : `${one(v.per100)} ${v.unit === 'kwh' ? 'kWh' : 'l'}`) },
+    { key: 'per100', label: t('per 100 km'), width: 100, get: (v) => (v.per100 == null ? null : Math.round(v.per100 * 10) / 10), text: (v) => (v.per100 == null ? '' : `${one(v.per100)} ${v.unit === 'kwh' ? 'kWh' : 'l'}`) },
     { key: 'vs', label: t('vs same model'), width: 84, get: (v) => v.vsModel, text: (v) => pct(v.vsModel), tone: (v) => vsTone(c, v.vsModel) },
     { key: 'damage', label: t('New damage'), width: 74, get: (v) => v.damage, tone: (v) => (v.damage ? c.alert : undefined), total: (vs) => int(sum(vs, (v) => v.damage)) },
     { key: 'warnings', label: t('Warning lights'), width: 140, align: 'left', get: (v) => v.warnings.map((w) => t(w)).join(comma()), tone: (v) => (v.warnings.length ? c.warn : undefined) },

@@ -67,8 +67,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
 
 - MUST 2.1 Nobody gets into a company without an owner's or a manager's action: a one-time invite they sent, or their
   approval of a sign-up.
-- MUST 2.2 **Drivers join with the company's one driver link.** Owners and managers can see and share it (People).
-  Only owners can make a new one, and then the old link stops working at once.
+- MUST 2.2 **Drivers join with the company's one driver link.** Owners and managers can see and share it (People),
+  and both can make a new one (product owner, 26 Nov 2026; see 14.13), and then the old link stops working at once.
 - MUST 2.3 Opening the driver link: the driver picks their station from the company's stations, gives first and last
   name (mobile number and Transporter ID optional), and makes an account or uses an existing one. That is a
   **request**: until it's approved they see nothing of the company, only "Waiting for approval".
@@ -267,11 +267,21 @@ a decision about what the app must do, so it goes in a pull request of its own t
   away than about 2.7 m.
 - MUST 5.36 (23 Dec 2026) The outlines of a Mercedes Vito (normal roof) and an Audi Q3 Sportback are drawn from that
   vehicle's own 3D model; every other vehicle has smooth lines in its shape. No outline has wobbles or steps.
+- LIMIT 5.39 (23 Dec 2026) The outline goes round a wheel arch and a mirror's arm as the real vehicle does; the corner at
+  each end of an arch is the vehicle's own. The dip behind the Audi's roof spoiler is bridged on purpose.
+- LIMIT 5.40 (23 Dec 2026) The test system's made-up camera counts as a front camera: its live picture is mirrored, the
+  photo taken isn't. The rear camera of a phone isn't mirrored.
+- LIMIT 5.42 (23 Dec 2026) Seen from straight behind, a Vito's own body hides both its mirrors, so damage on a mirror's
+  glass has no dot in "Rear" there. It shows from the mirror's own side, from above, and when the van is turned.
+- LIMIT 5.43 (23 Dec 2026) The made-up AI (0.2) names a part and a place in the photo that don't belong together, so its
+  dot can sit on the bonnet though it says "front bumper". Damage added by hand sits on the part that was chosen.
 - MUST 5.37 (23 Dec 2026) A walk-around kept on the phone from before these photos is finished with the photos it was
   started with; none of its photos is lost.
 - MUST 5.38 (23 Dec 2026) Mirror photos are compared by the AI with the earlier photo of the same mirror; the first
   walk-around that has them is their start. What a mirror only reflects isn't damage. All other photos keep their
   names, so they go on being compared with the walk-arounds before.
+- MUST 5.41 (23 Dec 2026, blind test) Every thin line of the Vito's and the Q3 Sportback's outlines ends on another line
+  or leaves the picture; none stops beside one or turns back in.
 
 ## 6. Review and the damage record
 
@@ -364,6 +374,9 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - SHOULD 9.16 When booking, the manager chooses whether **drivers see it** (on unless "Only managers and owners" is
   chosen). Then the station's drivers see on the van page and in the fleet list that the van is booked at the garage:
   what for, when and the garage, never the notes; it follows a move and goes away when it's cancelled or done.
+- MUST 9.17 (23 Dec 2026, blind test) The incident form suggests a van and says who had it for the time that was entered.
+  With no time it says only what holds for the whole day: with two vans that day it suggests none, and it never names
+  another driver for a van this driver had for part of that day.
 
 ## 10. Data tab
 
@@ -399,6 +412,21 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 11.10 (3b) Guard: two browsers at once (give, pick-up, drop-off, take-over, review), plus "offline, reload,
   back online" for each change that can wait. Each ends with the right holder, the right message, and the change done
   once. (Scripted; the tester tries what a browser can.)
+- MUST 11.11 (23 Dec 2026, blind test) The same with the web app open in two tabs: a change made without a connection in
+  either tab (a van's new name or plate, a review, an incident) shows as waiting, survives loading that tab again, and
+  goes through once.
+- MUST 11.12 (23 Dec 2026, blind test) The camera page loaded again while its photos wait to be sent shows every photo
+  taken and how long it took, never "No photo", and "Try again" works from there.
+- MUST 11.13 (23 Dec 2026, blind test) A change made in an app opened without a connection shows on the screen at once (a
+  decision in a damage review, a van's new name), and what's saved later is what was tapped.
+- MUST 11.14 (23 Dec 2026, blind test) Without a connection no page says there is nothing where it can't know: a van's
+  damage and drivers show what the phone last saw, the Data tab says it comes once back online instead of zeros.
+- MUST 11.15 (23 Dec 2026, blind test) Changes of the same thing go through in the order they were made, also when the
+  page was loaded again or a second tab was used in between. None is refused because a later one overtook it.
+- MUST 11.16 (23 Dec 2026, blind test) "No connection" and how many changes wait are said also while something on this
+  phone stopped; what stopped has its own line below. Signing out counts only what still goes through by itself.
+- MUST 11.17 (23 Dec 2026, blind test) What the server refuses at once with a connection (a service at 0 km) is refused
+  at once without one too, where the phone can know it.
 
 ## 12. Languages
 
@@ -557,8 +585,17 @@ a decision about what the app must do, so it goes in a pull request of its own t
   "Nobody has had this van at your station yet").
 - MUST 3.21 (1 Dec 2026) Vans moved before this change get their records moved once, with the next deploy.
 - MUST 3.22 (1 Dec 2026) Drivers see nothing new: still only their own van and their own records.
+- MUST 3.23 (23 Dec 2026, blind test) After a move the new manager reads the earlier drivers' names on the van's page
+  only. Their own pages stay closed ("Not available") while they work at another station: never "Left the company",
+  never their record.
+- SHOULD 3.24 (23 Dec 2026, blind test) "In this time" on a van's Drivers tab counts the handover's own pick-up and
+  drop-off walk-arounds and the checks of their photos, also when the check came after the drop-off.
 - SHOULD 14.33 (1 Dec 2026) Once a garage appointment's time has come, the Fleet van card and the driver's garage
   card show that time ("Garage: Today, 09:30") instead of "Garage: Now"; it still goes 12 hours after.
+- SHOULD 14.34 (23 Dec 2026, blind test) "12 min ago" goes on counting while the page stays open: on the refuel and wash
+  pages, their cards, and in Review.
+- SHOULD 14.35 (23 Dec 2026) The People list doesn't move down under the finger while the page loads: the driver link's
+  card has its place from the start.
 
 ## 15. The website (fratius.com)
 

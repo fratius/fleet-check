@@ -11,7 +11,7 @@ import { F, MARKER, Svg, mmss, hs } from '@/components/ui';
 import { buildFrames, makeSpec, overlaySVG, VER, type Ver } from '@/lib/frames';
 import { useSession } from '@/lib/session';
 import { flash } from '@/lib/flash';
-import { outbox, outboxReady, queueWalk, useOutbox, type PickInfo } from '@/lib/outbox';
+import { outbox, outboxReady, queueWalk, useOutbox, type Job, type PickInfo } from '@/lib/outbox';
 import { toVansTab, usePickVan } from '@/lib/pickvan';
 import { isBehind, stateText } from '@/components/uploads';
 import { saveWalk, type LocalShot } from '@/lib/walks';
@@ -19,13 +19,15 @@ import { newId, photoError, prepare, upright } from '@/lib/images';
 import { dropTemp, needSpace } from '@/lib/keep';
 import { liesOnSide } from '@/lib/sideways';
 import { failDetail, whyFailed } from '@/lib/store';
-import { draftKey, draftPhotoUri, dropDraft, keepDraftPhoto, loadDraft, saveDraft, type DraftSlot, type WalkDraft } from '@/lib/walkdraft';
+import { draftKey, draftPhotoUri, dropDraft, keepDraftPhoto, loadDraft, queuedShots, saveDraft, type DraftSlot, type WalkDraft } from '@/lib/walkdraft';
 import { ISSUE_TEXT, checkPhoto } from '@/lib/quality';
-import type { PhotoQuality } from '@/lib/types';
+import type { PhotoQuality, Vehicle } from '@/lib/types';
 import { loc, t, tp, lang } from '@/lib/i18n';
 import { vanName } from '@/lib/vans';
 
 type Slot = LocalShot | 'skip' | null;
+/** The van of a walk-around on its way, as far as the outbox knows it (its name and kind). */
+const vanOf = (j: Job) => ({ id: j.vehicleId, name: j.vehicleName, plate: '', cls: String(j.walk?.cls || ''), stationId: (j.walk?.stationId as string | undefined) ?? null }) as unknown as Vehicle;
 /** What the camera needs of the navigator: to hold a "back" until the driver chose what happens to the photos. */
 type LeaveEvent = { preventDefault(): void; data: { action: unknown } };
 type Nav = { addListener(type: 'beforeRemove', cb: (e: LeaveEvent) => void): () => void; dispatch(action: never): void };
@@ -76,7 +78,14 @@ export default function ScanScreen() {
   // Kept once sent: the van is the driver's soon after, and the camera still goes where a pick-up by plate goes.
   const byPlate = useRef(false);
   useEffect(() => { if (picking) byPlate.current = true; }, [picking]);
-  const v = own || pv?.van;
+  // The walk-around in the outbox (lib/outbox.ts): kept on the phone, uploading, then the pick-up or drop-off.
+  const [walkId, setWalkId] = useState<string | null>(null);
+  const ob = useOutbox();
+  const job = walkId ? ob.jobs.find((j) => j.id === walkId) || null : null;
+  // The page was loaded again while it's on its way: its photos as the outbox keeps them, and the van, which can't be
+  // looked up again without a connection (a pick-up by its plate).
+  const [again, setAgain] = useState<{ id: string; van: Vehicle; shots: LocalShot[]; frames: number; skipped: number } | null>(null);
+  const v = own || pv?.van || again?.van;
   const pick: PickInfo | null = ho === 'pickup' && !assignment && (plate || pv?.plate || own?.plate)
     ? { plate: (plate || pv?.plate || own?.plate)!, ...(takeOver === '1' ? { takeOver: true, expect: expect || null } : {}) } : null;
   // The frames of today, or those a kept walk-around was started with (an update may have brought others meanwhile).
@@ -110,10 +119,6 @@ export default function ScanScreen() {
   const [progress, setProgress] = useState('');
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [saveDetail, setSaveDetail] = useState<string | null>(null);
-  // The walk-around in the outbox (lib/outbox.ts): kept on the phone, uploading, then the pick-up or drop-off.
-  const [walkId, setWalkId] = useState<string | null>(null);
-  const ob = useOutbox();
-  const job = walkId ? ob.jobs.find((j) => j.id === walkId) || null : null;
   const live = walkId ? ob.live.get(walkId) : undefined;
   // Through (also when another tab of the web app sent it: then it's just gone from the list).
   const sent = !!walkId && (ob.done.has(walkId) || !job);
@@ -182,16 +187,27 @@ export default function ScanScreen() {
   // on its way from this phone (pressed, then the page reloaded).
   const known = frames.length > 0;
   useEffect(() => {
-    if (!dkey || !known || restored) return;
+    if (!dkey || restored) return;
     let gone = false;
+    const show = async (j: Job) => {
+      const shots = await queuedShots(j), w = j.walk || {};
+      if (gone) return;
+      setAgain({ id: j.id, van: vanOf(j), shots, frames: Number(w.frames) || shots.length, skipped: Number(w.skipped) || 0 });
+      setRetakes(Number(w.retakes) || 0);
+      totalMs.current = typeof w.totalMs === 'number' ? w.totalMs : null;
+      setWalkId(j.id); setPhase('summary');
+    };
     (async () => {
       await outboxReady();
-      const got = await loadDraft(dkey, (x) => (van.current ? buildFrames(makeSpec(van.current.cls, van.current, x)).length : null), !!ho);
-      if (gone) return;
       const busy = ho ? outbox.jobs.find((j) => j.type === 'walk' && j.vehicleId === id && j.what === ho && j.uid === s.user?.uid) : undefined;
-      if (got && (outbox.jobs.some((j) => j.id === got.draft.id) || outbox.done.has(got.draft.id))) {
+      // The van isn't known yet (a pick-up by its plate, asked again): only what's on its way can be shown.
+      if (!known && !busy) return false;
+      const got = known ? await loadDraft(dkey, (x) => (van.current ? buildFrames(makeSpec(van.current.cls, van.current, x)).length : null), !!ho) : null;
+      if (gone) return false;
+      const mine = got ? outbox.jobs.find((j) => j.id === got.draft.id) : undefined;
+      if (got && (mine || outbox.done.has(got.draft.id))) {
         await dropDraft(dkey, got.draft);
-        setWalkId(got.draft.id); setPhase('summary');
+        if (mine) await show(mine); else { setWalkId(got.draft.id); setPhase('summary'); }
       } else if (got) {
         draft.current = got.draft;
         got.slots.forEach((x, k) => { const d = got.draft.slots[k]; if (x && x !== 'skip' && d && d !== 'skip') kept.current.set(d.n, { key: d.key, uri: x.uri }); });
@@ -200,10 +216,9 @@ export default function ScanScreen() {
         const first = got.slots.findIndex((x) => !x);
         if (first < 0) setPhase('summary'); else setI(first);
         setResumed({ kept: got.slots.filter((x) => !!x && x !== 'skip').length, dropped: got.dropped });
-      } else if (busy) {
-        setWalkId(busy.id); setPhase('summary');
-      }
-    })().catch((e) => console.warn('Draft not read', e)).finally(() => { if (!gone) setRestoredFor(dkey); });
+      } else if (busy) await show(busy);
+      return true;
+    })().catch((e) => { console.warn('Draft not read', e); return known; }).then((looked) => { if (looked && !gone) setRestoredFor(dkey); });
     return () => { gone = true; };
   }, [dkey, known, restored, ho, id, s.user?.uid]);
 
@@ -376,10 +391,11 @@ export default function ScanScreen() {
   };
   const skip = () => { const next = slots.slice(); next[i] = 'skip'; setSlots(next); keep(next); advance(next); };
   const save = async () => {
+    // Already kept and stopped on its way: tried again (also after a reload, when the photos are only in the outbox).
+    if (job) { outbox.retry(job.id); return; }
     const shots = slots.filter((x): x is LocalShot => !!x && x !== 'skip');
     if (!shots.length) { goAway(); return; }
     if (ho && shots.length < frames.length) return;
-    if (job) { outbox.retry(job.id); return; }
     setPhase('saving'); setSaveErr(null); setSaveDetail(null);
     const meta = { source: 'camera' as const, frames: frames.length, skipped: slots.filter((x) => x === 'skip').length, retakes, totalMs: totalMs.current,
       ...(sp.ver >= 2 ? { overlay: sp.ver } : {}) };
@@ -474,14 +490,18 @@ export default function ScanScreen() {
   }
 
   if (phase === 'summary' || phase === 'saving') {
-    const skipped = slots.filter((x) => x === 'skip').length;
+    // What was taken here, or (loaded again while it's on its way) what the outbox has.
+    const sentAs = again && again.id === walkId ? again : null;
+    const tiles = sentAs ? sentAs.shots.map((x) => ({ n: x.n, label: x.label, sl: x as Slot })) : frames.map((fr, k) => ({ n: fr.n, label: fr.label, sl: slots[k] }));
+    const skipped = sentAs ? sentAs.skipped : slots.filter((x) => x === 'skip').length;
+    const count = sentAs ? sentAs.shots.length : taken, total = sentAs ? sentAs.frames : frames.length;
     return (
       <Shell>
         {header}
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
           <View style={st.stats}>
             <View style={st.stat}><Text style={st.statV}>{mmss(totalMs.current)}</Text><Text style={st.statL}>{t('total time')}</Text></View>
-            <View style={st.stat}><Text style={st.statV}>{taken}/{frames.length}</Text><Text style={st.statL}>{skipped ? tp(skipped, 'photos, {n} skipped', 'photos, {n} skipped') : t('photos')}</Text></View>
+            <View style={st.stat}><Text style={st.statV}>{count}/{total}</Text><Text style={st.statL}>{skipped ? tp(skipped, 'photos, {n} skipped', 'photos, {n} skipped') : t('photos')}</Text></View>
             <View style={st.stat}><Text style={st.statV}>{retakes}</Text><Text style={st.statL}>{t('retakes')}</Text></View>
           </View>
           <Text style={st.note}>{job ? t('The photos are saved on this phone. They upload by themselves, also if the connection drops. You can close this.') : ho && taken < frames.length
@@ -489,12 +509,13 @@ export default function ScanScreen() {
               : tp(frames.length, 'All {n} photos are needed to drop off the van. Tap a missing one to take it.', 'All {n} photos are needed to drop off the van. Tap a missing one to take it.'))
             : t('Tap a photo to retake it.')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {frames.map((fr, k) => {
-              const sl = slots[k];
+            {tiles.map((fr, k) => {
+              const sl = fr.sl;
               return (
                 <Pressable key={fr.n} onPress={() => phase === 'summary' && goTo(k, true)} style={{ width: (W - 32 - 20) / 3 }}>
                   <View style={{ aspectRatio: 3 / 4, borderRadius: 3, overflow: 'hidden', backgroundColor: '#16181C', borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' }}>
-                    {sl && sl !== 'skip' ? <Image source={{ uri: sl.uri }} style={StyleSheet.absoluteFill} contentFit={sl.w > sl.h ? 'contain' : 'cover'} /> : <Text style={st.note}>{sl === 'skip' ? t('Skipped') : t('No photo')}</Text>}
+                    {sl && sl !== 'skip' ? (sl.uri ? <Image source={{ uri: sl.uri }} style={StyleSheet.absoluteFill} contentFit={sl.w > sl.h ? 'contain' : 'cover'} /> : <Text style={st.statV}>✓</Text>)
+                      : <Text style={st.note}>{sl === 'skip' ? t('Skipped') : t('No photo')}</Text>}
                     <View style={st.badge}><Text style={st.badgeT}>{fr.n}</Text></View>
                     {sl && sl !== 'skip' && sl.q?.issues.length ? (
                       <View accessibilityLabel={sl.q.issues.map((k) => t(ISSUE_TEXT[k])).join(' ')} style={[st.badge, { left: undefined, right: 4, backgroundColor: '#FFB74D' }]}><Text style={st.badgeT}>!</Text></View>

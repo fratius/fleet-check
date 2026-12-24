@@ -379,7 +379,8 @@ export function Plate({ text, small, big }: { text: string; small?: boolean; big
     : small ? { border: 1.5, radius: 3, band: 7, font: 14, spacing: 0.8, padH: 6, padV: 0 }
       : { border: 2, radius: 4, band: 10, font: 17, spacing: 1.2, padH: 8, padV: 2 };
   return (
-    <View accessibilityRole={big ? 'header' : undefined} style={{ flexDirection: 'row', borderWidth: z.border, borderColor: '#000', borderRadius: z.radius, backgroundColor: '#fff', overflow: 'hidden', alignSelf: 'flex-start' }}>
+    // (From the left in Arabic and Persian too: a plate looks the same in every language.)
+    <View accessibilityRole={big ? 'header' : undefined} style={{ direction: 'ltr', flexDirection: 'row', borderWidth: z.border, borderColor: '#000', borderRadius: z.radius, backgroundColor: '#fff', overflow: 'hidden', alignSelf: 'flex-start' }}>
       <View style={{ width: z.band, backgroundColor: '#1F4FB4' }} />
       <Text style={{ fontFamily: F.cond, fontSize: hs(z.font), letterSpacing: z.spacing, color: '#000', paddingHorizontal: z.padH, paddingVertical: z.padV }}>{text}</Text>
     </View>

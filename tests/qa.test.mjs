@@ -44,15 +44,15 @@ test('the tester runs on the product owner\'s plan, and its token never reaches 
   assert.match(wf, /git show origin\/main:qa\/TESTER\.md > qa\/TESTER\.md/);
 });
 
-test('the blind-qa label starts a run even when the pull request has a merge conflict', () => {
+test('the blind-qa label starts a run', () => {
   const wf = read('../.github/workflows/blind-qa.yml');
-  // pull_request sends nothing while there is a conflict; pull_request_target always does.
-  assert.match(wf, /^  pull_request_target:\n    types: \[labeled\]/m);
-  assert.doesNotMatch(wf, /^  pull_request:/m);
+  // Not pull_request_target: GitHub blocks it in public repositories since 2 Dec 2026, and the label did nothing.
+  assert.match(wf, /^  pull_request:\n    types: \[labeled\]/m);
+  assert.doesNotMatch(wf, /^  pull_request_target:/m);
   // Only this repository's branches get the secrets, and the run tests the pull request's head, not main.
   assert.match(wf, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
   assert.match(wf, /ref: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.ref \}\}/);
-  assert.match(wf, /github\.event_name \}\}" = pull_request_target \]; then gh pr edit "\$PR" --remove-label blind-qa/);
+  assert.match(wf, /github\.event_name \}\}" = pull_request \]; then gh pr edit "\$PR" --remove-label blind-qa/);
 });
 
 test('the tester learns what changed only from the pull request\'s "For the tester" section', () => {
@@ -65,6 +65,32 @@ test('the tester learns what changed only from the pull request\'s "For the test
   assert.equal(focus({ title: 'Rename', body }), 'Drivers can rename the van they have.');
   assert.match(focus({ title: 'Rename', body: 'Changed src/lib/vans.ts' }), /^Rename\n\(The pull request has no "For the tester" section/);
   assert.equal(focus({ title: 'Rename', body }, 'Typed by hand'), 'Typed by hand');
+});
+
+test('the tester is told how to see a picture, and the report says when it hardly looked or stopped early', () => {
+  // A screenshot with a file name is only saved: until 23 Dec 2026 the tester named them all and judged looks unseen.
+  assert.match(read('../qa/TESTER.md'), /To \*\*see\*\* a picture, take the screenshot \*\*without a file name\*\*/);
+  assert.match(read('../qa/TESTER.md'), /before two thirds of its budget isn't finished/);
+  const dir = mkdtempSync(join(tmpdir(), 'qa-short-'));
+  const report = (n, pictures) => {
+    const lines = [{ type: 'system', subtype: 'init', model: 'claude-opus-5-5', tools: ['mcp__browser__browser_click'] },
+      ...Array.from({ length: n }, () => ({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'mcp__browser__browser_click' }] } })),
+      ...Array.from({ length: pictures }, () => ({ type: 'user', message: { content: [{ type: 'tool_result', content: [{ type: 'text', text: 'ok' }, { type: 'image', source: {} }] }] } })),
+      { type: 'result', subtype: 'success', result: '# Blind QA report\n\nVerdict: NO ISSUES FOUND', total_cost_usd: 1, duration_ms: 60000 }];
+    writeFileSync(join(dir, 'transcript.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n'));
+    spawnSync('node', [path('../qa/report.mjs'), dir], { env: { ...process.env, QA_ACTIONS: '150', GITHUB_OUTPUT: '', GITHUB_STEP_SUMMARY: '' }, encoding: 'utf8' });
+    return readFileSync(join(dir, 'report.md'), 'utf8');
+  };
+  assert.match(report(56, 0), /\*\*Too short:\*\* 56 of about 150 browser actions, 0 pictures looked at\. "No issues" means little here/);
+  const full = report(140, 9);
+  assert.doesNotMatch(full, /Too short/);
+  assert.match(full, /9 pictures looked at/);
+});
+
+test('the tester is told which pictures it can upload, by their whole path (it can\'t list a folder)', () => {
+  const seed = readFileSync(new URL('../qa/seed.mjs', import.meta.url), 'utf8'), brief = readFileSync(new URL('../qa/TESTER.md', import.meta.url), 'utf8');
+  assert.match(seed, /## Pictures to upload[\s\S]*shots\.map\(\(\[f\]\) => `- \$\{join\(QA_DIR, 'photos', f\)\}`\)/);
+  assert.match(brief, /pictures listed with your accounts/);
 });
 
 test('the report says when the tester could have read code (a tool other than the browser)', () => {

@@ -13,7 +13,7 @@ import { retrying } from '@/lib/net';
 import { useSession } from '@/lib/session';
 import { ai, failDetail, failText } from '@/lib/store';
 import { TIERS, TIER_NAME, type IdentifyResult } from '@/lib/types';
-import { plateKey, vanName } from '@/lib/vans';
+import { plateKey, tidyPlate, vanName } from '@/lib/vans';
 
 type Shot = { uri: string; w: number; h: number };
 
@@ -139,7 +139,7 @@ function AddVehiclePage() {
     try {
       const fromScan = res?.scan.predicted ? res.scan : null;
       const id = await s.store!.vehicles.add({
-        name: name.trim().slice(0, 60), plate: plate.trim().toUpperCase().slice(0, 14), cls,
+        name: name.trim().slice(0, 60), plate: tidyPlate(plate), cls,
         roof: attrs.roof, slideL: attrs.slideL, slideR: attrs.slideR, rear: attrs.rear,
         make: fromScan?.vMake ?? null, model: fromScan?.vModel ?? null, scanId: fromScan?.id ?? null, stationId,
         createdAt: Date.now(), createdBy: s.user?.uid ?? null,

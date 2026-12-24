@@ -75,6 +75,11 @@ export interface Job {
   personId?: string | null;
   /** The request id of the server step of a walk-around or video (functions/src/once.ts). */
   rid?: string;
+  /**
+   * The web app in several tabs: the tab that made this record write and sends it itself while it's open (lib/outbox.ts).
+   * The tab that runs the jobs only takes it over once that tab is gone, so it's never lost and never written twice.
+   */
+  tab?: string | null;
 }
 
 /** What's happening right now (not saved). */
@@ -104,6 +109,8 @@ export interface Ops {
   nap(ms: number): Promise<void>;
   /** Did the connection just come back (lib/net.ts wake)? Then a try is shown as sending. */
   awake?(): boolean;
+  /** Is the tab that sends this one itself (`tab`) still open? Then it isn't sent from here. */
+  elsewhere?(job: Job): boolean;
 }
 
 /** How long to wait before trying again: 2, 4, 8, 16, then every 30 seconds. */
@@ -134,6 +141,85 @@ export function staleRecord(c: Change, e: unknown, now: number): boolean {
   if (c.kind !== 'write' || c.op !== 'set' || !TIMED.has(c.path[2]) || (code !== 'permission-denied' && code !== 'firestore/permission-denied')) return false;
   const at = c.data?.createdAt;
   return typeof at === 'number' && now - at > STALE_MS;
+}
+
+/** The value at a field's name, or at a path of names ("review.at"), as Firestore reads the names of an update. */
+function valueAt(o: unknown, name: string): unknown {
+  if (o && typeof o === 'object' && name in o) return (o as Record<string, unknown>)[name];
+  return name.split('.').reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined), o);
+}
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => k in b && same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+/**
+ * Does the server's record (`there`, null: there's none) already say exactly what this write says? Then a refusal only
+ * means it went through before and the rules take it once (an incident, a finished review): the page was loaded again
+ * before it was told so.
+ */
+export function alreadyThere(c: Change, there: Record<string, unknown> | null): boolean {
+  if (c.kind !== 'write') return false;
+  if (c.op === 'delete') return there == null;
+  const data = c.data || {};
+  return there != null && Object.keys(data).length > 0 && Object.keys(data).every((k) => same(data[k], valueAt(there, k)));
+}
+
+/** A record with an update's fields, also those named by a path ("review.at"), as Firestore writes them. */
+function patched<T extends object>(row: T, data: Record<string, unknown>): T {
+  const out = { ...row } as Record<string, unknown>;
+  for (const [name, v] of Object.entries(data)) {
+    const path = name in out || !name.includes('.') ? [name] : name.split('.');
+    let at = out;
+    for (const k of path.slice(0, -1)) { at[k] = at[k] && typeof at[k] === 'object' ? { ...(at[k] as object) } : {}; at = at[k] as Record<string, unknown>; }
+    at[path[path.length - 1]] = v;
+  }
+  return out as T;
+}
+/**
+ * One list of a company (`name`: the collection) with the record writes that wait on this phone laid over it, in their
+ * order. Firestore shows a write at once only where it has the record: not in an app opened without a connection, nor in
+ * another tab. There a decision in a review stayed as it was, and "Finish review" then saved the old one (blind test,
+ * 23 Dec 2026). The very same list when nothing of it waits.
+ */
+export function withWaiting<T extends { id: string }>(rows: T[], jobs: Job[], orgId: string | null | undefined, name: string): T[] {
+  const mine = jobs.filter((j) => j.status === 'queued' && j.change?.kind === 'write' && j.change.path.length === 4 && j.change.path[1] === orgId && j.change.path[2] === name);
+  if (!mine.length) return rows;
+  const out = new Map(rows.map((r) => [r.id, r]));
+  let added = false;
+  for (const j of mine) {
+    const w = j.change as Extract<Change, { kind: 'write' }>;
+    const id = w.path[3], old = out.get(id), data = w.data || {};
+    if (w.op === 'delete') out.delete(id);
+    else if (w.op === 'update' || w.merge) { if (old) out.set(id, patched(old, data)); }
+    else { if (!old) added = true; out.set(id, { ...data, id } as unknown as T); }
+  }
+  const list = [...out.values()];
+  // Newest first, as the lists come.
+  const at = (r: T) => Number((r as { createdAt?: number }).createdAt) || 0;
+  return added ? list.sort((a, b) => at(b) - at(a)) : list;
+}
+
+/** Is `b` about the record `a` writes: another write of it, or a call that names it? Then it goes after `a`. */
+function follows(a: Job, b: Job): boolean {
+  const w = a.change, c = b.change;
+  if (w?.kind !== 'write' || !c) return false;
+  // (A company's own record is named by every call: not that one.)
+  return c.kind === 'write' ? c.path.join('/') === w.path.join('/') : w.path.length >= 4 && Object.values(c.data).includes(w.path[w.path.length - 1]);
+}
+
+/**
+ * A new record write and the older ones of the same record that still wait: which of them this tab starts first, in their
+ * order (`first`), and whether it starts the new one itself (`now`), or leaves it to whoever sends the list. What's
+ * started goes out in that order, so a write mustn't be started before an older one: those made before the page was
+ * loaded again wait in the list and only the oldest is started by itself, and another tab may be sending one. ("Finish
+ * review" overtook the decisions before it, which were then refused; blind test, 23 Dec 2026, round 3.)
+ */
+export function startOrder(jobs: Job[], uid: string, path: string[], o: { runner: boolean; started: (id: string) => boolean; elsewhere: (j: Job) => boolean }): { first: Job[]; now: boolean } {
+  const older = jobs.filter((j) => j.status === 'queued' && !j.serverDone && j.uid === uid && j.change?.kind === 'write' && j.change.path.join('/') === path.join('/') && !o.started(j.id));
+  if (!o.runner || older.some((j) => o.elsewhere(j))) return { first: [], now: !older.length };
+  return { first: older, now: true };
 }
 
 class Stopped extends Error { constructor() { super('stopped'); } }
@@ -217,6 +303,15 @@ export class Outbox {
     this.kick();
   }
 
+  /** A record write its own tab couldn't get through (the server refused it later): from here on it's sent like any other. */
+  release(id: string) {
+    const j = this.jobs.find((x) => x.id === id);
+    if (!j?.tab) return;
+    j.tab = null;
+    this.save();
+    this.kick();
+  }
+
   /** Removes a job and its files (a stopped one, or one the person doesn't want any more). */
   async remove(id: string) {
     const j = this.jobs.find((x) => x.id === id);
@@ -253,18 +348,24 @@ export class Outbox {
   private laneOf(j: Job): 'media' | 'change' { return j.type === 'change' ? 'change' : 'media'; }
   /**
    * The next job of a lane, oldest first. A change about a van waits while that van's photos or video sent before it
-   * are still going up; later changes about the same van or person wait behind it (their order stays), others go.
+   * are still going up; later changes about the same van or person wait behind it (their order stays), others go. The
+   * same behind a record that another open tab is still sending itself (`tab`), also for what names that record.
    */
   private next(lane: 'media' | 'change', uid: string): Job | undefined {
     const heldVans = new Set<string>(), heldPeople = new Set<string>();
+    const away: Job[] = [];
     for (let i = 0; i < this.jobs.length; i++) {
       const j = this.jobs[i];
       if (j.status !== 'queued' || j.uid !== uid || this.laneOf(j) !== lane) continue;
+      // Through already (a record write Firestore sent): only taken off the list, nothing to wait for.
+      if (lane === 'change' && j.serverDone) return j;
       if (lane === 'change') {
-        const waits = (j.vehicleId && (heldVans.has(j.vehicleId)
+        const elsewhere = !!j.tab && !!this.ops.elsewhere?.(j);
+        const waits = elsewhere || (j.vehicleId && (heldVans.has(j.vehicleId)
           || this.jobs.slice(0, i).some((x) => x.status === 'queued' && x.uid === uid && x.type !== 'change' && x.vehicleId === j.vehicleId)))
-          || (j.personId && heldPeople.has(j.personId));
+          || (j.personId && heldPeople.has(j.personId)) || away.some((x) => follows(x, j));
         if (waits) {
+          if (elsewhere) away.push(j);
           if (j.vehicleId) heldVans.add(j.vehicleId);
           if (j.personId) heldPeople.add(j.personId);
           continue;
