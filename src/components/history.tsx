@@ -151,8 +151,9 @@ export function HistoryRow({ a, show, first, time }: { a: Assignment; show: 'dri
     );
   };
   return (
-    <Pressable testID="history-row" disabled={!canOpen} accessibilityRole={canOpen ? 'button' : undefined}
-      onPress={() => router.push(show === 'driver' ? `/person/${a.driverId}` : `/vehicle/${a.vehicleId}`)}
+    // A row that opens nothing (a driver's past van) is just a box. Not `disabled`: that marks the links in it off too.
+    <Pressable testID="history-row" accessible={canOpen} tabIndex={canOpen ? 0 : -1} accessibilityRole={canOpen ? 'button' : undefined}
+      onPress={canOpen ? () => router.push(show === 'driver' ? `/person/${a.driverId}` : `/vehicle/${a.vehicleId}`) : undefined}
       style={{ gap: 2, borderTopWidth: first ? 0 : 1, borderColor: c.rule, paddingTop: first ? 0 : 12 }}>
       <Row>
         <T v="medium" style={{ flex: 1 }} numberOfLines={3}>{title}</T>
