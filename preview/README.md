@@ -3,8 +3,8 @@
 Pictures of the app's screens before a change is built, for the product owner: the real app code, at phone size, with a
 made-up company (`world.mjs`: an owner, a fleet manager, drivers, vans and a few days of history).
 
-The app is built as it is, with Firebase swapped for the stand-ins in `fakes/`. Nothing live is touched (the
-browser is kept from every other address), nothing is saved, and no server code or security rules run.
+The app is built as it is, with Firebase swapped for the stand-ins in `fakes/`. Nothing live is touched (the app
+in the picture can't reach any other address), nothing is saved, and no server code or security rules run.
 
 ## Use
 

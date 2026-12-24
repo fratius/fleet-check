@@ -36,9 +36,9 @@ function assignment(van, who, start, { given = true, end = null, ...more } = {})
   };
 }
 const ASSIGNMENTS = {
-  a1: assignment('v1', 'driver', at(24, '07:00')),
-  a2: assignment('v1', 'marta', at(23, '06:45'), { end: at(23, '17:31'), endWalkId: 'w2-off' }),
-  a3: assignment('v1', 'jonas', at(22, '06:57'), { given: false, end: at(22, '16:45'), startVideoId: 'x3-on', endVideoId: 'x3-off' }),
+  a1: assignment('v1', 'driver', at(24, '07:00'), { kmStart: 48210 }),
+  a2: assignment('v1', 'marta', at(23, '06:45'), { end: at(23, '17:31'), endWalkId: 'w2-off', kmStart: 48070, kmEnd: 48210 }),
+  a3: assignment('v1', 'jonas', at(22, '06:57'), { given: false, end: at(22, '16:45'), startVideoId: 'x3-on', endVideoId: 'x3-off', kmStart: 47955 }),
   a4: assignment('v2', 'priya', at(24, '07:05')),
 };
 
@@ -55,6 +55,18 @@ function video(a, kind, time) {
 const WALKS = { 'w1-on': walk('a1', 'pickup', at(24, '07:12')), 'w2-on': walk('a2', 'pickup', at(23, '17:00')), 'w2-off': walk('a2', 'dropoff', at(23, '17:30')) };
 const VIDEOS = { 'x3-on': video('a3', 'pickup', at(22, '06:58')), 'x3-off': video('a3', 'dropoff', at(22, '16:44')) };
 
+/** A tour from the dashboard photos: at the start, and at the end when there was one. */
+function tour(a, start, km, end = null, endKm = null) {
+  const { driverId, driverName, vehicleId, plate, stationId } = ASSIGNMENTS[a];
+  const point = (when, odometer) => ({ readingId: `r${when}`, at: when, km: odometer, fuelPct: 60, batteryPct: null, by: driverId });
+  return { driverId, driverName, vehicleId, vehicleName: VANS[vehicleId].name || plate, plate, stationId, model: 'Mercedes-Benz Sprinter', cls: 'large_van', fuel: 'diesel',
+    assignmentId: a, start: point(start, km), end: end ? point(end, endKm) : null, endedHow: end ? 'photo' : null, refuel: null,
+    km: end ? endKm - km : null, hours: end ? Math.round((end - start) / 360_000) / 10 : null, used: null, unit: null, per100: null, warnings: [], startAt: start, createdAt: start, open: !end };
+}
+const TOURS = { t1: tour('a1', at(24, '07:14'), 48210), t2: tour('a2', at(23, '06:55'), 48070, at(23, '17:20'), 48210), t3: tour('a3', at(22, '07:01'), 47955) };
+// No end photo for Jonas: as on the server, the van's next start photo ended his tour, as an estimate.
+Object.assign(TOURS.t3, { end: { ...TOURS.t2.start }, endedHow: 'next', km: 115, open: false });
+
 const LINK = { token: 'sample-link', createdAt: at('01', '09:00'), createdBy: PEOPLE.owner.uid, createdByName: PEOPLE.owner.name };
 
 /** Every record, by its path. */
@@ -70,10 +82,13 @@ function docs() {
     out[`${ORG}/members/${p.uid}`] = { role: p.role, stationIds: p.stationIds, email: email(p), name: p.name, joinedAt: at('01', '09:00') };
     out[`${ORG}/names/${p.uid}`] = { name: p.name };
   }
+  for (const [id, t] of Object.entries(TOURS)) out[`${ORG}/tours/${id}`] = t;
+  // The van's latest dashboard photo: km and fuel at the top of its page.
+  const dash = { v1: { km: 48210, fuelPct: 60, batteryPct: null, rangeKm: 420, warnings: [], at: TOURS.t1.startAt, by: PEOPLE.driver.uid, from: 'tour' } };
   for (const [id, van] of Object.entries(VANS)) {
     const [aid, open] = Object.entries(ASSIGNMENTS).find(([, a]) => a.vehicleId === id && !a.end) || [];
     const proof = aid && Object.values(WALKS).some((w) => w.handover.assignmentId === aid) ? { pickup: 'photos' } : {};
-    out[`${ORG}/vehicles/${id}`] = { ...van, scanId: null, createdAt: at('01', '09:00'), createdBy: PEOPLE.owner.uid,
+    out[`${ORG}/vehicles/${id}`] = { ...van, dash: dash[id] || null, scanId: null, createdAt: at('01', '09:00'), createdBy: PEOPLE.owner.uid,
       assignedTo: open ? { assignmentId: aid, driverId: open.driverId, since: open.start, ...proof } : null };
   }
   for (const [id, a] of Object.entries(ASSIGNMENTS)) out[`${ORG}/assignments/${id}`] = a;
