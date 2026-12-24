@@ -2574,3 +2574,34 @@ test('A1–A4 for the driver: the same short entries, on the van page as "You" a
     assert.deepEqual(bea.errors, []);
   } finally { await bea.ctx.close(); }
 });
+
+test('A4: a finished entry with a pick-up but no drop-off says so, also after a manager made the van free', async () => {
+  await hcWorld();
+  const station = db.doc(`orgs/${HC_ORG}/stations/${HC_ST}`);
+  // Finished without any photos: no drop-off was ever possible, so nothing to say about one.
+  const bare = db.doc(`orgs/${HC_ORG}/assignments/hcBare`);
+  await bare.set({ vehicleId: HC_VAN, vehicleName: 'CALM 1', plate: 'CALM 1', driverId: HC_BEA.uid, driverName: HC_BEA.name, stationId: HC_ST,
+    start: daysAgo(6, 7, 0), end: daysAgo(6, 16, 0), startedBy: HC_MANAGER.uid, startedByName: HC_MANAGER.name, endedBy: HC_MANAGER.uid,
+    endedByName: HC_MANAGER.name, endReason: 'ended', createdAt: daysAgo(6, 7, 0) });
+  // Drivers drop vans off themselves at this station, so a missing drop-off is worth saying.
+  await station.update({ selfAssign: true, selfAssignBy: HC_MANAGER.name, selfAssignAt: Date.now() });
+  const said = (rows) => rows.map((r) => r.filter((l) => l.startsWith('No drop-off')));
+  const line = ['No drop-off video or photos.'];
+  try {
+    const m = await hcPage(HC_MANAGER, `/vehicle/${HC_VAN}?tab=history`);
+    try {
+      // Newest first: still with Ali, dropped off, made free, dropped off overnight, made free without photos.
+      await historyReads(m.page, [[], [], line, [], []], said);
+      assert.equal(await button(m.page, 'Add the drop-off video').count(), 0, 'no extra button on these entries');
+      assert.deepEqual(m.errors, []);
+    } finally { await m.ctx.close(); }
+    const ali = await hcPage(HC_ALI, `/vehicle/${HC_VAN}?tab=history`);
+    try {
+      await historyReads(ali.page, [[], line], said);
+      assert.deepEqual(ali.errors, []);
+    } finally { await ali.ctx.close(); }
+  } finally {
+    await station.update({ selfAssign: false });
+    await bare.delete();
+  }
+});
