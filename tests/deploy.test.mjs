@@ -155,3 +155,13 @@ test('Deploy moves the records of vans moved before to their van\'s station, onc
   assert.match(script, /moveAllVanRecords/);
   assert.match(script, /vanRecordsMoved/);
 });
+
+// Product owner, 2026-12-24: vans out from before get the note of their pick-up once, by Deploy
+// (functions/scripts/pickup-way.cjs; what it does is tested in history.test.mjs).
+test('Deploy notes how the vans out from before were picked up, once', () => {
+  const steps = read('../.github/workflows/deploy.yml').split('\n').filter((l) => /node functions\/scripts\/pickup-way\.cjs/.test(l));
+  assert.equal(steps.length, 1, 'the Deploy step that runs functions/scripts/pickup-way.cjs');
+  const script = readFileSync(new URL('../functions/scripts/pickup-way.cjs', import.meta.url), 'utf8');
+  assert.match(script, /notePickupWays/);
+  assert.match(script, /pickupWaysNoted/);
+});

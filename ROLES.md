@@ -269,7 +269,8 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
 - **The drop-off is done the way of the pick-up** (product owner, 2026-12-23): a driver drops off only once the
   pick-up has photos or a video, then photos after photos and a video after a video (`needSameWay` in `dropOffVan`).
   The server notes the way on the van the driver reads (`assignedTo.pickup`), also when staff add the pick-up proof
-  later (drivers don't read those). A handover that never asked for a pick-up (older ones) takes either.
+  later (drivers don't read those). A handover that never asked for a pick-up (older ones) takes either. Vans given out
+  before the note existed get it once from Deploy (`functions/scripts/pickup-way.cjs`).
 - **What a driver sees** (product owner, 2026-12-23): photos are offered first, the video behind "More options". No
   "Drop off" before the pick-up. Their van page has no "Start scanning", damage checks or walk-around list; the
   station's staff keep them, and drivers still have "Start scanning" on the Vans tab.
