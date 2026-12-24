@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Button, Card, F, Pill, Row, T, fmtWhen, useColors } from '@/components/ui';
-import { watchHistory, watchMembers, watchVanMoves, peopleScope } from '@/lib/people';
+import { Button, Card, F, Pill, Row, T, fmtWhen, hs, useColors } from '@/components/ui';
+import { takenTime, watchHistory, watchMembers, watchVanMoves, peopleScope } from '@/lib/people';
 import { useSession } from '@/lib/session';
 import { useHolder, useNameOf } from '@/lib/names';
 import { QUEUED, sendCall } from '@/lib/outbox';
@@ -12,10 +12,10 @@ import { useWaitingFor } from '@/components/uploads';
 import { handoverMedia, needsPickup, noDropoff, stillOut } from '@/lib/videos';
 import { VideoHandover } from '@/components/video';
 import { flash } from '@/lib/flash';
-import { comma, fwd, t, tp } from '@/lib/i18n';
+import { comma, fmtTime, fwd, loc, t, tp } from '@/lib/i18n';
 import { AiError, ai, failText } from '@/lib/store';
 import { duringHandover } from '@/lib/damage';
-import { handoverText, stationThen } from '@/lib/says';
+import { endText, sameDay, spanText } from '@/lib/says';
 import { ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member, type VanMove, type Vehicle } from '@/lib/types';
 import { vanName, vanAlias } from '@/lib/vans';
 
@@ -76,20 +76,51 @@ export function useHistory(by: { vehicleId?: string; driverId?: string }) {
   return { rows: fromSession ? local : rows ?? saved, error: fromSession ? null : error };
 }
 
-/** One line of history: who had the van (or which van the person had), from when to when, and why it ended. */
-export function HistoryRow({ a, show, first, moves }: { a: Assignment; show: 'driver' | 'van'; first: boolean; moves: VanMove[] }) {
+/** When the photos or video behind each link were taken: from what the app has loaded, older ones read once. */
+function useTakenTimes(rows: Assignment[] | null) {
+  const s = useSession();
+  const orgId = s.org?.id;
+  const [read, setRead] = useState<Record<string, number>>({});
+  const asked = useRef(new Set<string>());
+  const loaded = useMemo(() => new Map<string, number>([
+    ...s.walks.map((w) => [`walkarounds/${w.id}`, w.createdAt] as const),
+    ...s.videos.map((v) => [`videos/${v.id}`, v.recordedAt || v.createdAt] as const),
+  ]), [s.walks, s.videos]);
+  const wanted = (rows || []).flatMap((a) => [
+    a.startWalkId && `walkarounds/${a.startWalkId}`, a.endWalkId && `walkarounds/${a.endWalkId}`,
+    a.startVideoId && `videos/${a.startVideoId}`, a.endVideoId && `videos/${a.endVideoId}`,
+  ]).filter((k): k is string => !!k).join(' ');
+  useEffect(() => {
+    if (s.mode !== 'firebase' || !orgId || !s.loaded.walks) return;
+    const missing = wanted.split(' ').filter((k) => k && !loaded.has(k) && !asked.current.has(k));
+    if (!missing.length) return;
+    missing.forEach((k) => asked.current.add(k));
+    Promise.all(missing.map(async (k) => {
+      const [coll, id] = k.split('/') as ['walkarounds' | 'videos', string];
+      return [k, await takenTime(orgId, coll, id)] as const;
+    })).then((got) => setRead((r) => ({ ...r, ...Object.fromEntries(got.filter((x): x is [string, number] => !!x[1])) })));
+  }, [wanted, orgId, s.loaded.walks]);
+  return (coll: 'walkarounds' | 'videos', id: string) => loaded.get(`${coll}/${id}`) ?? read[`${coll}/${id}`] ?? null;
+}
+
+/**
+ * One entry of history: who had the van (or which van the person had) with the km driven or "Now", the date with start
+ * and end, and the pick-up and drop-off with the times they were taken. Another line only when something is unusual
+ * (product owner, 24 Dec 2026: the list was crowded; everything else stays on the record).
+ */
+export function HistoryRow({ a, show, first, time }: { a: Assignment; show: 'driver' | 'van'; first: boolean; time: ReturnType<typeof useTakenTimes> }) {
   const s = useSession();
   const nameOf = useNameOf();
   const c = useColors();
   const open = a.end == null;
-  const end = a.end ?? Date.now();
-  // What happened to the van while this person had it, with its pick-up and drop-off (from the records loaded in the app).
-  const { walks, checks } = duringHandover(a, s.walks, s.checks, end);
+  // Damage approved in checks made while this person had the van (from the records loaded in the app).
+  const { checks } = duringHandover(a, s.walks, s.checks, a.end ?? Date.now());
   const damage = checks.reduce((n, k) => n + approvedDamage(k).length, 0);
   const canOpen = show === 'driver' ? s.staff || a.driverId === s.user?.uid : s.vehicles.some((v) => v.id === a.vehicleId);
   // The reader's own time with the van says "You", never their own name (blind test, cause 5.4; MUST 14.7).
   const mine = a.driverId === s.user?.uid;
   const title = show === 'driver' ? (mine ? t('You') : a.driverName) : s.vanName(a);
+  const km = !open && a.kmStart != null && a.kmEnd != null && a.kmEnd > a.kmStart ? `${Math.round(a.kmEnd - a.kmStart).toLocaleString(loc())} km` : null;
   // The proof at each end (photos or video, also videos added later), and whether the drop-off is missing.
   const m = handoverMedia(a, s.videos, s.walks);
   const missing = noDropoff(a, s.videos, s.walks, s.stations);
@@ -99,27 +130,45 @@ export function HistoryRow({ a, show, first, moves }: { a: Assignment; show: 'dr
   // Who ended it: kept on the record, except a takeover by another driver, which the driver who had it reads
   // (lib/names.ts): owners and managers see that name from the company's names.
   const endedName = a.endedByName || (s.staff ? nameOf(a.endedBy) : null);
+  // "No drop-off video or photos: … took it over" already says it was taken over.
+  const ending = missing && a.endReason === 'taken over' ? '' : endText(a, endedName);
+  // At the end of a takeover the proof is the next driver's pick-up, not a drop-off.
+  const takeover = a.endReason === 'taken over';
+  const proof = (coll: 'walkarounds' | 'videos', id: string, atEnd: boolean) => {
+    const ms = time(coll, id);
+    const when = ms ? (sameDay(ms, atEnd ? a.end ?? a.start : a.start) ? fmtTime(ms) : fmtWhen(ms)) : null;
+    const side = atEnd ? m.end : m.start;
+    const kind = coll === 'videos'
+      ? (atEnd ? (takeover ? t('Video at takeover') : t('Drop-off video')) : t('Pick-up video'))
+      : (atEnd ? (takeover ? t('Photos at takeover') : t('Drop-off photos')) : t('Pick-up photos'));
+    // Photos and a video at the same end (a video added later): say which is which. No time: say what it is.
+    const label = !when ? kind : side.walkId && side.videoId ? kind + comma() + when
+      : atEnd ? (takeover ? t('Takeover {time}', { time: when }) : t('Drop-off {time}', { time: when })) : t('Pick-up {time}', { time: when });
+    return (
+      <Button small v="link" title={side.late && !(atEnd && takeover) ? t('{title}, added later', { title: label }) : label}
+        onPress={() => router.push(coll === 'videos' ? `/video/${id}` : `/walk/${id}`)} style={{ paddingHorizontal: 0, borderWidth: 0 }} />
+    );
+  };
   return (
-    <Pressable disabled={!canOpen} accessibilityRole={canOpen ? 'button' : undefined}
+    <Pressable testID="history-row" disabled={!canOpen} accessibilityRole={canOpen ? 'button' : undefined}
       onPress={() => router.push(show === 'driver' ? `/person/${a.driverId}` : `/vehicle/${a.vehicleId}`)}
-      style={{ gap: 3, borderTopWidth: first ? 0 : 1, borderColor: c.rule, paddingTop: first ? 0 : 10 }}>
+      style={{ gap: 2, borderTopWidth: first ? 0 : 1, borderColor: c.rule, paddingTop: first ? 0 : 12 }}>
       <Row>
         <T v="medium" style={{ flex: 1 }} numberOfLines={3}>{title}</T>
-        {open ? <Pill v="solid" text={t('Now')} /> : null}
+        {open ? <Pill v="solid" text={t('Now')} /> : km ? <T color={c.ink} style={{ fontFamily: F.condBold, fontSize: hs(17) }}>{km}</T> : null}
         {canOpen ? <T v="h3" color={c.ink2}>{fwd()}</T> : null}
       </Row>
-      <T v="small">{open ? t('{from} to now, {time}', { from: fmtWhen(a.start), time: dur(end - a.start) }) : t('{from} to {to}, {time}', { from: fmtWhen(a.start), to: fmtWhen(a.end), time: dur(end - a.start) })}</T>
-      {kmLine(a) ? <T v="small" style={{ fontFamily: F.semi }} color={c.ink}>{kmLine(a)}</T> : null}
-      {/* "Given by Jana Becker. Made free by Jana Becker": each sentence with its capital (cause 5.5; lib/says.ts). */}
-      <T v="small">{handoverText(a, { endedName, station: s.stations.length > 1 && s.staff ? stationThen(a, moves, s.stationName) : null })}</T>
+      <T v="small">{spanText(a)}</T>
       {m.start.walkId || m.end.walkId || m.start.videoId || m.end.videoId ? (
-        <Row gap={6}>
-          {m.start.walkId ? <Button small v="link" title={m.start.late ? t('Pick-up photos (added later)') : t('Pick-up photos')} onPress={() => router.push(`/walk/${m.start.walkId}`)} /> : null}
-          {m.start.videoId ? <Button small v="link" title={m.start.late ? t('Pick-up video (added later)') : t('Pick-up video')} onPress={() => router.push(`/video/${m.start.videoId}`)} /> : null}
-          {m.end.walkId ? <Button small v="link" title={a.endReason === 'taken over' ? t('Photos at takeover') : t('Drop-off photos')} onPress={() => router.push(`/walk/${m.end.walkId}`)} /> : null}
-          {m.end.videoId ? <Button small v="link" title={a.endReason === 'taken over' ? t('Video at takeover') : m.end.late ? t('Drop-off video (added later)') : t('Drop-off video')} onPress={() => router.push(`/video/${m.end.videoId}`)} /> : null}
+        <Row gap={24}>
+          {m.start.walkId ? proof('walkarounds', m.start.walkId, false) : null}
+          {m.start.videoId ? proof('videos', m.start.videoId, false) : null}
+          {m.end.walkId ? proof('walkarounds', m.end.walkId, true) : null}
+          {m.end.videoId ? proof('videos', m.end.videoId, true) : null}
         </Row>
       ) : null}
+      {ending ? <T v="small" color={c.ink}>{ending}</T> : null}
+      {damage ? <T v="small" color={c.ink}>{tp(damage, '{n} approved damage', '{n} approved damages')}</T> : null}
       {missing ? <T v="small" color={c.alert}>{a.endReason === 'taken over'
         ? (mine ? (endedName ? t('No drop-off video or photos: you didn\'t drop it off, {next} took it over.', { next: endedName })
           : t('No drop-off video or photos: you didn\'t drop it off, the next driver took it over.'))
@@ -132,23 +181,17 @@ export function HistoryRow({ a, show, first, moves }: { a: Assignment; show: 'dr
       {/* Staff, or a driver who was never asked for it: a driver who was asked has the pick-up card, photos first. */}
       {van && s.mode === 'firebase' && open && !m.start.walkId && !m.start.videoId && (s.runs(a.stationId) || (a.driverId === s.user?.uid && !a.pickupRequested))
         ? <VideoHandover v={van} kind="pickup" assignmentId={a.id} title={t('Add a pick-up video')} /> : null}
-      {walks.length || checks.length ? (
-        <T v="small">{damage
-          ? t('In this time: {walks}, {checks}, {damage} found', { walks: tp(walks.length, '{n} walk-around', '{n} walk-arounds'), checks: tp(checks.length, '{n} check', '{n} checks'), damage: tp(damage, '{n} approved damage', '{n} approved damages') })
-          : t('In this time: {walks}, {checks}', { walks: tp(walks.length, '{n} walk-around', '{n} walk-arounds'), checks: tp(checks.length, '{n} check', '{n} checks') })}</T>
-      ) : null}
     </Pressable>
   );
 }
 
 export function HistoryList({ rows, error, show, empty }: { rows: Assignment[] | null; error: string | null; show: 'driver' | 'van'; empty: string }) {
   const c = useColors();
-  // The van's moves say at which station each earlier handover was.
-  const moves = useVanMoves(show === 'driver' ? rows?.[0]?.vehicleId : undefined);
+  const time = useTakenTimes(rows);
   if (error) return <T v="hint" color={c.alert}>{error}</T>;
   if (!rows) return <NotYet />;
   if (!rows.length) return <T v="hint">{empty}</T>;
-  return <View style={{ gap: 10 }}>{rows.map((a, i) => <HistoryRow key={a.id} a={a} show={show} first={i === 0} moves={moves || []} />)}</View>;
+  return <View style={{ gap: 10 }}>{rows.map((a, i) => <HistoryRow key={a.id} a={a} show={show} first={i === 0} time={time} />)}</View>;
 }
 
 /** What happened after giving a van: whether the driver got a notification on their phone. */

@@ -163,7 +163,6 @@ export default function PersonScreen() {
         <>
           <View style={{ gap: 8 }}>
             <T v="h2">{me ? t('Vans you had') : t('Vans they had')}</T>
-            <T v="hint">{s.role === 'manager' && !me ? t('At your station, newest first. Kept for good.') : t('Newest first. Kept for good.')}</T>
             <Card><HistoryList rows={history.rows} error={history.error} show="van" empty={me ? t('You haven\'t had a van yet.') : t('No van yet.')} /></Card>
           </View>
           <Checks uid={uid!} me={me} />

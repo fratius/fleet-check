@@ -110,15 +110,25 @@ test('sentences of a line are joined with sentences(), each starting with a capi
   assert.deepEqual(where(/\.join\('\. '\)/, /map\(capital\)/), []);
 });
 
-test('a van\'s history line: "Given by …. Made free by …", and a swap says it was a swap', async () => {
+test('A2: a history entry writes the date once, "since" while it goes on, and both dates over midnight', async () => {
   applyDict('en', {});
-  const { handoverText } = await says();
-  const a = { driverId: 'd1', startedBy: 'm1', startedByName: 'Jana Becker', pickupRequested: true, end: 2, endReason: 'ended', stationId: 's1' };
-  assert.equal(handoverText(a, { endedName: 'Jana Becker' }), 'Given by Jana Becker. Made free by Jana Becker');
-  assert.equal(handoverText({ ...a, endReason: 'switched van' }, { endedName: 'Jana Becker' }), 'Given by Jana Becker. Swapped for another van by Jana Becker');
-  assert.equal(handoverText({ ...a, endReason: 'reassigned' }, { endedName: null }), 'Given by Jana Becker. Given to someone else');
-  assert.equal(handoverText({ ...a, end: null, endReason: null }, { station: 'Berlin' }), 'Given by Jana Becker. Berlin');
-  assert.equal(handoverText({ ...a, startedBy: 'd1', pickupRequested: false }, {}), 'Picked up by the driver. Made free');
+  const { spanText } = await says();
+  const at = (day, h, m) => new Date(2026, 11, day, h, m).getTime();
+  assert.equal(spanText({ start: at(23, 6, 45), end: at(23, 17, 31) }), '23 Dec, 06:45 – 17:31');
+  assert.equal(spanText({ start: at(24, 7, 0), end: null }), '24 Dec, since 07:00');
+  assert.equal(spanText({ start: at(19, 22, 0), end: at(20, 6, 0) }), '19 Dec, 22:00 – 20 Dec, 06:00');
+});
+
+test('A4: a history entry says how it ended only when that wasn\'t the driver\'s own drop-off', async () => {
+  applyDict('en', {});
+  const { endText } = await says();
+  const a = { driverId: 'd1', end: 2, endReason: 'ended', endedBy: 'm1' };
+  assert.equal(endText(a, 'Jana Becker'), 'Made free by Jana Becker');
+  assert.equal(endText({ ...a, endReason: 'switched van' }, 'Jana Becker'), 'Swapped for another van by Jana Becker');
+  assert.equal(endText({ ...a, endReason: 'taken over', endedBy: 'd2' }, null), 'Taken over');
+  assert.equal(endText({ ...a, endReason: 'dropped off', endedBy: 'd1' }, 'Ali'), '');
+  assert.equal(endText({ ...a, endedBy: 'd1' }, 'Ali'), '');
+  assert.equal(endText({ ...a, end: null, endReason: null }, null), '');
 });
 
 test('the last odometer reading says "you" to whoever took it, never their own name', async () => {
@@ -138,13 +148,3 @@ test('no text names a van by its own name alone (it may have none: "Has  now"), 
   assert.deepEqual(where(/\{ van: \w+\.name\b/), []);
 });
 
-test('a handover of a van that moved since names the station it was at then', async () => {
-  applyDict('en', {});
-  const { stationThen } = await says();
-  const name = (id) => ({ s1: 'Berlin', s2: 'Potsdam', s3: 'Leipzig' })[id];
-  // Berlin until 100, Potsdam until 200, Leipzig since: all its records carry Leipzig now.
-  const moves = [{ at: 200, fromName: 'Potsdam' }, { at: 100, fromName: 'Berlin' }];
-  assert.deepEqual([50, 150, 250].map((start) => stationThen({ start, stationId: 's3' }, moves, name)), ['Berlin', 'Potsdam', 'Leipzig']);
-  assert.equal(stationThen({ start: 50, stationId: 's1' }, [], name), 'Berlin');
-  assert.equal(stationThen({ start: 50, stationId: 's1' }, [{ at: 60, fromName: null }], name), 'another station');
-});
