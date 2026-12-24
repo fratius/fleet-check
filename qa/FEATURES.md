@@ -146,6 +146,9 @@ a decision about what the app must do, so it goes in a pull request of its own t
   one opens them.
 - MUST 3.28 (24 Dec 2026) Another line only when something is unusual: missing photos, taken over, made free by
   someone else, damage found. Owners, managers and drivers see the same list, and drivers never another driver's name.
+- MUST 3.29 (24 Dec 2026, product owner) At a station where drivers drop vans off themselves, a finished entry with a
+  pick-up but no drop-off says "No drop-off video or photos.", also when a manager made the van free or gave it to
+  someone else. That alone adds no "Missing proof" in Review (14.24).
 
 ## 4. Drivers pick up and drop off vans themselves
 

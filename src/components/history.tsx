@@ -9,7 +9,7 @@ import { useHolder, useNameOf } from '@/lib/names';
 import { QUEUED, sendCall } from '@/lib/outbox';
 import { NotYet } from '@/components/unavailable';
 import { useWaitingFor } from '@/components/uploads';
-import { handoverMedia, needsPickup, noDropoff, stillOut } from '@/lib/videos';
+import { handoverMedia, needsPickup, endedWithoutDropoff, noDropoff, stillOut } from '@/lib/videos';
 import { VideoHandover } from '@/components/video';
 import { flash } from '@/lib/flash';
 import { comma, fmtTime, fwd, loc, t, tp } from '@/lib/i18n';
@@ -124,6 +124,7 @@ export function HistoryRow({ a, show, first, time }: { a: Assignment; show: 'dri
   // The proof at each end (photos or video, also videos added later), and whether the drop-off is missing.
   const m = handoverMedia(a, s.videos, s.walks);
   const missing = noDropoff(a, s.videos, s.walks, s.stations);
+  const noEnd = missing || endedWithoutDropoff(a, s.videos, s.walks, s.stations);
   const out = stillOut(a, s.stations);
   const van = s.vehicles.find((x) => x.id === a.vehicleId);
   const noPickup = needsPickup(a, s.videos, s.walks, van);
@@ -169,7 +170,7 @@ export function HistoryRow({ a, show, first, time }: { a: Assignment; show: 'dri
       ) : null}
       {ending ? <T v="small" color={c.ink}>{ending}</T> : null}
       {damage ? <T v="small" color={c.ink}>{tp(damage, '{n} approved damage', '{n} approved damages')}</T> : null}
-      {missing ? <T v="small" color={c.alert}>{a.endReason === 'taken over'
+      {noEnd ? <T v="small" color={c.alert}>{a.endReason === 'taken over'
         ? (mine ? (endedName ? t('No drop-off video or photos: you didn\'t drop it off, {next} took it over.', { next: endedName })
           : t('No drop-off video or photos: you didn\'t drop it off, the next driver took it over.'))
           : endedName ? t('No drop-off video or photos: {driver} didn\'t drop it off, {next} took it over.', { driver: a.driverName, next: endedName })
