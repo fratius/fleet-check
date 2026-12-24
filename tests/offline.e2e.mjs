@@ -2605,3 +2605,17 @@ test('A4: a finished entry with a pick-up but no drop-off says so, also after a 
     await bare.delete();
   }
 });
+
+test('A3: a driver can open the photos of a van they no longer have, from their own page', async () => {
+  await hcWorld();
+  // Bea doesn't have CALM 1 any more, so her entry for it opens nothing. Its links still have to work.
+  const bea = await hcPage(HC_BEA, `/person/${HC_BEA.uid}?tab=vans`);
+  try {
+    const link = button(bea.page, 'Pick-up 06:50');
+    await link.waitFor({ timeout: 60_000 });
+    assert.equal(await link.isEnabled(), true, 'a screen reader must not be told the link is switched off');
+    await link.click();
+    await bea.page.waitForURL(/\/walk\/hcW2$/);
+    assert.deepEqual(bea.errors, []);
+  } finally { await bea.ctx.close(); }
+});
