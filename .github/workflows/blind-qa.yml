@@ -9,10 +9,10 @@
 # pull request (its "## For the tester" section is the focus; the label is taken off afterwards so it can be added
 # again). It doesn't run by itself on every push.
 #
-# The label uses pull_request_target, not pull_request: GitHub sends no pull_request event while a pull request has
-# a merge conflict (there is no merge commit to run on), so the label silently did nothing on such pull requests
-# (#32, #42). pull_request_target runs this file as it is on main, for branches of this repository only, and tests
-# the pull request's own head commit, conflict or not. A change to this file therefore takes effect once merged.
+# The label uses pull_request, for branches of this repository only (others get no secrets), and tests the pull
+# request's own head commit. GitHub sends no such event while the pull request has a merge conflict: start it by hand
+# then. (It was pull_request_target until 23 Dec 2026, which worked with a conflict too. GitHub blocks that event in
+# public repositories since 2 Dec 2026: the run ended with "startup failure" and nobody was told.)
 #
 # It reports and never blocks a merge (observe mode, as the Claude Code team starts every new gate). Make it a
 # required check only once its findings have been right for a few weeks.
@@ -41,7 +41,7 @@ on:
         type: choice
         options: [claude-sonnet-5-5, claude-opus-5-5]
         default: claude-sonnet-5-5
-  pull_request_target:
+  pull_request:
     types: [labeled]
 
 # A pull request's label cancels its earlier run; runs started by hand each run on their own (several long runs of
@@ -154,4 +154,4 @@ jobs:
           [ -n "$PR" ] || exit 0
           { head -c 60000 "$RUNNER_TEMP/qa/report.md"; echo; echo "Screenshots and transcript: [the run]($RUN_URL), artifact \"blind-qa\"."; } > "$RUNNER_TEMP/comment.md"
           gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
-          if [ "${{ github.event_name }}" = pull_request_target ]; then gh pr edit "$PR" --remove-label blind-qa || true; fi
+          if [ "${{ github.event_name }}" = pull_request ]; then gh pr edit "$PR" --remove-label blind-qa || true; fi
