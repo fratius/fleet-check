@@ -315,7 +315,8 @@ test('cause 5.4: a driver reads "You" on their van\'s page, never their own name
     assert.ok(/\bYou\b/.test(text), '"You" instead');
     // At the start of a line too, never "you – 30 Nov" (blind QA of cause 5, round 1: the walk-arounds list).
     await page.goto(`${URL0}/vehicle/${VAN1}`);
-    await page.locator('text=Walk-arounds >> visible=true').first().waitFor({ timeout: 30_000 });
+    // (Drivers have no walk-around list since 2026-12-23: the whole Damage tab is read.)
+    await page.locator('[role=tab] >> text="Details" >> visible=true').first().waitFor({ timeout: 30_000 });
     await page.waitForTimeout(2000);
     const damage = await bodyText(page);
     assert.doesNotMatch(damage, /(^|\n)\s*you\b/, `no line starting with "you": ${damage.replace(/\s+/g, ' ').slice(0, 400)}`);

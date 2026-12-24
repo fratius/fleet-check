@@ -43,7 +43,7 @@ export default function TabsLayout() {
   // The badge: what needs the fleet manager, the sum of the counted chips on the Review tab (lib/reviewqueue.ts).
   const toReview = useReviewQueue().badge;
   // The driver's badge: a van they were given that still needs its pick-up video or photos.
-  const toFilm = s.assignments.filter((a) => a.end == null && a.driverId === s.user?.uid && needsPickup(a, s.videos, s.walks)).length;
+  const toFilm = s.assignments.filter((a) => a.end == null && a.driverId === s.user?.uid && needsPickup(a, s.videos, s.walks, s.vehicles.find((v) => v.id === a.vehicleId))).length;
   // A company that waits for its owner's card or plan (payments on): that first, instead of the tabs.
   if (gate) return <BillingGate />;
   // How many tabs show (for the names beside their icons on a wide screen).

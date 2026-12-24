@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { takePhoto } from '@/components/dash';
-import { Button, Card, Field, Notice, Plate, Row, Screen, T, useColors } from '@/components/ui';
+import { Button, Card, Field, MoreOptions, Notice, Plate, Row, Screen, T, useColors } from '@/components/ui';
 import { VideoHandover } from '@/components/video';
 import { t } from '@/lib/i18n';
 import { newId, prepare, upload } from '@/lib/images';
+import { useOutbox } from '@/lib/outbox';
 import { findVanByPlate, toVansTab, type PickVan } from '@/lib/pickvan';
 import { useSession } from '@/lib/session';
 import { failText } from '@/lib/store';
@@ -25,6 +26,7 @@ export default function PickUp() {
   const [err, setErr] = useState<string | null>(null);
   const [found, setFound] = useState<PickVan | null>(null);
   const [takeOver, setTakeOver] = useState(false);
+  const ob = useOutbox();
   // The lists usually answer within a second; never more than a short wait on a spinner (blind tester, round 2).
   const [waited, setWaited] = useState(false);
   useEffect(() => { const h = setTimeout(() => setWaited(true), 4000); return () => clearTimeout(h); }, []);
@@ -59,6 +61,8 @@ export default function PickUp() {
     router.push({ pathname: '/scan/[id]', params: { id: found.van.id, handover: 'pickup', plate: found.plate, ...(takeOver ? { takeOver: '1', expect: found.expect || '' } : {}) } });
   };
   const ready = !!found && !found.mine && (!found.taken || takeOver);
+  // A pick-up video of this van already on its way from this phone stays in sight (lib/outbox.ts).
+  const filming = !!found && ob.jobs.some((j) => j.type === 'video' && j.uid === s.user?.uid && j.vehicleId === found.van.id && j.what === 'pickup');
   return (
     <Screen edges={[]}>
       {title}
@@ -88,8 +92,10 @@ export default function PickUp() {
           {ready ? (
             <View style={{ gap: 8 }}>
               <Button v="primary" wide title={t('Take the photos to pick it up')} onPress={go} />
-              <VideoHandover v={found.van} kind="pickup" title={t('Record a video instead')} wide
-                pick={{ plate: found.plate, ...(takeOver ? { takeOver: true, expect: found.expect } : {}) }} onDone={toVansTab} />
+              <MoreOptions shown={filming}>
+                <VideoHandover v={found.van} kind="pickup" title={t('Record a video instead')} wide
+                  pick={{ plate: found.plate, ...(takeOver ? { takeOver: true, expect: found.expect } : {}) }} onDone={toVansTab} />
+              </MoreOptions>
             </View>
           ) : null}
         </Card>

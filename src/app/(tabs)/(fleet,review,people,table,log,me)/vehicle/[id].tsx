@@ -6,10 +6,10 @@ import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { MyHandoverCompare } from '@/components/compare';
 import { DamageBubble, DamageList, useVanRecords } from '@/components/damage';
 import { AnywayAsk, DriverPicker, HistoryList, VanMoves, askAnyway, kmLine, sinceText, useHistory } from '@/components/history';
-import { Button, Card, Chip, ConfirmButton, Field, Notice, Pill, Plate, Row, Screen, T, Tabs, fmtWhen, mmss, secs, usd, useColors } from '@/components/ui';
+import { Button, Card, Chip, ConfirmButton, Field, MoreOptions, Notice, Pill, Plate, Row, Screen, T, Tabs, fmtWhen, mmss, secs, usd, useColors } from '@/components/ui';
 import { Deadlines, VanRecord } from '@/components/vanfacts';
 import { Van3D } from '@/components/van3d';
-import { PickupRequest, usePickupRequest } from '@/components/pickup';
+import { PickupRequest, usePickupRequest, usePickupWay } from '@/components/pickup';
 import { TourCard, TourLine, VanNow } from '@/components/dash';
 import { GarageVisitCard } from '@/components/service';
 import { DueChecks, VanRoutines } from '@/components/routines';
@@ -55,6 +55,8 @@ export default function VehicleScreen() {
     return (v.assignedTo?.assignmentId ?? '') === tag.slice(2) ? true : null;
   });
   const pickup = usePickupRequest(v);
+  // How the driver picked up this van, when it's theirs: the drop-off is offered only after it, and the same way.
+  const way = usePickupWay(v);
   const whoDid = useWhoDid();
   const holder = useHolder();
   const takeOver = (x: Vehicle) => (s.staff ? t('Take over from {name}', { name: holder(x) }) : t('Take over this van'));
@@ -104,6 +106,9 @@ export default function VehicleScreen() {
   // Drivers pick up and drop off vans themselves where the station allows it.
   const selfOn = !!s.stations.find((st) => st.id === v.stationId)?.selfAssign;
   const canSelf = selfOn && !s.runs(v.stationId) && s.myStations.some((st) => st.id === v.stationId);
+  // Who doesn't run this station (drivers) has the short page: no "Start scanning", damage checks or walk-around list.
+  // Damage shows on the model and under Damage (product owner, 2026-12-23).
+  const driverPage = s.mode === 'firebase' && !s.runs(v.stationId);
   // Makes the van free; refused with a question when someone else has it now (the page was out of date).
   const makeFree = async (expect?: string) => {
     setBusy('end'); setErr(null);
@@ -200,9 +205,9 @@ export default function VehicleScreen() {
             ? t('Taken out of the fleet {when} by {name}. Its walk-arounds, damage checks and driver history stay.', { when: fmtWhen(v.retiredAt), name: v.retiredBy })
             : t('Taken out of the fleet {when}. Its walk-arounds, damage checks and driver history stay.', { when: fmtWhen(v.retiredAt) })}</T>
         </Card>
-      ) : (
+      ) : driverPage || pickup ? null : (
         <View style={{ backgroundColor: '#E2FF1C', borderRadius: 4, padding: 14, gap: 8 }}>
-          {/* One button; it asks whether to scan with the photos or a video. */}
+          {/* One button; it asks whether to scan with the photos or a video. Not while the pick-up card asks for them. */}
           <ScanChoice v={v} minutes={est} caption={s.mode === 'firebase'
             ? tp(frames.length, 'A walk-around with {n} photo (about {min} min) or one video.', 'A walk-around with {n} photos (about {min} min) or one video.', { min: est })
             : tp(frames.length, '{n} photo for this {cls}, about {min} min. The camera shows the outline to fit for each one.', '{n} photos for this {cls}, about {min} min. The camera shows the outline to fit for each one.', { cls: t(CLS[v.cls].lower), min: est })} />
@@ -222,19 +227,28 @@ export default function VehicleScreen() {
             </Pressable>
           ) : <><T v="h2">{t('Free')}</T><T v="hint">{t('Nobody has this van.')}</T></>}
           {canSelf ? (
-            mine ? (
+            mine ? (dropping || (way && way !== 'todo') ? (
               <View style={{ gap: 8, borderTopWidth: 1, borderColor: c.rule, paddingTop: 10 }}>
                 <T v="medium">{t('Drop off')}</T>
                 {/* The drop-off photos or video on their way (lib/outbox.ts) instead of the buttons. */}
                 {dropping ? <HandoverWaiting vehicleId={v.id} what="dropoff" /> : (
                   <>
-                    <VideoHandover v={v} kind="dropoff" title={t('Drop off with a video')} primary />
-                    <Button title={tp(frames.length, 'Drop off with {n} photo', 'Drop off with {n} photos')} onPress={() => router.push({ pathname: '/scan/[id]', params: { id: v.id, handover: 'dropoff' } })} />
-                    <T v="small">{t('A video or the photos are needed to drop it off.')} {t(VIDEO_HOW)}</T>
+                    {/* The way of the pick-up only; photos first where none was asked for (an older handover). */}
+                    {way === 'video' ? <VideoHandover v={v} kind="dropoff" title={t('Drop off with a video')} primary />
+                      : <Button v="primary" title={tp(frames.length, 'Drop off with {n} photo', 'Drop off with {n} photos')} onPress={() => router.push({ pathname: '/scan/[id]', params: { id: v.id, handover: 'dropoff' } })} />}
+                    {way === 'any' ? (
+                      <MoreOptions>
+                        <VideoHandover v={v} kind="dropoff" title={t('Drop off with a video')} />
+                        <T v="small">{t(VIDEO_HOW)}</T>
+                      </MoreOptions>
+                    ) : null}
+                    <T v="small">{way === 'photos' ? t('You picked it up with photos, so drop it off with photos too.')
+                      : way === 'video' ? `${t('You picked it up with a video, so drop it off with a video too.')} ${t(VIDEO_HOW)}`
+                        : t('A video or the photos are needed to drop it off.')}</T>
                   </>
                 )}
               </View>
-            ) : picking2 ? (
+            ) : null) : picking2 ? (
               <View style={{ gap: 8, borderTopWidth: 1, borderColor: c.rule, paddingTop: 10 }}>
                 <T v="medium">{t('Pick up')}</T>
                 <HandoverWaiting vehicleId={v.id} what="pickup" />
@@ -250,9 +264,12 @@ export default function VehicleScreen() {
             ) : (
               <View style={{ gap: 8, borderTopWidth: 1, borderColor: c.rule, paddingTop: 10 }}>
                 <T v="medium">{v.assignedTo ? takeOver(v) : t('Pick up')}</T>
-                <VideoHandover v={v} kind="pickup" title={t('Pick up with a video')} primary />
-                <Button title={tp(frames.length, 'Pick up with {n} photo', 'Pick up with {n} photos')} onPress={() => router.push({ pathname: '/scan/[id]', params: { id: v.id, handover: 'pickup' } })} />
-                <T v="small">{t('First a video or the photos, so damage that was already there isn\'t put on you. The pick-up goes on the van\'s history under your name.')} {t(VIDEO_HOW)}</T>
+                <Button v="primary" title={tp(frames.length, 'Pick up with {n} photo', 'Pick up with {n} photos')} onPress={() => router.push({ pathname: '/scan/[id]', params: { id: v.id, handover: 'pickup' } })} />
+                <T v="small">{t('First a video or the photos, so damage that was already there isn\'t put on you. The pick-up goes on the van\'s history under your name.')}</T>
+                <MoreOptions>
+                  <VideoHandover v={v} kind="pickup" title={t('Pick up with a video')} />
+                  <T v="small">{t(VIDEO_HOW)}</T>
+                </MoreOptions>
                 {v.assignedTo ? <Button small v="link" title={t('Cancel')} onPress={() => setTakeover(false)} /> : null}
               </View>
             )
@@ -288,6 +305,7 @@ export default function VehicleScreen() {
         </View>
       </View>
 
+      {driverPage ? null : (
       <View style={{ gap: 8 }}>
         <T v="h2">{t('Damage checks')}</T>
         {s.mode === 'firebase' ? (
@@ -314,6 +332,7 @@ export default function VehicleScreen() {
           );
         })}
       </View>
+      )}
 
       {vids.length ? (
         <View style={{ gap: 8 }}>
@@ -322,6 +341,7 @@ export default function VehicleScreen() {
         </View>
       ) : null}
 
+      {driverPage ? null : (
       <View style={{ gap: 8 }}>
         <T v="h2">{t('Walk-arounds')}</T>
         {!walks.length ? <T v="hint">{t('No walk-around yet. Start one above.')}</T> : null}
@@ -337,6 +357,7 @@ export default function VehicleScreen() {
           </Pressable>
         ))}
       </View>
+      )}
       </>) : null}
 
       {view === 'history' && vanTours.length ? (

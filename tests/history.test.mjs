@@ -496,6 +496,48 @@ test('a driver given a van gets a phone notification and adds the pick-up photos
   await S.mgr.call('assignVan', { orgId: S.org, vehicleId: v2.id, driverId: null });
 });
 
+// Product owner, 2026-12-23: "Drop off available only after pick up", "with the same time of pick up. Photos or videos."
+test('A2: a driver given a van can\'t drop it off before the pick-up photos or video', async () => {
+  const { v2 } = S.vans;
+  await S.mgr.call('setSelfAssign', { orgId: S.org, stationId: S.s1, on: true });
+  const r = await S.mgr.call('assignVan', { orgId: S.org, vehicleId: v2.id, driverId: S.d1.uid });
+  const e = await fails(S.d1.call('dropOffVan', { orgId: S.org, vehicleId: v2.id, walkId: await photos(S.d1, S.org, v2) }), 'failed-precondition');
+  assert.match(e.message, /First the pick-up photos or video/);
+  await fails(S.d1.call('dropOffVan', { orgId: S.org, vehicleId: v2.id, videoId: await video(S.d1) }), 'failed-precondition');
+  const van = await vanDoc(S.mgr, v2.id);
+  assert.deepEqual([van.assignedTo.assignmentId, van.assignedTo.pickup], [r.assignmentId, undefined]);
+});
+
+test('A3: a van is dropped off only the way it was picked up: photos after photos, a video after a video', async () => {
+  const { v2 } = S.vans;
+  const drop = async (how) => S.d1.call('dropOffVan', { orgId: S.org, vehicleId: v2.id, ...(how === 'photos' ? { walkId: await photos(S.d1, S.org, v2) } : { videoId: await video(S.d1) }) });
+  const noted = async () => (await vanDoc(S.d1, v2.id)).assignedTo.pickup;
+  const [open] = await history(S.own, [where('vehicleId', '==', v2.id), where('end', '==', null)]);
+  // The pick-up photos of the van the manager gave: noted on the van, and only photos drop it off.
+  await S.d1.call('addHandoverPhotos', { orgId: S.org, assignmentId: open.id, kind: 'pickup', walkId: await photos(S.d1, S.org, v2) });
+  assert.equal(await noted(), 'photos');
+  assert.match((await fails(drop('video'), 'failed-precondition')).message, /with photos, so drop it off with photos too/);
+  await drop('photos');
+  assert.equal((await vanDoc(S.mgr, v2.id)).assignedTo, null);
+  // A video the manager added for the driver counts, and the driver's own van says so (they don't read that video).
+  const r = await S.mgr.call('assignVan', { orgId: S.org, vehicleId: v2.id, driverId: S.d1.uid });
+  await S.mgr.call('addHandoverVideo', { orgId: S.org, assignmentId: r.assignmentId, kind: 'pickup', videoId: await video(S.mgr) });
+  assert.equal(await noted(), 'video');
+  assert.match((await fails(drop('photos'), 'failed-precondition')).message, /with a video, so drop it off with a video too/);
+  await drop('video');
+  assert.equal((await vanDoc(S.mgr, v2.id)).assignedTo, null);
+  // The driver's own pick-up by the plate is noted the same way.
+  for (const [how, other] of [['photos', 'video'], ['video', 'photos']]) {
+    await S.d1.call('pickUpVan', { orgId: S.org, vehicleId: v2.id, plate: v2.plate,
+      ...(how === 'photos' ? { walkId: await photos(S.d1, S.org, v2) } : { videoId: await video(S.d1) }) });
+    assert.equal(await noted(), how);
+    await fails(drop(other), 'failed-precondition');
+    await drop(how);
+  }
+  // Back as it was: van 2 free, drivers don't pick up themselves.
+  await S.own.call('setSelfAssign', { orgId: S.org, stationId: S.s1, on: false });
+});
+
 test('AI speed and cost: only the app creator sees them, in the functions\' answers and in the data', async () => {
   const { v1 } = S.vans;
   const cr = await appCreator('Cleo Creator');
