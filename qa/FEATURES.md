@@ -139,6 +139,16 @@ a decision about what the app must do, so it goes in a pull request of its own t
   station, and a driver's pick-up are refused when who has the van changed since the screen showed it (someone else
   gave it out or picked it up meanwhile): the app says so, and nothing changes until it's done again from what's
   true now.
+- MUST 3.25 (24 Dec 2026, product owner: the history "feels a bit crowded") Each entry of a van's or a person's
+  history shows the name, and the km driven (or "Now").
+- MUST 3.26 (24 Dec 2026) Then the date once, with start and end time.
+- MUST 3.27 (24 Dec 2026) Then "Pick-up" and "Drop-off", each with the time the photos or video were taken. Tapping
+  one opens them.
+- MUST 3.28 (24 Dec 2026) Another line only when something is unusual: missing photos, taken over, made free by
+  someone else, damage found. Owners, managers and drivers see the same list, and drivers never another driver's name.
+- MUST 3.29 (24 Dec 2026, product owner) At a station where drivers drop vans off themselves, a finished entry with a
+  pick-up but no drop-off says "No drop-off video or photos.", also when a manager made the van free or gave it to
+  someone else. That alone adds no "Missing proof" in Review (14.24).
 
 ## 4. Drivers pick up and drop off vans themselves
 
