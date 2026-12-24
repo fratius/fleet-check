@@ -1,7 +1,10 @@
-import { collection, limit, onSnapshot, orderBy, query, where, type QueryConstraint } from 'firebase/firestore';
+import { collection, limit, orderBy, query, where, type QueryConstraint } from 'firebase/firestore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { fb } from './firebase';
+import { listen } from './listen';
+import { useUnsent } from './outbox';
+import { withWaiting } from './outboxcore';
 import { useSession } from './session';
 import { t } from './i18n';
 import { ai } from './store';
@@ -15,13 +18,14 @@ import type { Assignment, DamageLog, Incident, Purchase, ServiceRecord, Tour } f
 const db = () => fb()!.db;
 type Scope = { stations: string[] | null; driverId?: string | null };
 
-function watch<T>(orgId: string, name: string, scope: Scope, cons: QueryConstraint[], cb: (rows: T[]) => void, onError: () => void, max = 3000) {
+/** (Whole lists only, `listen`: the numbers are added up from them.) */
+function watch<T extends { id: string }>(orgId: string, name: string, scope: Scope, cons: QueryConstraint[], cb: (rows: T[]) => void, onError: () => void, max = 3000) {
   if (scope.stations && !scope.stations.length && !scope.driverId) { cb([]); return () => {}; }
   const base = collection(db(), 'orgs', orgId, name);
   const who: QueryConstraint[] = scope.driverId ? [where(name === 'damageLog' ? 'driverIds' : 'driverId', name === 'damageLog' ? 'array-contains' : '==', scope.driverId)]
     : scope.stations ? [where('stationId', 'in', scope.stations.slice(0, 30))] : [];
-  return onSnapshot(query(base, ...who, ...cons, limit(max)), (snap) => cb(snap.docs.map((d) => ({ ...(d.data() as Omit<T, 'id'>), id: d.id }) as T)),
-    (e) => { console.warn(`The list ${name} was refused:`, e); onError(); });
+  return listen<T>(query(base, ...who, ...cons, limit(max)), cb,
+    (e) => { console.warn(`The list ${name} was refused:`, e); onError(); }, true);
 }
 
 export interface PeriodData { tours: Tour[]; assignments: Assignment[]; logs: DamageLog[]; incidents: Incident[]; purchases: Purchase[]; services: ServiceRecord[]; loading: boolean; error: string | null }
@@ -49,6 +53,8 @@ export function usePeriodData(from: number): PeriodData {
 
   useEffect(() => {
     if (!orgId || !s.staff) return;
+    // Which stations a fleet manager runs isn't known yet: still loading, not "nothing".
+    if (firebase && !scopeKey && !s.loaded.stations) return;
     setError(null);
     if (!firebase) {
       const a = s.store!.tours.subscribe((r) => setLocal((l) => ({ ...l, tours: r })));
@@ -78,7 +84,7 @@ export function usePeriodData(from: number): PeriodData {
     }
     return () => subs.forEach((u) => u());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgId, firebase, scopeKey, from, s.staff]);
+  }, [orgId, firebase, scopeKey, from, s.staff, s.loaded.stations]);
 
   return useMemo(() => {
     if (!firebase) {
@@ -117,22 +123,29 @@ export function useDriverData(uid: string | undefined) {
     const stations = scopeKey === '*' ? null : scopeKey ? scopeKey.split(',') : [];
     // No stations (yet: a page opened by its address before the company's stations have loaded): nothing to ask.
     // A query "in" no stations throws, and the page went blank (blind QA, PR #29).
-    if (stations && !stations.length && !own) { setTours([]); setIncidents([]); setLogs([]); return; }
+    if (stations && !stations.length && !own) { if (s.loaded.stations) { setTours([]); setIncidents([]); setLogs([]); } return; }
     const base = (name: string) => collection(db(), 'orgs', orgId, name);
     const mine = (field: string, op: '==' | 'array-contains' = '==') => where(field, op, uid);
     const st = stations && !own ? [where('stationId', 'in', stations.slice(0, 30))] : [];
-    const map = <T,>(cb: (r: T[]) => void) => (snap: { docs: { id: string; data(): unknown }[] }) => cb(snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as T));
     const subs = [
-      onSnapshot(query(base('tours'), mine('driverId'), ...st, orderBy('createdAt', 'desc'), limit(300)), map<Tour>(setTours), (e) => { console.warn('The list tours of the person was refused:', e); setTours([]); }),
-      onSnapshot(query(base('incidents'), mine('driverId'), ...st, orderBy('createdAt', 'desc'), limit(200)), map<Incident>(setIncidents), (e) => { console.warn('The list incidents of the person was refused:', e); setIncidents([]); }),
+      listen<Tour>(query(base('tours'), mine('driverId'), ...st, orderBy('createdAt', 'desc'), limit(300)), setTours, (e) => { console.warn('The list tours of the person was refused:', e); setTours([]); }),
+      listen<Incident>(query(base('incidents'), mine('driverId'), ...st, orderBy('createdAt', 'desc'), limit(200)), setIncidents, (e) => { console.warn('The list incidents of the person was refused:', e); setIncidents([]); }),
       // Managers read the damage log of their station and keep this driver's lines; owners and the driver ask by driver.
       stations && !own
-        ? onSnapshot(query(base('damageLog'), ...st, orderBy('foundAt', 'desc'), limit(500)), map<DamageLog>((r) => setLogs(r.filter((l) => l.driverIds?.includes(uid)))), (e) => { console.warn('The list damage log of the person was refused:', e); setLogs([]); })
-        : onSnapshot(query(base('damageLog'), mine('driverIds', 'array-contains'), orderBy('foundAt', 'desc'), limit(300)), map<DamageLog>(setLogs), (e) => { console.warn('The list damage log of the person was refused:', e); setLogs([]); }),
+        ? listen<DamageLog>(query(base('damageLog'), ...st, orderBy('foundAt', 'desc'), limit(500)), (r) => setLogs(r.filter((l) => l.driverIds?.includes(uid))), (e) => { console.warn('The list damage log of the person was refused:', e); setLogs([]); })
+        : listen<DamageLog>(query(base('damageLog'), mine('driverIds', 'array-contains'), orderBy('foundAt', 'desc'), limit(300)), setLogs, (e) => { console.warn('The list damage log of the person was refused:', e); setLogs([]); }),
     ];
     return () => subs.forEach((u) => u());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgId, uid, firebase, own, scopeKey, s.staff]);
+  }, [orgId, uid, firebase, own, scopeKey, s.staff, s.loaded.stations]);
+  // Without a connection: the person's tours this phone has, and an incident that waits on it to be sent.
+  const unsent = useUnsent();
+  const offline = s.offlineAt != null;
+  const toursNow = useMemo(() => tours ?? (offline ? s.tours.filter((x) => x.driverId === uid) : null), [tours, offline, s.tours, uid]);
+  const incidentsNow = useMemo(() => {
+    const l = withWaiting(incidents || [], unsent, orgId, 'incidents').filter((x) => x.driverId === uid);
+    return incidents || l.length ? l : null;
+  }, [incidents, unsent, orgId, uid]);
   if (!firebase) return { tours: localRows.tours, incidents: localRows.incidents, logs: [] as DamageLog[] };
-  return { tours, incidents, logs };
+  return { tours: toursNow, incidents: incidentsNow, logs };
 }

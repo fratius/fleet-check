@@ -441,6 +441,15 @@ export function behindBody(sp: Spec, p: V3, eye: V3): boolean {
   }
   return false;
 }
+/**
+ * Whether a place shows from where the camera is. A mirror stands out beside the vehicle, so what's on its cover also
+ * shows straight from its own side, and what's on its glass too: only from the other end, or behind the body, it doesn't
+ * (blind test, 23 Dec 2026: a scratched cover had no dot in the side view, with the mirror in plain sight).
+ */
+export function shows(sp: Spec, pos: Pos, cam: { eye: V3; facing(p: V3, n: V3): number }): boolean {
+  const f = cam.facing(pos.p, pos.n);
+  return pos.mirror ? f > -0.35 && !behindBody(sp, pos.p, cam.eye) : f >= 0.08;
+}
 /** The yaw that shows a place best: a mirror from its own side (straight from the front or rear the van hides it), anything else straight on. */
 export function yawTo(pos: Pos) {
   return pos.mirror ? Math.atan2(pos.mirror === 'left' ? 0.66 : -0.66, 0.75 * pos.n[0]) : yawFacing(pos.n);

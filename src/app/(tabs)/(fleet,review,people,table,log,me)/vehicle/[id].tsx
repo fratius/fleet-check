@@ -30,7 +30,7 @@ import { AiError, ai, failText } from '@/lib/store';
 import { approvedDamage, newDamage, type DamageNote, type Vehicle } from '@/lib/types';
 import { saveWalk } from '@/lib/walks';
 import { capital, comma, fwd, loc, t, tp } from '@/lib/i18n';
-import { plateKey, vanAlias, vanName } from '@/lib/vans';
+import { plateKey, tidyPlate, vanAlias, vanName } from '@/lib/vans';
 
 export default function VehicleScreen() {
   const { id, tab: openTab } = useLocalSearchParams<{ id: string; tab?: string }>();
@@ -376,7 +376,7 @@ export default function VehicleScreen() {
         <View style={{ gap: 6 }}>
           <T v="h3">{t('Body')}</T>
           <Row gap={6}>{attrPills(sp, v, undefined).map((p) => <Pill key={p} text={t(p)} />)}</Row>
-          <T v="small">{t('Sets the photo frames of a walk-around. Change it under Name, plate and type.')}</T>
+          <T v="small">{t('Sets the photo frames of a walk-around. Change it under Plate, name and type.')}</T>
         </View>
       ) : null}
 
@@ -426,7 +426,7 @@ function EditVehicle({ v, onDone }: { v: Vehicle; onDone: () => void }) {
     setBusy(true);
     try {
       await s.store!.vehicles.update(v.id, {
-        name: name.trim().slice(0, 60), plate: plate.trim().toUpperCase().slice(0, 14), cls, rear,
+        name: name.trim().slice(0, 60), plate: tidyPlate(plate), cls, rear,
         slideL: vans ? sd[0] : 'no', slideR: vans ? sd[1] : 'no',
         ...(CLS[cls].body !== CLS[v.cls].body ? { roof: 'unknown' as const } : {}),
       });

@@ -173,6 +173,39 @@ export function buildDamages(v: Vehicle, checks: Check[], walks: Walkaround[]): 
   return list.reverse();
 }
 
+/**
+ * What belongs to one handover, for the van's history: its own pick-up and drop-off walk-arounds (taken just before it
+ * starts and around its end), those in between, and the damage checks of all of them; the AI checks the drop-off photos
+ * when the van is already free or with the next driver (blind test, 23 Dec 2026: "1 walk-around, 0 checks" after a
+ * pick-up, a drop-off and a check). A check of a walk-around the app doesn't hold any more goes by its time.
+ */
+export function duringHandover<W extends { id: string; vehicleId: string; createdAt: number }, K extends { vehicleId: string; walkId: string; createdAt: number }>(
+  a: Pick<Assignment, 'vehicleId' | 'start' | 'end' | 'startWalkId' | 'endWalkId'>, walks: W[], checks: K[], now: number): { walks: W[]; checks: K[] } {
+  const inside = (t: number) => t >= a.start && t <= (a.end ?? now);
+  const own = (id: string) => id === a.startWalkId || id === a.endWalkId;
+  const all = walks.filter((w) => w.vehicleId === a.vehicleId);
+  const mine = all.filter((w) => own(w.id) || inside(w.createdAt));
+  const ids = new Set(mine.map((w) => w.id)), held = new Set(all.map((w) => w.id));
+  return { walks: mine, checks: checks.filter((k) => k.vehicleId === a.vehicleId && (own(k.walkId) || (held.has(k.walkId) ? ids.has(k.walkId) : inside(k.createdAt)))) };
+}
+
+/**
+ * For an incident of a driver (day "2026-12-23", time "9:30" or empty): the van they had then, and who else had the van
+ * that is picked. Without a time only what holds for the whole day counts: with two vans that day none is suggested, and
+ * nobody else is named for a van this driver had for part of it. A guessed hour (noon, until 23 Dec 2026) could send a
+ * fine to the wrong person.
+ */
+export function atIncident(assignments: Assignment[], driverId: string, vehicleId: string | null, day: string | null, time: string): { had: Assignment | null; other: Assignment | null } {
+  if (!day) return { had: null, other: null };
+  const timed = /^\d{1,2}:\d{2}$/.test(time.trim());
+  const from = new Date(`${day}T${timed ? time.trim().padStart(5, '0') : '00:00'}`).getTime();
+  const to = timed ? from : new Date(`${day}T23:59:59`).getTime();
+  const then = assignments.filter((a) => a.start <= to && (a.end ?? Infinity) >= from);
+  const only = (rows: Assignment[], by: (a: Assignment) => string) => (new Set(rows.map(by)).size === 1 ? rows[0] : null);
+  const other = only(then.filter((a) => a.vehicleId === vehicleId), (a) => a.driverId);
+  return { had: only(then.filter((a) => a.driverId === driverId), (a) => a.vehicleId), other: other && other.driverId !== driverId ? other : null };
+}
+
 /** Who had the van while the damage could have happened. `atFound`: who had it when it was found. */
 export function whoHadIt(d: Damage, history: Assignment[], vehicleId: string) {
   const mine = history.filter((a) => a.vehicleId === vehicleId);

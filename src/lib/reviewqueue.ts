@@ -41,7 +41,8 @@ export function useReviewQueue() {
   const checks = runs(s.checks);
   const waiting = checks.filter((k) => k.status === 'submitted').sort((a, b) => (a.submittedAt || a.createdAt) - (b.submittedAt || b.createdAt));
   const atVan = checks.filter((k) => k.status === 'checking');
-  const done = checks.filter((k) => k.status === 'reviewed');
+  // The one decided last comes first (not the one started last).
+  const done = checks.filter((k) => k.status === 'reviewed').sort((a, b) => (b.review?.at || b.createdAt) - (a.review?.at || a.createdAt));
   const assignments = runs(s.assignments);
   // Handovers in the last 7 days without the driver's pick-up or drop-off video or photos, and vans still out after a shift.
   const missing = missingHandovers(assignments, s.videos, s.walks, s.stations, weekAgo);

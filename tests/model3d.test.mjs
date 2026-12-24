@@ -15,7 +15,7 @@ import { skinOf } from '../src/lib/exact/skin.ts';
 import { VITO } from '../src/lib/exact/vito.ts';
 import { buildFrames, makeSpec } from '../src/lib/frames.ts';
 import { PLATE, plateArt } from '../src/lib/plate.ts';
-import { HOME_VIEW, VIEWS, WHOLE, behindBody, camera, locateByPanel, pinch, yawTo } from '../src/lib/van3d.ts';
+import { HOME_VIEW, VIEWS, WHOLE, camera, locateByPanel, pinch, shows, yawTo } from '../src/lib/van3d.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const MEASURED = [VITO, Q3_SPORTBACK];
@@ -83,7 +83,11 @@ test('damage on a mirror: its dot shows from the mirror\'s own side, and not thr
   for (const sp of [vito, q3, sprinter]) {
     for (const panel of ['Left mirror', 'Right mirror', 'Left mirror glass', 'Right mirror glass']) {
       const pos = locateByPanel(sp, panel), side = pos.mirror === 'left' ? 1 : -1;
-      const seen = (yaw, pitch = 0.22) => { const c = camera(sp, yaw, pitch, W, H); return c.facing(pos.p, pos.n) >= 0.08 && !behindBody(sp, pos.p, c.eye); };
+      const seen = (yaw, pitch = 0.22) => shows(sp, pos, camera(sp, yaw, pitch, W, H)), view = (k) => seen(VIEWS[k].yaw, VIEWS[k].pitch);
+      // The button of its own side shows the whole mirror, so its cover's damage too (blind test, 23 Dec 2026: no dot there).
+      assert.ok(view(side > 0 ? 'left' : 'right'), `${sp.name} ${panel}: no dot in the view from its own side`);
+      if (!/glass/.test(panel)) assert.ok(view('front') && !view('rear'), `${sp.name} ${panel}: a cover shows from the front, not from the rear`);
+      else assert.ok(!view('front'), `${sp.name} ${panel}: the glass doesn't show from the front`);
       assert.ok(seen(yawTo(pos)), `${sp.name} ${panel}: hidden when the page turns to it`);
       // From the other side the cab stands in between (a large van's mirror shows over its bonnet, as it really does).
       if (sp.exact) assert.ok(!seen((-side * Math.PI) / 2), `${sp.name} ${panel}: seen through the van from the other side`);

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Button, ConfirmButton, F, MARKER, Row, T, fmtWhen, useColors } from '@/components/ui';
@@ -48,11 +48,18 @@ export function stateText(j: Job, l: Live | undefined, behind = false) {
   return t('Saving the pick-up photos');
 }
 
+/** How far a job is; while the app knows there's no connection it waits, also in the seconds before a try has given up. */
+function useLive(j: Job): Live | undefined {
+  const s = useSession();
+  const l = useOutbox().live.get(j.id);
+  return l?.step && !l.waiting && (!!s.offlineAt || !looksOnline()) ? { ...l, waiting: true } : l;
+}
+
 /** One upload: what, its state, and what can be done. */
 export function UploadRow({ j, bare }: { j: Job; bare?: boolean }) {
   const c = useColors();
   const ob = useOutbox();
-  const l = ob.live.get(j.id);
+  const l = useLive(j);
   const failed = j.status === 'failed';
   return (
     <View style={[{ gap: 6 }, bare ? null : { borderWidth: 2, borderColor: failed ? c.alert : c.ink, borderRadius: 4, padding: 12, backgroundColor: c.paper }]}>
@@ -107,8 +114,7 @@ export function useWaitingWrites(collection: string): Set<string> {
  * `above`: the page already lists it at the top (PendingChanges), so a stopped one points there.
  */
 export function Waiting({ j, above }: { j: Job; above?: boolean }) {
-  const ob = useOutbox();
-  const l = ob.live.get(j.id);
+  const l = useLive(j);
   if (j.status === 'failed') return above ? <T v="hint">{t('This change stopped. See above for why.')}</T> : <UploadRow j={j} />;
   // With a connection it's being sent right now (the moment after the tap).
   if (l?.step && !l.waiting) return <T v="hint">{t('Sending…')}</T>;
@@ -129,7 +135,11 @@ export function useHandoverWaiting(vehicleId: string, what: 'pickup' | 'dropoff'
   return !!pendingHandover(ob.jobs, s.user?.uid, vehicleId, what, assignmentId);
 }
 
-/** Above the tab bar while something is uploading, waiting for the connection, or stopped. Opens the Uploads page. */
+/**
+ * Above the tab bar while something is uploading, waiting for the connection, or stopped. Opens the Uploads page. What
+ * stopped has its own line: with one of those on the phone nothing said there was no connection, nor that something new
+ * waited (blind test, 23 Dec 2026, round 3).
+ */
 export function UploadsStrip() {
   const s = useSession();
   const c = useColors();
@@ -140,29 +150,31 @@ export function UploadsStrip() {
   const queued = mine.length - failed;
   // Also when the app knows it's offline: a tab that doesn't send the jobs itself doesn't see their tries.
   const waiting = others > 0 || !!s.offlineAt || !looksOnline() || mine.some((j) => ob.live.get(j.id)?.waiting);
-  // Opened without a connection: the data is what this phone saw last.
-  if (!mine.length && s.offlineAt) {
-    return (
-      <View style={{ backgroundColor: MARKER, paddingHorizontal: 14, paddingVertical: 7, borderTopWidth: 2, borderColor: '#000' }}>
-        <Text numberOfLines={2} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18, color: '#000' }}>{t('No connection. Showing what this phone last saw ({when}). Changes you make wait here and go through by themselves.', { when: fmtWhen(s.offlineAt) })}</Text>
-      </View>
-    );
-  }
+  // With a connection most changes are through in a moment: only what takes longer is said. (The strip came up under the
+  // second tap of a double tap on "Save" and opened this list: blind test, 23 Dec 2026, round 3.)
+  const sending = queued > 0 && !waiting && !failed;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const h = setTimeout(() => setSlow(sending), sending ? 1500 : 0); return () => clearTimeout(h); }, [sending]);
   if (!mine.length && !waiting) return null;
   // Only photos and videos: "uploads"; with changes among them: "items".
   const media = mine.every((j) => j.type !== 'change');
-  const text = failed ? (media ? tp(failed, '{n} upload stopped. Tap to see why.', '{n} uploads stopped. Tap to see why.') : tp(failed, '{n} item stopped. Tap to see why.', '{n} items stopped. Tap to see why.'))
-    : waiting ? (queued ? (media ? tp(queued, 'No connection. {n} upload waits on this phone and goes up by itself.', 'No connection. {n} uploads wait on this phone and go up by themselves.')
-      : tp(queued, 'No connection. {n} item waits on this phone and goes through by itself.', 'No connection. {n} items wait on this phone and go through by themselves.'))
-      : t('No connection. Trying again by itself…'))
-      : media ? tp(queued, 'Uploading {n} item…', 'Uploading {n} items…') : tp(queued, 'Sending {n} item…', 'Sending {n} items…');
-  const bg = failed ? c.alert : waiting ? MARKER : c.paper;
-  const fg = failed ? (c.dark ? '#000' : '#fff') : waiting ? '#000' : c.ink;
-  return (
-    <Pressable accessibilityRole="link" disabled={!mine.length} onPress={() => router.push('/uploads')}
-      style={{ backgroundColor: bg, paddingHorizontal: 14, paddingVertical: 7, borderTopWidth: 2, borderColor: failed || waiting ? '#000' : c.ink }}>
-      <Text numberOfLines={2} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18, color: fg }}>{text}</Text>
+  const bar = (key: string, text: string, bg: string, fg: string, edge: string) => (
+    <Pressable key={key} accessibilityRole={mine.length ? 'link' : undefined} disabled={!mine.length} onPress={() => router.push('/uploads')}
+      style={{ backgroundColor: bg, paddingHorizontal: 14, paddingVertical: 7, borderTopWidth: 2, borderColor: edge }}>
+      <Text numberOfLines={5} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18, color: fg }}>{text}</Text>
     </Pressable>
+  );
+  return (
+    <>
+      {waiting ? bar('waiting', queued ? (media ? tp(queued, 'No connection. {n} upload waits on this phone and goes up by itself.', 'No connection. {n} uploads wait on this phone and go up by themselves.')
+        : tp(queued, 'No connection. {n} item waits on this phone and goes through by itself.', 'No connection. {n} items wait on this phone and go through by themselves.'))
+        // Opened without a connection: the data is what this phone saw last.
+        : s.offlineAt ? t('No connection. Showing what this phone last saw ({when}). Changes you make wait here and go through by themselves.', { when: fmtWhen(s.offlineAt) })
+          : t('No connection. Trying again by itself…'), MARKER, '#000', '#000')
+        : !(sending && slow) ? null : bar('sending', media ? tp(queued, 'Uploading {n} item…', 'Uploading {n} items…') : tp(queued, 'Sending {n} item…', 'Sending {n} items…'), c.paper, c.ink, c.ink)}
+      {failed ? bar('stopped', media ? tp(failed, '{n} upload stopped. Tap to see why.', '{n} uploads stopped. Tap to see why.') : tp(failed, '{n} item stopped. Tap to see why.', '{n} items stopped. Tap to see why.'),
+        c.alert, c.dark ? '#000' : '#fff', '#000') : null}
+    </>
   );
 }
 

@@ -7,13 +7,15 @@ import { watchHistory, watchMembers, watchVanMoves, peopleScope } from '@/lib/pe
 import { useSession } from '@/lib/session';
 import { useHolder, useNameOf } from '@/lib/names';
 import { QUEUED, sendCall } from '@/lib/outbox';
+import { NotYet } from '@/components/unavailable';
 import { useWaitingFor } from '@/components/uploads';
 import { handoverMedia, needsPickup, noDropoff, stillOut } from '@/lib/videos';
 import { VideoHandover } from '@/components/video';
 import { flash } from '@/lib/flash';
 import { comma, fwd, t, tp } from '@/lib/i18n';
 import { AiError, ai, failText } from '@/lib/store';
-import { handoverText } from '@/lib/says';
+import { duringHandover } from '@/lib/damage';
+import { handoverText, stationThen } from '@/lib/says';
 import { ROLE_NAME, approvedDamage, roleOf, type Assignment, type Member, type VanMove, type Vehicle } from '@/lib/types';
 import { vanName, vanAlias } from '@/lib/vans';
 
@@ -55,31 +57,34 @@ export function useHistory(by: { vehicleId?: string; driverId?: string }) {
   const scope = s.role === 'owner' ? '*' : s.myStations.map((st) => st.id).join(',');
   // Drivers can't query a van's history (it has other drivers in it), so they get their own rows from the session.
   const fromSession = s.mode !== 'firebase' || (s.role === 'driver' && !!by.vehicleId);
+  // Which stations a fleet manager runs comes a moment after the page: still loading until then, not "nothing there"
+  // (a person who left read "Not available" for that moment, now and then: tests/links.e2e.mjs, 23 Dec 2026).
+  const known = own || !!scope || s.loaded.stations;
   useEffect(() => {
-    if (fromSession || !orgId) return;
+    if (fromSession || !orgId || !known) return;
     setRows(null); setError(null);
     const stations = own || scope === '*' ? null : scope ? scope.split(',') : [];
     if (stations && !stations.length) { setRows([]); return; }
     return watchHistory(orgId, by, stations, setRows,
       // The server refused the list (never the connection: without one the list just waits).
       () => setError(t('Couldn\'t load the history.')));
-  }, [orgId, by.vehicleId, by.driverId, own, scope, fromSession]);
+  }, [orgId, by.vehicleId, by.driverId, own, scope, fromSession, known]);
   const local = useMemo(() => s.assignments.filter((a) => (by.vehicleId ? a.vehicleId === by.vehicleId : a.driverId === by.driverId)),
     [s.assignments, by.vehicleId, by.driverId]);
-  return { rows: fromSession ? local : rows, error: fromSession ? null : error };
+  // Without a connection the list never comes: what this phone has of it (lib/offline.ts), if it has any.
+  const saved = rows == null && s.offlineAt != null && local.length ? local : null;
+  return { rows: fromSession ? local : rows ?? saved, error: fromSession ? null : error };
 }
 
 /** One line of history: who had the van (or which van the person had), from when to when, and why it ended. */
-export function HistoryRow({ a, show, first }: { a: Assignment; show: 'driver' | 'van'; first: boolean }) {
+export function HistoryRow({ a, show, first, moves }: { a: Assignment; show: 'driver' | 'van'; first: boolean; moves: VanMove[] }) {
   const s = useSession();
   const nameOf = useNameOf();
   const c = useColors();
   const open = a.end == null;
   const end = a.end ?? Date.now();
-  // What happened to the van while this person had it (from the records loaded in the app).
-  const inside = (t: number) => t >= a.start && t <= end;
-  const walks = s.walks.filter((w) => w.vehicleId === a.vehicleId && inside(w.createdAt));
-  const checks = s.checks.filter((k) => k.vehicleId === a.vehicleId && inside(k.createdAt));
+  // What happened to the van while this person had it, with its pick-up and drop-off (from the records loaded in the app).
+  const { walks, checks } = duringHandover(a, s.walks, s.checks, end);
   const damage = checks.reduce((n, k) => n + approvedDamage(k).length, 0);
   const canOpen = show === 'driver' ? s.staff || a.driverId === s.user?.uid : s.vehicles.some((v) => v.id === a.vehicleId);
   // The reader's own time with the van says "You", never their own name (blind test, cause 5.4; MUST 14.7).
@@ -106,7 +111,7 @@ export function HistoryRow({ a, show, first }: { a: Assignment; show: 'driver' |
       <T v="small">{open ? t('{from} to now, {time}', { from: fmtWhen(a.start), time: dur(end - a.start) }) : t('{from} to {to}, {time}', { from: fmtWhen(a.start), to: fmtWhen(a.end), time: dur(end - a.start) })}</T>
       {kmLine(a) ? <T v="small" style={{ fontFamily: F.semi }} color={c.ink}>{kmLine(a)}</T> : null}
       {/* "Given by Jana Becker. Made free by Jana Becker": each sentence with its capital (cause 5.5; lib/says.ts). */}
-      <T v="small">{handoverText(a, { endedName, station: s.stations.length > 1 && s.staff ? s.stationName(a.stationId) : null })}</T>
+      <T v="small">{handoverText(a, { endedName, station: s.stations.length > 1 && s.staff ? stationThen(a, moves, s.stationName) : null })}</T>
       {m.start.walkId || m.end.walkId || m.start.videoId || m.end.videoId ? (
         <Row gap={6}>
           {m.start.walkId ? <Button small v="link" title={m.start.late ? t('Pick-up photos (added later)') : t('Pick-up photos')} onPress={() => router.push(`/walk/${m.start.walkId}`)} /> : null}
@@ -137,10 +142,12 @@ export function HistoryRow({ a, show, first }: { a: Assignment; show: 'driver' |
 
 export function HistoryList({ rows, error, show, empty }: { rows: Assignment[] | null; error: string | null; show: 'driver' | 'van'; empty: string }) {
   const c = useColors();
+  // The van's moves say at which station each earlier handover was.
+  const moves = useVanMoves(show === 'driver' ? rows?.[0]?.vehicleId : undefined);
   if (error) return <T v="hint" color={c.alert}>{error}</T>;
-  if (!rows) return <T v="hint">{t('Loading…')}</T>;
+  if (!rows) return <NotYet />;
   if (!rows.length) return <T v="hint">{empty}</T>;
-  return <View style={{ gap: 10 }}>{rows.map((a, i) => <HistoryRow key={a.id} a={a} show={show} first={i === 0} />)}</View>;
+  return <View style={{ gap: 10 }}>{rows.map((a, i) => <HistoryRow key={a.id} a={a} show={show} first={i === 0} moves={moves || []} />)}</View>;
 }
 
 /** What happened after giving a van: whether the driver got a notification on their phone. */
@@ -235,7 +242,7 @@ export function DriverPicker({ v, onDone }: { v: Vehicle; onDone: () => void }) 
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderColor: current ? c.ink : c.rule, borderRadius: 4, padding: 10, opacity: busy && busy !== m.uid ? 0.5 : 1 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T v="medium" numberOfLines={3}>{m === me ? t('{name} (you)', { name: m.name }) : m.name}</T>
-              <T v="small" numberOfLines={1}>{[current ? t('Has this van now') : has ? t('Has {van} now', { van: has.name }) : t('No van'), roleOf(m) === 'manager' ? t(ROLE_NAME.manager) : ''].filter(Boolean).join(comma())}</T>
+              <T v="small" numberOfLines={1}>{[current ? t('Has this van now') : has ? t('Has {van} now', { van: vanName(has) }) : t('No van'), roleOf(m) === 'manager' ? t(ROLE_NAME.manager) : ''].filter(Boolean).join(comma())}</T>
             </View>
             {busy === m.uid ? <T v="small">{t('Saving…')}</T> : !current ? <Pill v={has ? 'amber' : 'good'} text={has ? t('Swap') : t('Give')} /> : null}
           </Pressable>
@@ -300,24 +307,30 @@ export function VanPicker({ m, onDone }: { m: Member; onDone: () => void }) {
   );
 }
 
+/** A van's moves between stations, newest first, for owners and its station's managers (null: not known, or a driver). */
+function useVanMoves(vehicleId: string | undefined): VanMove[] | null {
+  const s = useSession();
+  const [rows, setRows] = useState<VanMove[] | null>(null);
+  const orgId = s.org?.id;
+  const live = !!orgId && !!vehicleId && s.staff && s.mode === 'firebase';
+  const scope = s.role === 'owner' ? '*' : s.myStations.map((st) => st.id).join(',');
+  useEffect(() => {
+    if (!live) return;
+    return watchVanMoves(orgId!, vehicleId!, scope === '*' ? null : scope ? scope.split(',') : [], setRows, () => setRows([]));
+  }, [live, orgId, vehicleId, scope]);
+  return live ? rows : null;
+}
+
 /**
  * A van's moves between stations, newest first: from where, to where, who, when (product owner, 1 Dec 2026). The
  * van's records went with it (functions/src/vanmove.ts), so this is where it says the van was somewhere else.
  * Owners and the van's station's managers; drivers never.
  */
 export function VanMoves({ vehicleId }: { vehicleId: string }) {
-  const s = useSession();
   const c = useColors();
   const nameOf = useNameOf();
-  const [rows, setRows] = useState<VanMove[] | null>(null);
-  const orgId = s.org?.id;
-  const live = !!orgId && s.staff && s.mode === 'firebase';
-  const scope = s.role === 'owner' ? '*' : s.myStations.map((st) => st.id).join(',');
-  useEffect(() => {
-    if (!live) return;
-    return watchVanMoves(orgId!, vehicleId, scope === '*' ? null : scope ? scope.split(',') : [], setRows, () => setRows([]));
-  }, [live, orgId, vehicleId, scope]);
-  if (!live || !rows?.length) return null;
+  const rows = useVanMoves(vehicleId);
+  if (!rows?.length) return null;
   return (
     <View style={{ gap: 8 }}>
       <T v="h2">{t('Moves between stations')}</T>

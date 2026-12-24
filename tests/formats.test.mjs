@@ -133,3 +133,18 @@ test('the last odometer reading says "you" to whoever took it, never their own n
 test('photos and videos waiting on the phone name their van by its plate, never an empty name ("You picked up .")', () => {
   assert.deepEqual(where(/vehicleName: (o\.)?v\.name\b/), []);
 });
+
+test('no text names a van by its own name alone (it may have none: "Has  now"), always by vanName()', () => {
+  assert.deepEqual(where(/\{ van: \w+\.name\b/), []);
+});
+
+test('a handover of a van that moved since names the station it was at then', async () => {
+  applyDict('en', {});
+  const { stationThen } = await says();
+  const name = (id) => ({ s1: 'Berlin', s2: 'Potsdam', s3: 'Leipzig' })[id];
+  // Berlin until 100, Potsdam until 200, Leipzig since: all its records carry Leipzig now.
+  const moves = [{ at: 200, fromName: 'Potsdam' }, { at: 100, fromName: 'Berlin' }];
+  assert.deepEqual([50, 150, 250].map((start) => stationThen({ start, stationId: 's3' }, moves, name)), ['Berlin', 'Potsdam', 'Leipzig']);
+  assert.equal(stationThen({ start: 50, stationId: 's1' }, [], name), 'Berlin');
+  assert.equal(stationThen({ start: 50, stationId: 's1' }, [{ at: 60, fromName: null }], name), 'another station');
+});

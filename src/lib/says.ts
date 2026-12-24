@@ -1,5 +1,5 @@
 import { sentences, t } from './i18n';
-import { END_REASON, type Assignment } from './types';
+import { END_REASON, type Assignment, type VanMove } from './types';
 
 /**
  * Lines that say what happened, as plain functions (tests/formats.test.mjs checks them in English). Blind test, 26 Nov
@@ -20,6 +20,16 @@ export function handoverText(
     reason && o.endedName ? t('{reason} by {name}', { reason, name: o.endedName }) : reason,
     o.station,
   ]);
+}
+
+/**
+ * Where a handover happened. A van that moves takes its records along (functions/src/vanmove.ts: their station becomes
+ * the new one), so a handover from before a move was at the station the van left then (blind test, 23 Dec 2026: "Given by
+ * Morgan, Potsdam" for a van given out in Berlin).
+ */
+export function stationThen(a: Pick<Assignment, 'start' | 'stationId'>, moves: Pick<VanMove, 'at' | 'fromName'>[], nameOf: (id: string | null | undefined) => string) {
+  const left = moves.filter((m) => m.at > a.start).sort((x, y) => x.at - y.at)[0];
+  return left ? left.fromName || t('another station') : nameOf(a.stationId);
 }
 
 /** The van's last odometer reading before this one: "(you)" when the reader took it, never their own name. */

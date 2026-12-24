@@ -15,7 +15,8 @@ import { vanName } from './vans';
 import { useLang } from './lang';
 import { nap, netKind, retrying, wake } from './net';
 import { clearCaches, keepCachesOf, overlay, readCache, readSession, writeCache, writeSession } from './offline';
-import { outbox, sendWrite, startOutbox } from './outbox';
+import { outbox, sendWrite, startOutbox, useUnsent } from './outbox';
+import { withWaiting } from './outboxcore';
 import { loadWebUrl } from './people';
 import { forgetPush, refreshPush } from './push';
 import { LOCAL_STATION, ai, makeStore, type Store } from './store';
@@ -467,16 +468,26 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return makeStore(org?.id || null, scopeKey === '*' ? null : scopeKey ? scopeKey.split(',') : [], driverOnly);
   }, [status, mode, org?.id, scopeKey, driverOnly]);
 
-  const [stations, setStations] = useState<Station[]>([]);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  // The lists the app writes itself come with what waits on this phone laid over them (outboxcore.ts), so a change shows
+  // at once also where Firestore doesn't have the record: the app opened without a connection, or a change in another tab.
+  const unsent = useUnsent();
+  const orgNow = org?.id;
+  const [stations0, setStations] = useState<Station[]>([]);
+  const stations = useMemo(() => { const l = withWaiting(stations0, unsent, orgNow, 'stations'); return l === stations0 ? l : [...l].sort((a, b) => a.createdAt - b.createdAt); }, [stations0, unsent, orgNow]);
+  const [vehicles0, setVehicles] = useState<Vehicle[]>([]);
+  const vehicles = useMemo(() => withWaiting(vehicles0, unsent, orgNow, 'vehicles'), [vehicles0, unsent, orgNow]);
   const [walks, setWalks] = useState<Walkaround[]>([]);
-  const [checks, setChecks] = useState<Check[]>([]);
+  const [checks0, setChecks] = useState<Check[]>([]);
+  const checks = useMemo(() => withWaiting(checks0, unsent, orgNow, 'checks'), [checks0, unsent, orgNow]);
   const [scans, setScans] = useState<Scan[]>([]);
   const [usage, setUsage] = useState<CheckUsage[]>([]);
   const [compares, setCompares] = useState<Compare[]>([]);
-  const [details, setDetails] = useState<VehicleDetails[]>([]);
-  const [costs, setCosts] = useState<VehicleCosts[]>([]);
-  const [records, setRecords] = useState<DriverRecord[]>([]);
+  const [details0, setDetails] = useState<VehicleDetails[]>([]);
+  const details = useMemo(() => withWaiting(details0, unsent, orgNow, 'vehicleDetails'), [details0, unsent, orgNow]);
+  const [costs0, setCosts] = useState<VehicleCosts[]>([]);
+  const costs = useMemo(() => withWaiting(costs0, unsent, orgNow, 'vehicleCosts'), [costs0, unsent, orgNow]);
+  const [records0, setRecords] = useState<DriverRecord[]>([]);
+  const records = useMemo(() => withWaiting(records0, unsent, orgNow, 'driverRecords'), [records0, unsent, orgNow]);
   const [tours, setTours] = useState<Tour[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
@@ -595,8 +606,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     // Everyone reads their own driver record (licence checks and briefings are about them).
     const uid = user?.uid;
     if (store.mode === 'firebase' && uid && !staff) {
-      subs.push(onSnapshot(doc(fb()!.db, 'orgs', store.orgId, 'driverRecords', uid),
-        (d) => setOwnRecord(d.exists() ? ({ ...(d.data() as Omit<DriverRecord, 'id'>), id: d.id }) : null), () => setOwnRecord(null)));
+      const got = take<DriverRecord>('records', (rows) => setOwnRecord(rows.find((r) => r.id === uid) || null));
+      subs.push(onSnapshot(doc(fb()!.db, 'orgs', store.orgId, 'driverRecords', uid), { includeMetadataChanges: true },
+        (d) => got(d.exists() ? [{ ...(d.data() as Omit<DriverRecord, 'id'>), id: d.id }] : [], { fromCache: d.metadata.fromCache }), () => setOwnRecord(null)));
     }
     // The company's plan (billing, which the server writes from Stripe) and the vans counted for it, as they change.
     if (store.mode === 'firebase') {
@@ -628,11 +640,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const cut = <T,>(rows: T[]) => rows.slice(0, 300);
       writeCache(cacheKey, { at: Date.now(), data: {
         stations, vehicles, walks: cut(walks), checks: cut(checks), assignments: cut(assignments), videos: cut(videos), tours: cut(tours),
-        purchases: cut(purchases), routines, routineDone: cut(routineDone), details, records, costs, names, appointments: cut(appointments),
+        purchases: cut(purchases), routines, routineDone: cut(routineDone), details, records: ownRecord ? [ownRecord] : records, costs, names, appointments: cut(appointments),
       } });
     }, 3000);
     return () => clearTimeout(timer);
-  }, [cacheKey, stations, vehicles, walks, checks, assignments, videos, tours, purchases, routines, routineDone, details, records, costs, names, appointments]);
+  }, [cacheKey, stations, vehicles, walks, checks, assignments, videos, tours, purchases, routines, routineDone, details, records, ownRecord, costs, names, appointments]);
   // For the app creator: each check with its AI speed and cost filled in.
   const checksShown = useMemo(() => {
     if (!seesAiStats || !usage.length) return checks;

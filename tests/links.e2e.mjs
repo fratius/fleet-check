@@ -319,6 +319,11 @@ test('cause 5.4: a driver reads "You" on their van\'s page, never their own name
     await page.waitForTimeout(2000);
     const damage = await bodyText(page);
     assert.doesNotMatch(damage, /(^|\n)\s*you\b/, `no line starting with "you": ${damage.replace(/\s+/g, ' ').slice(0, 400)}`);
+    // Their own refuel (MUST 14.19; blind test, 23 Dec 2026: "Alex Demo took the dashboard photo." to Alex).
+    await page.goto(`${URL0}/buy/lkP1`);
+    await page.locator('text=You took the dashboard photo >> visible=true').first().waitFor({ timeout: 30_000 });
+    const refuel = await bodyText(page);
+    assert.ok(!refuel.includes(D1.name), `no "${D1.name}" on their own refuel: ${refuel.replace(/\s+/g, ' ').slice(0, 400)}`);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
@@ -349,6 +354,13 @@ test('a van moved by the owner: its new fleet manager sees who had it before, an
     assert.match(text, /Moved from Berlin to Potsdam/, 'both moves');
     assert.ok(text.includes(OWNER.name), `who moved it: ${text.replace(/\s+/g, ' ').slice(0, 400)}`);
     assert.ok(!text.includes('Nobody has had this van'), 'not "Nobody has had this van at your station yet"');
+    // Petra works in Potsdam: her page stays closed to Berlin's manager, also now that a van she had is in Berlin, and
+    // she hasn't left (blind test, 23 Dec 2026, F02: "Left the company", with her record to fill in).
+    await page.goto(`${URL0}/person/${D2.uid}`);
+    await page.locator(`text=${NA} >> visible=true`).first().waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    const hers = await bodyText(page);
+    for (const w of [D2.name, LEFT, 'is no longer in', 'Record', 'Add an incident']) assert.ok(!hers.includes(w), `her page says "${w}": ${hers.replace(/\s+/g, ' ').slice(0, 300)}`);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
   // Drivers see nothing of it: Petra opens her old handover's van by link and reads "Not available", as before.

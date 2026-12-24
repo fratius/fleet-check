@@ -19,7 +19,8 @@ export function Unavailable({ offline, note }: { offline?: boolean; note?: strin
   const home = <Button small title={router.canGoBack() ? t('Back') : s.staff ? t('Fleet') : t('Vans')}
     onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ alignSelf: 'flex-start' }} />;
   // What was just done here says it instead ("You dropped off QUIET 3.": the van isn't the driver's any more).
-  if (note && !offline) return <Screen edges={[]}><Notice text={note} />{home}</Screen>;
+  // (Headed "Van", not "Not available": nothing is wrong. Blind test, 23 Dec 2026.)
+  if (note && !offline) return <Screen edges={[]}><Stack.Screen options={{ title: t('Van') }} /><Notice text={note} />{home}</Screen>;
   const title = offline ? t('No connection') : t('Not available');
   const text = offline ? t('This page opens once you\'re back online.')
     : s.role === 'driver' ? t('Drivers see only their own van and their own records.') : t('This isn\'t in your company or at your station.');
@@ -35,6 +36,12 @@ export function Unavailable({ offline, note }: { offline?: boolean; note?: strin
       </Card>
     </Screen>
   );
+}
+
+/** A list that isn't there yet: on its way, or, without a connection, once there is one again. */
+export function NotYet() {
+  const offline = useOffline();
+  return <T v="hint">{offline ? t('This comes once you\'re back online.') : t('Loading…')}</T>;
 }
 
 /** Still asking the server: a line that says so, never a bare spinner. */
