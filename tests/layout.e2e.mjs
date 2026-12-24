@@ -145,7 +145,12 @@ async function rightToLeftDetails(page, code) {
   const back = dictOf(code).Back;
   const open = [
     ['a van', async () => { await page.goto(`${URL0}/`); await page.locator('[role=button][aria-label^="B-LY 1"] >> visible=true').first().click({ timeout: 30_000 }); }],
-    ['a person', async () => { await page.goto(`${URL0}/people`); await page.locator('text=/Maximilian/ >> visible=true').first().click({ timeout: 30_000 }); }],
+    ['a person', async () => {
+      await page.goto(`${URL0}/people`);
+      // Once the cards above the list are there: a list that still moves can lose the tap (once in 860 tries, 23 Dec 2026).
+      await page.locator(`[role=button] >> text="${dictOf(code).Share}" >> visible=true`).first().waitFor({ timeout: 30_000 });
+      await page.locator('text=/Maximilian/ >> visible=true').first().click({ timeout: 30_000 });
+    }],
   ];
   for (const [what, go] of open) {
     await go();

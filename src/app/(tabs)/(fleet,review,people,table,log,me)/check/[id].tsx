@@ -19,7 +19,8 @@ import { Opening, Unavailable, useOffline } from '@/components/unavailable';
 import { useWhoDid } from '@/lib/names';
 import { useSession } from '@/lib/session';
 import { AiError, ai, failText, whyFailed } from '@/lib/store';
-import { sendCall } from '@/lib/outbox';
+import { sendCall, useUnsent } from '@/lib/outbox';
+import { withWaiting } from '@/lib/outboxcore';
 import { useWaitingFor, Waiting } from '@/components/uploads';
 import { TIER_NAME, type Check, type Review, type Usage, type VerdictKind } from '@/lib/types';
 import { closeupState, gapList } from '@/lib/compare';
@@ -50,7 +51,7 @@ function NewCheck({ walkId }: { walkId: string }) {
   const [attempt, setAttempt] = useState(0);
   const t0 = useRef(Date.now());
   const started = useRef(-1);
-  useTicker(!err);
+  useTicker(!err && s.seesAiStats);
   useEffect(() => {
     if (started.current === attempt || !s.store || refused) return;
     started.current = attempt;
@@ -69,9 +70,10 @@ function NewCheck({ walkId }: { walkId: string }) {
         <Card><T color={c.alert}>{err}</T>{refused ? null : <Row><Button v="primary" title={t('Try again')} onPress={() => { setErr(null); setAttempt((a) => a + 1); }} /></Row>}</Card>
       ) : (
         <Card>
-          <T v="big">{((Date.now() - t0.current) / 1000).toFixed(1)} s</T>
+          {/* How fast the AI is and which model looks: the app creator's only (qa/FEATURES.md MUST 1.8, 1.9). */}
+          {s.seesAiStats ? <T v="big">{((Date.now() - t0.current) / 1000).toFixed(1)} s</T> : null}
           <ActivityIndicator color={c.ink} style={{ alignSelf: 'flex-start' }} />
-          <T v="hint">{t('The {model} model looks at every photo at full resolution. This usually takes under a minute.', { model: t(TIER_NAME[s.tier]) })}</T>
+          <T v="hint">{s.seesAiStats ? t('The {model} model looks at every photo at full resolution. This usually takes under a minute.', { model: t(TIER_NAME[s.tier]) }) : t('This usually takes under a minute.')}</T>
         </Card>
       )}
     </Screen>
@@ -95,7 +97,10 @@ function CheckView({ id }: { id: string }) {
     if (loadedK || !orgId || s.mode !== 'firebase') return;
     return watchCheck(orgId, id, setOlder);
   }, [loadedK, orgId, id, s.mode]);
-  const k = loadedK || older || undefined;
+  // (What waits on this phone shows on it at once, as on the app's lists: lib/session.tsx.)
+  const unsent = useUnsent();
+  const olderNow = useMemo(() => (older ? withWaiting([older], unsent, orgId, 'checks')[0] : older), [older, unsent, orgId]);
+  const k = loadedK || olderNow || undefined;
   // The van's damage record, to tell new damage from damage it already has.
   const van = k ? s.vehicles.find((x) => x.id === k.vehicleId) : undefined;
   const recs = useVanRecords(s.staff && k ? k.vehicleId : undefined);
@@ -107,9 +112,13 @@ function CheckView({ id }: { id: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // Finishing or reopening the review: one at a time, so a second tap isn't sent as well and refused (the first one
+  // locked the review; blind test, 23 Dec 2026).
+  const [closing, setClosing] = useState(false);
+  const closingNow = useRef(false);
   // Sent from this phone and still waiting (or stopped): not offered again (cause 3b).
   const waiting = useWaitingFor('submitCheck', (d) => d.checkId === id);
-  useTicker(phase === 'running');
+  useTicker(phase === 'running' && s.seesAiStats);
 
   if (!k) return older === null || (s.mode !== 'firebase' && s.loaded.checks) ? <Unavailable /> : offline ? <Unavailable offline /> : <Opening />;
   const walkOfK = recs.walks.find((w) => w.id === k.walkId) || s.walks.find((w) => w.id === k.walkId) || null;
@@ -161,7 +170,7 @@ function CheckView({ id }: { id: string }) {
     return (
       <Screen edges={[]}>
         <View style={{ gap: 4 }}><T v="hint">{t('Damage check, {van}', { van: s.vanName(k) })}</T><T v="h1">{t('Checking the close-ups, spot {i} of {n}', { i: Math.min(run.done + 1, run.total), n: run.total })}</T></View>
-        <Card><T v="big">{((Date.now() - run.t0) / 1000).toFixed(1)} s</T><ActivityIndicator color={c.ink} style={{ alignSelf: 'flex-start' }} /></Card>
+        <Card>{s.seesAiStats ? <T v="big">{((Date.now() - run.t0) / 1000).toFixed(1)} s</T> : null}<ActivityIndicator color={c.ink} style={{ alignSelf: 'flex-start' }} /></Card>
       </Screen>
     );
   }
@@ -235,6 +244,12 @@ function CheckView({ id }: { id: string }) {
     if (finish === 'reviewed') { next.by = s.user?.uid || null; next.byName = s.user?.name || null; next.at = Date.now(); fields.status = 'reviewed'; fields.reviewedAt = Date.now(); }
     try { await s.store!.checks.update(k.id, fields as Partial<Check>); } catch (e) { setErr(failText(e, 'Saving the damage review')); return; }
     if (finish) logIt();
+  };
+  /** Finishing or reopening the review: once, also when it's tapped again before the screen has changed. */
+  const once = async (fn: () => Promise<void>) => {
+    if (closingNow.current) return;
+    closingNow.current = true; setClosing(true);
+    try { await fn(); } finally { closingNow.current = false; setClosing(false); }
   };
   // The damage log (new damage and who had the van) follows the review, for the drivers' numbers.
   const logIt = () => {
@@ -472,10 +487,10 @@ function CheckView({ id }: { id: string }) {
           <T v="h3">{t('Finish the review')}</T>
           <T v="hint">{decidedAll ? tp(approved, '{n} damage will go on the van\'s record.', '{n} damages will go on the van\'s record.')
             : tp(k.spots.filter((_, j) => !decisions[String(j)]).length, 'Decide every spot first: {n} left.', 'Decide every spot first: {n} left.')}</T>
-          <Button v="primary" wide title={t('Finish review')} disabled={!decidedAll} onPress={() => saveReview({}, 'reviewed')} />
+          <Button v="primary" wide title={t('Finish review')} disabled={!decidedAll} loading={closing} onPress={() => once(() => saveReview({}, 'reviewed'))} />
         </Card>
       ) : null}
-      {reviewer && status === 'reviewed' ? <Button title={t('Change the review')} onPress={reopen} /> : null}
+      {reviewer && status === 'reviewed' ? <Button title={t('Change the review')} loading={closing} onPress={() => once(reopen)} /> : null}
     </Screen>
   );
 }

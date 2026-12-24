@@ -33,9 +33,10 @@ export default function Account() {
   // within 3 seconds read as "Sign out does nothing").
   const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  // Uploads and changes of this person still waiting on this phone (they stay through a sign-out).
+  // Uploads and changes of this person still waiting on this phone (they stay through a sign-out). Not the stopped ones:
+  // they don't go through by themselves (the strip says so).
   const box = useOutbox();
-  const unsent = box.jobs.filter((j) => j.uid === s.user?.uid && !box.done.has(j.id)).length;
+  const unsent = box.jobs.filter((j) => j.uid === s.user?.uid && j.status === 'queued' && !box.done.has(j.id)).length;
   // The app creator in a company they aren't a member of.
   const outside = s.creator && s.org && !s.companies.some((x) => x.id === s.org!.id);
   const roleName = outside ? t('App creator') : t(ROLE_NAME[s.role || 'driver']);

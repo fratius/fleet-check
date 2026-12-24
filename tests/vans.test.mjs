@@ -40,3 +40,10 @@ test('people: name in that order, accents and capitals ignored; Transporter ID; 
   assert.deepEqual(find('12'), [], 'two digits are too few for a phone search');
   assert.equal(find('').length, 4);
 });
+
+test('23 Dec: a typed plate is kept in capitals, with one space where there were several', async () => {
+  const { tidyPlate } = await import('../src/lib/vans.ts');
+  assert.equal(tidyPlate(' m-fr  2027 '), 'M-FR 2027');
+  assert.equal(tidyPlate('b-dx 3141'), 'B-DX 3141');
+  assert.equal(tidyPlate('   '), '');
+});

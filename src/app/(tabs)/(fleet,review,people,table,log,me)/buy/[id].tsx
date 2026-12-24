@@ -8,6 +8,7 @@ import { dur } from '@/components/history';
 import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Row, Screen, T, ZoomPhoto, fmtWhen, useColors, hs } from '@/components/ui';
 import { newId, prepare, upload } from '@/lib/images';
 import { retrying } from '@/lib/net';
+import { useNow } from '@/lib/now';
 import { sendCall } from '@/lib/outbox';
 import { useNameOf } from '@/lib/names';
 import { useSession } from '@/lib/session';
@@ -134,6 +135,7 @@ function Now({ title, line, children }: { title: string; line?: string; children
 function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Purchase | null; onStarted: (id: string) => void }) {
   const s = useSession();
   const c = useColors();
+  const now = useNow();
   const orgId = s.org!.id, uid = s.user!.uid;
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -232,7 +234,7 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
                   : <T key={x.name} v="small">{t('{name}: no phone number on record.', { name: x.name })}</T>
               ))}
               {people && !people.length ? <T v="small">{t('Nobody to call is on record for this station. Call the office.')}</T> : null}
-              <Row><ActivityIndicator color={c.ink} /><T v="small">{t('Waiting for an answer, {time}.', { time: dur(Date.now() - (p.card.at || p.updatedAt)) })}</T></Row>
+              <Row><ActivityIndicator color={c.ink} /><T v="small">{t('Waiting for an answer, {time}.', { time: dur(now - (p.card.at || p.updatedAt)) })}</T></Row>
             </>
           )}
         </View>
@@ -419,12 +421,16 @@ function Confirm({ van, p, thumbs, needsCard, onCancel, cancelBusy }: { van: Veh
 /** The record: what happened, the photos, what to check; and for the station's staff, the answer to a stopped driver. */
 function Summary({ p }: { p: Purchase }) {
   const s = useSession();
+  const now = useNow();
   const nameOf = useNameOf();
   // Who had the van, when it wasn't the buyer's: owners and managers only (the buyer reads this, lib/names.ts).
   const had = p.notTheirVan && s.staff ? nameOf(p.vanDriverId) || p.vanDriverName || null : null;
   const c = useColors();
   const st = buyState(p);
   const staffHere = s.runs(p.stationId);
+  // The reader's own says "You", never their own name (qa/FEATURES.md MUST 14.19; blind test, 23 Dec 2026).
+  const own = p.by === s.user?.uid;
+  const canceller = p.cancel ? (p.cancel.by === s.user?.uid ? t('you') : p.cancel.byName) : '';
   // The buyer whose van went to someone else (drivers see only the van they have): it's theirs to close.
   const lostVan = p.by === s.user?.uid && !s.vehicles.some((v) => v.id === p.vehicleId);
   const waiting = useWaitingFor('purchase', (d) => d.id === p.id);
@@ -454,7 +460,7 @@ function Summary({ p }: { p: Purchase }) {
       <View style={{ gap: 6 }}>
         <T v="h1">{buyTitle(p.kind, s.vanName(p))}</T>
         <Row><Pill v={st.v} text={st.text} /></Row>
-        <T v="hint">{p.byName}, {fmtWhen(p.createdAt)}{had ? `. ${t('{name} had the van.', { name: had })}` : ''}</T>
+        <T v="hint">{own ? t('You') : p.byName}, {fmtWhen(p.createdAt)}{had ? `. ${t('{name} had the van.', { name: had })}` : ''}</T>
       </View>
 
       {/* An answer, a cancel or a close of this one waiting on the phone: shown instead of the buttons (cause 3b). */}
@@ -463,7 +469,7 @@ function Summary({ p }: { p: Purchase }) {
         <View style={{ borderWidth: 3, borderColor: c.alert, borderRadius: 4, padding: 14, gap: 8, backgroundColor: c.paper }}>
           <Text style={{ fontFamily: F.condBold, fontSize: hs(26), lineHeight: hs(29), color: c.alert }}>{waitingTitle(p)}</Text>
           <T v="medium">{cardLine(p)}</T>
-          <T v="small">{t('Stopped {time} ago. Allow it if you know why (another van\'s card, a replacement card); refuse it if not. The driver\'s screen changes at once.', { time: dur(Date.now() - (p.card.at || p.createdAt)) })}</T>
+          <T v="small">{t('Stopped {time} ago. Allow it if you know why (another van\'s card, a replacement card); refuse it if not. The driver\'s screen changes at once.', { time: dur(now - (p.card.at || p.createdAt)) })}</T>
           {ownAsk ? <T v="body">{t('It\'s your own: someone else has to allow it.')}</T> : (
             <>
               <Field label={t('Note to the driver')} hint={t('optional')} value={note} onChangeText={setNote} placeholder={t('For example: use the card in the glovebox')} />
@@ -497,14 +503,15 @@ function Summary({ p }: { p: Purchase }) {
 
       <Card>
         <T v="h3">{t('What happened')}</T>
-        <Line when={p.createdAt} text={p.dash.done && !p.dash.readable ? t('{name} took the dashboard photo (the AI couldn\'t read it).', { name: p.byName }) : t('{name} took the dashboard photo.', { name: p.byName })} />
+        <Line when={p.createdAt} text={own ? (p.dash.done && !p.dash.readable ? t('You took the dashboard photo (the AI couldn\'t read it).') : t('You took the dashboard photo.'))
+          : p.dash.done && !p.dash.readable ? t('{name} took the dashboard photo (the AI couldn\'t read it).', { name: p.byName }) : t('{name} took the dashboard photo.', { name: p.byName })} />
         {p.kind !== 'parts' ? <Line when={p.card.at} text={t('Fuel card: {result}', { result: cardLine(p) })} /> : null}
         {p.decision ? <Line when={p.decision.at} text={decisionText(p.decision)} /> : null}
         {p.note ? <Line when={p.receipt?.at || null} text={t('Why: {note}', { note: p.note })} /> : null}
         {p.receipt ? <Line when={p.receipt.at} text={t('Receipt photographed.')} /> : null}
         {p.status === 'done' ? <Line when={p.doneAt} text={p.corrected?.length ? t('Saved; typed in by hand: {fields}.', { fields: p.corrected.map((k) => (FIELD[k] ? t(FIELD[k]) : k)).join(comma()) }) : t('Saved.')} /> : null}
-        {p.cancel ? <Line when={p.cancel.at} text={p.cancel.reason ? t('Cancelled by {name}: {reason}', { name: p.cancel.byName, reason: t(p.cancel.reason) }) : t('Cancelled by {name}.', { name: p.cancel.byName })} /> : null}
-        {isOpenBuy(p) && p.status !== 'waiting' ? <Line when={null} text={Date.now() - p.createdAt > STALE_BUY ? t('Never finished.') : t('Still going on.')} /> : null}
+        {p.cancel ? <Line when={p.cancel.at} text={p.cancel.reason ? t('Cancelled by {name}: {reason}', { name: canceller, reason: t(p.cancel.reason) }) : t('Cancelled by {name}.', { name: canceller })} /> : null}
+        {isOpenBuy(p) && p.status !== 'waiting' && p.status !== 'refused' ? <Line when={null} text={now - p.createdAt > STALE_BUY ? t('Never finished.') : t('Still going on.')} /> : null}
       </Card>
 
       <Card>

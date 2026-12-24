@@ -7,7 +7,7 @@ import type { Mark, StageState } from '@/components/model3d/stage';
 import { F, MARKER, T, useColors, hs } from '@/components/ui';
 import type { Spec } from '@/lib/frames';
 import { t } from '@/lib/i18n';
-import { HOME_VIEW, VIEWS, WHOLE, behindBody, camera, pinch, vanMesh, yawTo, type Face3, type Line3, type Pos, type V3, type Zoom } from '@/lib/van3d';
+import { HOME_VIEW, VIEWS, WHOLE, camera, pinch, shows, vanMesh, yawTo, type Face3, type Line3, type Pos, type V3, type Zoom } from '@/lib/van3d';
 
 export interface Dot { key: string; label: string; pos: Pos }
 
@@ -177,7 +177,7 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
   if (cam) {
     for (const d of dots) {
       const lift: V3 = [d.pos.p[0] + d.pos.n[0] * 0.03, d.pos.p[1] + d.pos.n[1] * 0.03, d.pos.p[2] + d.pos.n[2] * 0.03];
-      if (cam.facing(d.pos.p, d.pos.n) < 0.08 || (d.pos.mirror && behindBody(sp, d.pos.p, cam.eye))) continue;
+      if (!shows(sp, d.pos, cam)) continue;
       const [x, y] = cam.project(lift);
       const on = d.key === selected, size = on ? 32 : 26;
       if (x < 0 || y < 0 || x > cw || y > ch) continue; // zoomed in: outside the picture

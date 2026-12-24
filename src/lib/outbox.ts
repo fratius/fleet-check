@@ -11,7 +11,7 @@ import { newId, photoError, prepare, putBlob } from './images';
 import { dropKept, keepFile, keptBlob, keptSize, needSpace, sweepKept, sweepPicked } from './keep';
 import { pruneDrafts } from './walkdraft';
 import { awake, nap, netKind, retrying } from './net';
-import { Outbox, staleRecord, type Change, type Job, type Live, type OutFile, type Then } from './outboxcore';
+import { Outbox, alreadyThere, staleRecord, startOrder, type Change, type Job, type Live, type OutFile, type Then } from './outboxcore';
 import { AiError, ai, callServer, newRid, setWriter, whyFailed } from './store';
 import type { Photo, Vehicle } from './types';
 import { vanName } from './vans';
@@ -100,6 +100,7 @@ export const outbox = new Outbox({
   nap,
   awake,
   source,
+  elsewhere: (j) => elsewhere(j),
 });
 
 let loading: Promise<void> | null = null;
@@ -137,9 +138,31 @@ const withAddedHere = (list: Job[]) => {
   return keep.length ? [...list, ...keep] : list;
 };
 const readStored = async () => { try { const l = JSON.parse((await AsyncStorage.getItem(KEY)) || '[]'); return Array.isArray(l) ? (l as Job[]) : []; } catch { return []; } };
+type Locks = { request: (name: string, cb: () => Promise<void>) => Promise<void> };
+const locks = Platform.OS === 'web' && typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: Locks }).locks : undefined;
+/**
+ * This tab's name, a lock it holds while it's open (gone when it's closed or loaded again). A record write made in a tab
+ * that doesn't run the jobs is sent by that tab itself, as long as it's open; its Firestore keeps the write in memory
+ * only, so once the tab is gone the tab that runs the jobs sends it (blind test, 23 Dec 2026: a van renamed offline in
+ * a second tab lost its new name when that tab was loaded again, and nothing said so).
+ */
+const tabId = newId();
+const tabLock = (id: string) => `fratius-tab-${id}`;
+const goneTabs = new Set<string>(), askedTabs = new Set<string>();
+function elsewhere(j: Job): boolean {
+  const id = j.tab;
+  if (!id || id === tabId || goneTabs.has(id) || !locks?.request) return false;
+  if (!askedTabs.has(id)) {
+    askedTabs.add(id);
+    // Given to this tab the moment the other one is gone.
+    const gone = async () => { goneTabs.add(id); outbox.kick(); };
+    locks.request(tabLock(id), gone).catch(gone);
+  }
+  return true;
+}
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
-  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: { request: (name: string, cb: () => Promise<void>) => Promise<void> } }).locks : undefined;
   if (locks?.request) {
+    locks.request(tabLock(tabId), () => new Promise<void>(() => {})).catch(() => {});
     locks.request('fratius-outbox', async () => {
       runner = true;
       await ready();
@@ -163,12 +186,14 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
  * any other (a reload of that tab doesn't lose it), the tab that runs them says when one went through and with what
  * answer, and "Try again", "Remove", "Take it over" and "Give it anyway" pressed in another tab are done by it.
  */
-type Act = 'retry' | 'remove' | 'takeOver' | 'anyway';
+type Act = 'retry' | 'remove' | 'takeOver' | 'anyway' | 'release';
 const tabs = Platform.OS === 'web' && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('fratius-outbox') : null;
 /** Went through in the tab that runs the jobs: its answer, for a screen in this tab still waiting for it. */
 const doneElsewhere = new Map<string, unknown>();
+/** A record write this tab sent itself went through, or was refused while the person waited: off the list everywhere. */
+let dropHere = (id: string): Promise<void> => outbox.remove(id);
 if (tabs) {
-  const own = { retry: outbox.retry.bind(outbox), remove: outbox.remove.bind(outbox), takeOver: outbox.takeOver.bind(outbox), anyway: outbox.anyway.bind(outbox) };
+  const own = { retry: outbox.retry.bind(outbox), remove: outbox.remove.bind(outbox), takeOver: outbox.takeOver.bind(outbox), anyway: outbox.anyway.bind(outbox), release: outbox.release.bind(outbox) };
   for (const op of Object.keys(own) as Act[]) {
     (outbox as unknown as Record<Act, (id: string) => unknown>)[op] = (id: string) => {
       if (runner) return own[op](id);
@@ -176,6 +201,12 @@ if (tabs) {
       return undefined;
     };
   }
+  // Off the list of this tab and of the one that runs the jobs, whichever that is by now.
+  dropHere = (id) => {
+    addedHere.delete(id);
+    if (!runner) tabs.postMessage({ type: 'act', op: 'remove', id });
+    return own.remove(id);
+  };
   const told = new Set<string>();
   outbox.subscribe(() => {
     if (!runner) return;
@@ -198,6 +229,7 @@ if (tabs) {
 export async function startOutbox(uid: string | null) {
   uidNow = uid;
   await ready();
+  outbox.load([]); // the screens look again: what waits is this person's now (useUnsent)
   outbox.start(runner ? uid : null);
 }
 
@@ -220,6 +252,20 @@ const subscribe = (cb: () => void) => outbox.subscribe(cb);
 export function useOutbox(): OutboxView {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
+
+/**
+ * The record writes of the person signed in that wait on this phone, made here or in another tab, for the lists that show
+ * them (withWaiting in outboxcore.ts). The same array until one is added, sent or stops: an upload tells its progress
+ * many times a second, and the lists aren't made anew for that.
+ */
+let unsent: { key: string; jobs: Job[] } = { key: '', jobs: [] };
+function unsentNow(): Job[] {
+  const jobs = outbox.jobs.filter((j) => j.uid === uidNow && j.status === 'queued' && !j.serverDone && j.change?.kind === 'write');
+  const key = jobs.map((j) => j.id).join();
+  if (key !== unsent.key) unsent = { key, jobs };
+  return unsent.jobs;
+}
+export const useUnsent = () => useSyncExternalStore(subscribe, unsentNow, unsentNow);
 
 /** What it is, for lists: "Pick-up photos of eSprinter 02". */
 export function jobTitle(j: Job) {
@@ -351,6 +397,7 @@ async function sendChange(j: Job, onStall: (stalled: boolean) => void): Promise<
   const slow = setTimeout(() => onStall(true), 5000);
   try {
     try { await (writing.get(j.id) || startWrite(j.id, c)); } catch (e) {
+      if (await wasSent(c, e)) return null;
       // An incident or a comment on damage that waited here longer than the rules allow between its time and the
       // server's (outboxcore.ts): once more, as made now, so nobody has to write it again.
       if (!staleRecord(c, e, Date.now())) throw e;
@@ -359,6 +406,14 @@ async function sendChange(j: Job, onStall: (stalled: boolean) => void): Promise<
     }
   } finally { clearTimeout(slow); onStall(false); writing.delete(j.id); }
   return null;
+}
+/** Refused, but the server has it already, exactly as it was written (it went through before the page was loaded again). */
+async function wasSent(c: Extract<Change, { kind: 'write' }>, e: unknown): Promise<boolean> {
+  const f = fb();
+  if (!f || !/permission-denied/.test(String((e as { code?: unknown } | null)?.code || ''))) return false;
+  const [col, ...rest] = c.path;
+  const there = await getDocFromServer(doc(f.db, col, ...rest)).catch(() => null);
+  return !!there && alreadyThere(c, there.exists() ? there.data() : null);
 }
 
 /** Sent with `send()` and still waiting (no connection, or something before it is still on its way). */
@@ -391,28 +446,45 @@ export async function send<O = unknown>(o: {
     files.push({ key, path: f.path, mime: f.mime, size: await keptSize(key) });
   }
   const change: Change = o.change.kind === 'call' ? { ...o.change, data: { ...o.change.data, rid: (o.change.data.rid as string) || newRid() } } : o.change;
-  // Another tab of the web app sends the jobs: a record write is made here (Firestore keeps it); a call waits in the
-  // shared list like any other and that tab sends it (see "The tabs talk" above).
-  if (!runner && !files.length && change.kind === 'write') {
-    const p = startWrite(id, change);
-    writing.delete(id);
-    await Promise.race([p, new Promise((r) => setTimeout(r, FAST_MS.write))]);
-    return QUEUED;
+  // A write shows on the screen straight away (Firestore keeps it until it's sent); once it reached the server the
+  // job is marked as sent, so it's never written again (also after a restart). Never before an older one of the same
+  // record (startOrder): then it's sent in its turn, and shows from the list meanwhile (withWaiting).
+  let written: Promise<void> | null = null;
+  if (change.kind === 'write') {
+    const order = startOrder(outbox.jobs, uid, change.path, { runner, started: (x) => writing.has(x), elsewhere });
+    for (const j of order.first) if (j.change?.kind === 'write') startWrite(j.id, j.change);
+    if (order.now) written = startWrite(id, change);
   }
+  // Another tab of the web app runs the jobs. What's made here waits in the shared list like any other; that tab sends a
+  // call (see "The tabs talk" above), and this one its own record writes while it's open (see `tabId`).
+  const here = !runner && !files.length && !!written;
   const orgId = o.orgId || (change.kind === 'call' ? String(change.data.orgId || '') : change.path[0] === 'orgs' ? change.path[1] : '');
   const job: Job = {
     id, type: 'change', what: 'change', orgId, uid, vehicleId: o.vehicleId || '', vehicleName: o.vehicleName || '', assignmentId: null,
     then: null, createdAt: Date.now(), files, status: 'queued', change, title: o.title, titleSrc: source(o.title), personId: o.personId || null,
+    ...(here ? { tab: tabId } : {}),
   };
-  // A write shows on the screen straight away (Firestore keeps it until it's sent); once it reached the server the
-  // job is marked as sent, so it's never written again (also after a restart).
-  const written = change.kind === 'write' ? startWrite(id, change) : null;
   await outbox.add(job);
-  if (!runner && tabs && change.kind === 'call') {
+  if (!runner && tabs) {
     addedHere.set(id, job);
     try { tabs.postMessage({ type: 'add', job }); } catch { /* the saved list carries it */ }
   }
-  written?.then(() => outbox.sent(id)).catch(() => {});
+  if (here && written) {
+    const out = written.then(() => null, async (e: unknown) => (change.kind === 'write' && (await wasSent(change, e)) ? null : { e }));
+    const now = await Promise.race([out, new Promise<'slow'>((r) => setTimeout(() => r('slow'), FAST_MS.write))]);
+    const settle = (r: { e: unknown } | null) => {
+      // This tab runs the jobs meanwhile (the other one was closed): the outbox waits for the same write itself.
+      if (runner) { if (!r) void outbox.sent(id); return; }
+      writing.delete(id);
+      // Refused after the person went on: the tab that runs the jobs tries it once more, and shows why it stopped.
+      if (r && now === 'slow') outbox.release(id); else void dropHere(id);
+    };
+    if (now === 'slow') { void out.then(settle); return QUEUED; }
+    settle(now);
+    if (now) throw now.e;
+    return null as O;
+  }
+  written?.then(() => { if (runner) void outbox.sent(id); }).catch(() => {});
   return new Promise((resolve, reject) => {
     const t0 = Date.now();
     let off = () => {};

@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { HeaderBackButton } from 'expo-router/react-navigation';
 import { Platform, Text, useWindowDimensions } from 'react-native';
 
-import { F, fitSize, hs, textWidth, useColors, useFontsReady } from '@/components/ui';
+import { F, Svg, fitSize, hs, textWidth, useColors, useFontsReady } from '@/components/ui';
 import { N_, isRtl, t } from '@/lib/i18n';
 
 /**
@@ -29,6 +29,14 @@ const ROOT: Record<string, { name: string; title: string }> = {
   '(log)': { name: 'log', title: N_('Test log') },
   '(me)': { name: 'account', title: N_('Account') },
 };
+
+/**
+ * The back arrow on the web, drawn: the usual one is a file, asked for when the first page with a header opens, so it
+ * was missing where that happened without a connection (blind test, 23 Dec 2026).
+ */
+function BackArrow({ color }: { color: string }) {
+  return <Svg width={24} height={24} style={{ margin: 3 }} xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12H5.2M12 4.8 4.8 12l7.2 7.2" fill="none" stroke="${color}" stroke-width="2"/></svg>`} />;
+}
 
 /**
  * A page's title on the web: whole words on up to two lines at the usual size; a longer one (a person's name without
@@ -64,7 +72,7 @@ export default function TabStack({ segment }: { segment: string }) {
       ...(Platform.OS === 'web' ? {
         // In Arabic and Persian the arrow is turned round, to point back the way they read (blind QA of cause 4, round 1).
         headerLeft: (p: React.ComponentProps<typeof HeaderBackButton> & { canGoBack?: boolean }) => (p.canGoBack
-          ? <HeaderBackButton {...p} testID="header-back" accessibilityLabel={t('Back')} style={[p.style, isRtl() ? { transform: [{ scaleX: -1 }] } : null]} /> : null),
+          ? <HeaderBackButton {...p} backImage={() => <BackArrow color={c.ink} />} testID="header-back" accessibilityLabel={t('Back')} style={[p.style, isRtl() ? { transform: [{ scaleX: -1 }] } : null]} /> : null),
         // A long title (a person's name without spaces) wraps instead of being cut (cause 4.3).
         headerTitle: ({ children }: { children: string }) => <HeaderTitle>{children}</HeaderTitle>,
       } : null),

@@ -3156,12 +3156,17 @@ async function buyFinish(who: Who, org: R, d: Record<string, unknown>) {
     const det = await tx.get(detRef);
     const van = (await tx.get(vref)).data() as VanDoc | undefined;
     const today = new Date(now).toISOString().slice(0, 10);
-    if (!det.exists) tx.set(detRef, { stationId: p.stationId, createdAt: now, odometerKm: vals.odometerKm, odometerAt: today, updatedAt: now, updatedByName: who.name });
+    // Lower than the van's km, from a photo or from its record (a service, typed in): the van keeps them (blind test,
+    // 23 Dec 2026: only the last photo's counted, so the van went down to what was typed).
+    const has = vanKmOf(van, det.data());
+    const lower = has != null && vals.odometerKm < has;
+    const km = lower ? has : vals.odometerKm;
+    if (!det.exists) tx.set(detRef, { stationId: p.stationId, createdAt: now, odometerKm: km, odometerAt: today, updatedAt: now, updatedByName: who.name });
     else if (Number(det.data()?.odometerKm ?? -1) <= vals.odometerKm) tx.update(detRef, { odometerKm: vals.odometerKm, odometerAt: today });
     const read = p.dash.ai;
-    if (van && vanKm != null && vals.odometerKm < vanKm) tx.update(vref, { kmLower: { typed: vals.odometerKm, kept: vanKm, at: now, by: p.by } });
+    if (van && lower) tx.update(vref, { kmLower: { typed: vals.odometerKm, kept: has, at: now, by: p.by } });
     if (van) noteDash(tx, vref, van, {
-      km: vals.odometerKm, fuelPct: p.kind === 'fuel' ? afterRefuel(vals.fuelPct, vals.litres, p.tankL) : read?.fuelPct ?? null,
+      km, fuelPct: p.kind === 'fuel' ? afterRefuel(vals.fuelPct, vals.litres, p.tankL) : read?.fuelPct ?? null,
       batteryPct: read?.batteryPct ?? null, rangeKm: p.kind === 'fuel' ? null : read?.rangeKm ?? null, warnings: read?.warnings || [],
       at: p.dash.at, by: p.by, from: p.kind,
     });

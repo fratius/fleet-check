@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FLAKY_TRIES, Outbox, STALE_MS, staleRecord } from '../src/lib/outboxcore.ts';
+import { FLAKY_TRIES, Outbox, STALE_MS, alreadyThere, staleRecord, startOrder, withWaiting } from '../src/lib/outboxcore.ts';
 
 const offline = () => Object.assign(new Error('Network request failed'), { kind: 'offline' });
 const flaky = () => Object.assign(new Error('deadline-exceeded'), { kind: 'flaky' });
@@ -381,4 +381,117 @@ test('an incident or a comment on damage that waited too long is sent once more 
   assert.equal(staleRecord(write('incidents', now - 20 * 60_000, 'update'), denied, now), false);
   assert.equal(staleRecord({ kind: 'call', fn: 'assignVan', data: { createdAt: now - 20 * 60_000 } }, denied, now), false);
   assert.equal(staleRecord({ kind: 'write', op: 'set', path: ['orgs', 'o1', 'incidents', 'x1'], data: null }, denied, now), false);
+});
+
+// Blind test, 23 Dec 2026, F01: a van renamed offline in a second browser tab lost its new name when that tab was loaded
+// again: the change was only in that tab's memory. Now it waits in the shared list with the name of its tab.
+test('two tabs: a record another open tab sends itself isn\'t sent from here, what follows it waits, other changes go; once that tab is gone it\'s sent, in order', async () => {
+  const w = world();
+  const open = new Set(['tab2']);
+  w.ops.server = async (j) => { w.server.push(j.id); return null; };
+  w.ops.elsewhere = (j) => open.has(j.tab);
+  const ob = new Outbox(w.ops);
+  ob.start('u1');
+  const change = (id, change, over = {}) => ({ id, type: 'change', what: 'change', orgId: 'o1', uid: 'u1', vehicleId: '', vehicleName: '', assignmentId: null, then: null, createdAt: 1, files: [], status: 'queued', change, ...over });
+  ob.load([
+    change('rename', { kind: 'write', op: 'update', path: ['orgs', 'o1', 'vehicles', 'v1'], data: { name: 'Van One' } }, { vehicleId: 'v1', tab: 'tab2' }),
+    change('review', { kind: 'write', op: 'update', path: ['orgs', 'o1', 'checks', 'k1'], data: { status: 'reviewed' } }, { tab: 'tab2' }),
+    change('sameVan', { kind: 'call', fn: 'assignVan', data: { orgId: 'o1', vehicleId: 'v1', driverId: 'd1' } }, { vehicleId: 'v1' }),
+    change('itsLog', { kind: 'call', fn: 'logReview', data: { orgId: 'o1', checkId: 'k1' } }, { vehicleId: 'v9' }),
+    change('sameRecord', { kind: 'write', op: 'update', path: ['orgs', 'o1', 'checks', 'k1'], data: { status: 'submitted' } }),
+    change('other', { kind: 'call', fn: 'assignVan', data: { orgId: 'o1', vehicleId: 'v2', driverId: 'd2' } }, { vehicleId: 'v2' }),
+  ]);
+  ob.kick();
+  await settle(ob);
+  assert.deepEqual(w.server, ['other']);
+  assert.equal(ob.jobs.length, 5, 'the rest waits');
+  // The review went through in its own tab: that tab takes it off the list; what followed it goes.
+  await ob.remove('review');
+  ob.kick();
+  await settle(ob);
+  assert.deepEqual(w.server, ['other', 'itsLog', 'sameRecord']);
+  // The tab is gone (loaded again, or closed): its change is sent from here, before the give of the same van.
+  open.clear();
+  ob.kick();
+  await settle(ob);
+  assert.deepEqual(w.server, ['other', 'itsLog', 'sameRecord', 'rename', 'sameVan']);
+  assert.equal(ob.jobs.length, 0);
+});
+
+test('two tabs: a record its own tab couldn\'t get through is tried once more here and stops with the reason', async () => {
+  const w = world({ server: [() => refused('This change was refused.')] });
+  w.ops.elsewhere = (j) => j.tab === 'tab2';
+  const ob = new Outbox(w.ops);
+  ob.start('u1');
+  ob.load([{ id: 'r1', type: 'change', what: 'change', orgId: 'o1', uid: 'u1', vehicleId: 'v1', vehicleName: '', assignmentId: null, then: null, createdAt: 1, files: [], status: 'queued', tab: 'tab2',
+    change: { kind: 'write', op: 'update', path: ['orgs', 'o1', 'vehicles', 'v1'], data: { name: 'Van One' } } }]);
+  ob.kick();
+  await settle(ob);
+  assert.equal(ob.jobs[0].status, 'queued');
+  ob.release('r1');
+  await settle(ob);
+  assert.equal(ob.jobs[0].status, 'failed');
+  assert.equal(ob.jobs[0].error, 'This change was refused.');
+  assert.equal(w.persisted.at(-1)[0].tab, null);
+});
+
+test('a refused write that\'s on the server already, exactly as written, went through before; anything else is a real refusal', () => {
+  const upd = (data) => ({ kind: 'write', op: 'update', path: ['orgs', 'o1', 'checks', 'k1'], data });
+  const there = { status: 'reviewed', reviewedAt: 5, review: { by: 'u1', at: 5, decisions: { 0: { damage: true, known: null } }, manual: [] }, plate: 'B-XY 1' };
+  assert.equal(alreadyThere(upd({ status: 'reviewed', reviewedAt: 5, review: { by: 'u1', at: 5, decisions: { 0: { damage: true, known: null } }, manual: [] } }), there), true);
+  assert.equal(alreadyThere(upd({ status: 'reviewed', reviewedAt: 6 }), there), false, 'someone finished it at another moment');
+  assert.equal(alreadyThere(upd({ 'review.by': 'u1' }), there), true, 'a field by its path');
+  assert.equal(alreadyThere(upd({ review: { by: 'u1' } }), there), false);
+  assert.equal(alreadyThere(upd({}), there), false);
+  assert.equal(alreadyThere(upd({ status: 'reviewed' }), null), false);
+  assert.equal(alreadyThere({ kind: 'write', op: 'set', path: ['orgs', 'o1', 'incidents', 'i1'], data: { note: 'x', createdAt: 1 } }, { note: 'x', createdAt: 1 }), true);
+  assert.equal(alreadyThere({ kind: 'write', op: 'set', path: ['orgs', 'o1', 'incidents', 'i1'], data: { note: 'x', createdAt: 1 } }, { note: 'y', createdAt: 1 }), false);
+  assert.equal(alreadyThere({ kind: 'write', op: 'delete', path: ['invites', 't1'] }, null), true);
+  assert.equal(alreadyThere({ kind: 'write', op: 'delete', path: ['invites', 't1'] }, { a: 1 }), false);
+  assert.equal(alreadyThere({ kind: 'call', fn: 'x', data: { a: 1 } }, { a: 1 }), false);
+});
+
+// Blind test, 23 Dec 2026, round 2 (F01, F02): in an app opened without a connection a decision in a review didn't show,
+// and "Finish review" then saved the old one. What waits on the phone is laid over the lists.
+test('what waits on this phone shows on the lists, in its order: a change, a new record, one taken away', () => {
+  const w = (id, op, path, data, over = {}) => ({ id, status: 'queued', change: { kind: 'write', op, path: ['orgs', 'o1', ...path], data, ...over } });
+  const rows = [{ id: 'k2', createdAt: 20, status: 'submitted', review: { decisions: { 0: { damage: true } }, manual: [] } }, { id: 'k1', createdAt: 10, status: 'submitted', review: null }];
+  // Nothing of this list waits: the very same list, so nothing is drawn again.
+  assert.equal(withWaiting(rows, [], 'o1', 'checks'), rows);
+  assert.equal(withWaiting(rows, [w('a', 'update', ['vehicles', 'k2'], { name: 'x' })], 'o1', 'checks'), rows);
+  assert.equal(withWaiting(rows, [w('a', 'update', ['checks', 'k2'], { status: 'x' })], 'o2', 'checks'), rows, 'another company');
+  // The decision, then the review finished with it.
+  const got = withWaiting(rows, [w('a', 'update', ['checks', 'k2'], { review: { decisions: { 0: { damage: false } }, manual: [] } }), w('b', 'update', ['checks', 'k2'], { status: 'reviewed', 'review.by': 'u1' })], 'o1', 'checks');
+  assert.deepEqual(got[0], { id: 'k2', createdAt: 20, status: 'reviewed', review: { decisions: { 0: { damage: false } }, manual: [], by: 'u1' } });
+  assert.equal(got[1], rows[1]);
+  assert.equal(rows[0].status, 'submitted', 'the list it came from is as it was');
+  // A stopped one doesn't show (the server refused it), one for a record that isn't here neither.
+  assert.equal(withWaiting(rows, [{ ...w('a', 'update', ['checks', 'k2'], { status: 'reviewed' }), status: 'failed' }], 'o1', 'checks'), rows);
+  assert.deepEqual(withWaiting(rows, [w('a', 'update', ['checks', 'k9'], { status: 'reviewed' })], 'o1', 'checks').map((r) => r.id), ['k2', 'k1']);
+  // A new record in its place, newest first; one taken away.
+  assert.deepEqual(withWaiting(rows, [w('a', 'set', ['checks', 'k3'], { createdAt: 15 }), w('b', 'delete', ['checks', 'k1'], null)], 'o1', 'checks'), [rows[0], { id: 'k3', createdAt: 15 }]);
+});
+
+test('23 Dec, round 3: a record write never overtakes an older one of the same record', () => {
+  const path = ['orgs', 'o1', 'checks', 'k1'];
+  const w = (id, over = {}) => ({ id, type: 'change', uid: 'u1', status: 'queued', change: { kind: 'write', op: 'update', path, data: {} }, ...over });
+  const order = (jobs, { runner = true, started = [], away = [] } = {}) => {
+    const r = startOrder(jobs, 'u1', path, { runner, started: (id) => started.includes(id), elsewhere: (j) => away.includes(j.id) });
+    return [r.first.map((j) => j.id).join(), r.now];
+  };
+  assert.deepEqual(order([]), ['', true]);
+  // Made before the page was loaded again: only the oldest is started by itself. "Finish review" went out before the
+  // others, which were then refused; a van's older name would have come after the newer one.
+  assert.deepEqual(order([w('a'), w('b'), w('c')], { started: ['a'] }), ['b,c', true]);
+  assert.deepEqual(order([w('a'), w('b')], { started: ['a', 'b'] }), ['', true]);
+  // Another open tab is sending one: this one waits its turn.
+  assert.deepEqual(order([w('a'), w('b')], { away: ['a'] }), ['', false]);
+  // A tab that doesn't send what waits: behind its own it goes itself, behind anything else the other tab sends it.
+  assert.deepEqual(order([w('a')], { runner: false, started: ['a'] }), ['', true]);
+  assert.deepEqual(order([w('a'), w('b')], { runner: false, started: ['a'] }), ['', false]);
+  // Nobody waits for another record, another person's, a stopped one, one that's through, or a call.
+  const others = [w('x', { change: { kind: 'write', op: 'update', path: ['orgs', 'o1', 'checks', 'k2'], data: {} } }), w('y', { uid: 'u2' }), w('z', { status: 'failed' }),
+    w('q', { serverDone: true }), w('r', { change: { kind: 'call', fn: 'assignVan', data: { id: 'k1' } } })];
+  assert.deepEqual(order(others), ['', true]);
+  assert.deepEqual(order(others, { runner: false }), ['', true]);
 });

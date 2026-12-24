@@ -1800,6 +1800,7 @@
  "Set by the fleet owner for the whole company.": "Do chủ đội xe đặt cho toàn công ty.",
  "Set by your fleet manager. Tick each one off when you've checked it.": "Do quản lý đội xe của bạn đặt. Đánh dấu từng mục khi bạn đã kiểm tra xong.",
  "Sets the photo frames of a walk-around. Change it under Name, plate and type.": "Quyết định khung ảnh khi chụp quanh xe. Đổi ở mục Tên, biển số và loại xe.",
+ "Sets the photo frames of a walk-around. Change it under Plate, name and type.": "Quyết định khung ảnh khi chụp quanh xe. Đổi ở mục Biển số, tên và loại xe.",
  "Setup": "Thiết lập",
  "Share": "Chia sẻ",
  "Sharing isn't available on this phone.": "Không thể chia sẻ trên điện thoại này.",
@@ -2214,6 +2215,7 @@
  "This check needs a photo.": "Mục kiểm tra này cần ảnh.",
  "This check was deleted.": "Lần kiểm tra này đã bị xóa.",
  "This check was removed.": "Mục kiểm tra này đã bị xóa.",
+ "This comes once you're back online.": "Nội dung này sẽ hiện khi bạn có kết nối trở lại.",
  "This company already has a plan. Change it under Account, then Plan and billing.": "Công ty này đã có gói. Hãy đổi gói trong Tài khoản, rồi Gói và thanh toán.",
  "This company has no active plan. The owner adds a card or a plan in the web app: Account, then Plan and billing.": "Công ty này chưa có gói đang hoạt động. Chủ đội xe thêm thẻ hoặc gói trong ứng dụng web: Tài khoản, rồi Gói và thanh toán.",
  "This company has no fleet owner. A one-time owner link lets one person join as its owner (it works for 24 hours).": "Công ty này không có chủ đội xe. Liên kết chủ sở hữu dùng một lần cho phép một người tham gia làm chủ (có hiệu lực 24 giờ).",
@@ -2268,6 +2270,7 @@
  "This sign-up link has ended. Write to info@fratius.com for a new one.": "Liên kết đăng ký này đã hết hạn. Hãy gửi email đến info@fratius.com để nhận liên kết mới.",
  "This sign-up link starts with a card. Add one below to start.": "Liên kết đăng ký này bắt đầu với thẻ. Hãy thêm thẻ bên dưới để bắt đầu.",
  "This station was removed. Reject the request and ask the driver to pick another station.": "Trạm này đã bị xóa. Hãy bác bỏ yêu cầu và nhờ tài xế chọn trạm khác.",
+ "This usually takes under a minute.": "Thường mất chưa đến một phút.",
  "This van belongs to another station.": "Xe van này thuộc trạm khác.",
  "This van has no number plate yet. Your fleet manager gives it out.": "Xe van này chưa có biển số. Quản lý đội xe sẽ giao xe.",
  "This van has no station yet.": "Xe van này chưa có trạm.",
@@ -2572,6 +2575,8 @@
  "You see and manage all {n} stations.": {
   "other": "Bạn xem và quản lý tất cả {n} trạm."
  },
+ "You took the dashboard photo (the AI couldn't read it).": "Bạn đã chụp ảnh bảng đồng hồ (AI không đọc được).",
+ "You took the dashboard photo.": "Bạn đã chụp ảnh bảng đồng hồ.",
  "You'll see the vans of your station. Scan a van before and after your route; your fleet manager reviews any damage.": "Bạn sẽ thấy các xe van của trạm mình. Hãy quét xe van trước và sau chuyến; quản lý đội xe sẽ duyệt mọi hư hỏng.",
  "You're already in {company}.": "Bạn đã ở trong {company}.",
  "You're already in {company}. Ask the fleet owner to change your role or station.": "Bạn đã ở trong {company}. Hãy nhờ chủ đội xe thay đổi vai trò hoặc trạm của bạn.",

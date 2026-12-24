@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { standing } from './billing';
 import { fb } from './firebase';
 import { t } from './i18n';
+import { listen } from './listen';
 import { readCache, writeCache } from './offline';
 import { sendWrite } from './outbox';
 import type { Assignment, Check, DamageNote, DriverLink, Invite, JoinRequest, KmCorrection, Member, Org, VanMove, Walkaround } from './types';
@@ -90,7 +91,10 @@ export function watchInvites(orgId: string, cb: (rows: Invite[]) => void, onErro
 
 /** The company's driver link (owners and managers read it; the server makes it). null while there's none yet. */
 export function watchDriverLink(orgId: string, cb: (l: DriverLink | null) => void, onError?: () => void) {
-  return onSnapshot(doc(db(), 'orgs', orgId, 'links', 'drivers'), (d) => cb(d.exists() ? (d.data() as DriverLink) : null), refused('driver link', onError));
+  // Without a connection the phone says there is none: not an answer (the card asked the server for one, with a spinner
+  // that never ended: blind test, 23 Dec 2026, round 3).
+  return onSnapshot(doc(db(), 'orgs', orgId, 'links', 'drivers'), { includeMetadataChanges: true },
+    (d) => { if (d.exists() || !d.metadata.fromCache) cb(d.exists() ? (d.data() as DriverLink) : null); }, refused('driver link', onError));
 }
 
 /**
@@ -209,7 +213,7 @@ export function watchHistory(orgId: string, by: { vehicleId?: string; driverId?:
   const f = by.vehicleId ? where('vehicleId', '==', by.vehicleId) : where('driverId', '==', by.driverId);
   const q = stations ? query(base, f, where('stationId', 'in', stations.slice(0, 30)), orderBy('start', 'desc'), limit(300))
     : query(base, f, orderBy('start', 'desc'), limit(300));
-  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Assignment, 'id'>) }))), refused('history', onError));
+  return listen<Assignment>(q, cb, refused('history', onError));
 }
 
 /**
@@ -225,8 +229,8 @@ export function watchVanRecords(orgId: string, vehicleId: string, stations: stri
       : query(base, where('vehicleId', '==', vehicleId), orderBy('createdAt', 'desc'), limit(300));
   };
   if (stations && !stations.length) { cb({ walks: [], checks: [] }); return () => {}; }
-  const a = onSnapshot(q('walkarounds'), (snap) => { walks = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Walkaround, 'id'>) })); cb({ walks, checks }); }, refused('walk-arounds of the van', onError));
-  const b = onSnapshot(q('checks'), (snap) => { checks = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Check, 'id'>) })); cb({ walks, checks }); }, refused('damage checks of the van', onError));
+  const a = listen<Walkaround>(q('walkarounds'), (rows) => { walks = rows; cb({ walks, checks }); }, refused('walk-arounds of the van', onError));
+  const b = listen<Check>(q('checks'), (rows) => { checks = rows; cb({ walks, checks }); }, refused('damage checks of the van', onError));
   return () => { a(); b(); };
 }
 
@@ -236,7 +240,7 @@ export function watchDamageNotes(orgId: string, vehicleId: string, stations: str
   if (stations && !stations.length) { cb([]); return () => {}; }
   const q = stations ? query(base, where('vehicleId', '==', vehicleId), where('stationId', 'in', stations.slice(0, 30)), orderBy('createdAt', 'asc'), limit(500))
     : query(base, where('vehicleId', '==', vehicleId), orderBy('createdAt', 'asc'), limit(500));
-  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DamageNote, 'id'>) }))), refused('damage comments', onError));
+  return listen<DamageNote>(q, cb, refused('damage comments', onError));
 }
 /** A van's moves between stations, newest first: owners all, managers what's at their stations (never drivers). */
 export function watchVanMoves(orgId: string, vehicleId: string, stations: string[] | null, cb: (rows: VanMove[]) => void, onError?: () => void) {
@@ -244,7 +248,7 @@ export function watchVanMoves(orgId: string, vehicleId: string, stations: string
   if (stations && !stations.length) { cb([]); return () => {}; }
   const q = stations ? query(base, where('vehicleId', '==', vehicleId), where('stationId', 'in', stations.slice(0, 30)), orderBy('at', 'desc'), limit(100))
     : query(base, where('vehicleId', '==', vehicleId), orderBy('at', 'desc'), limit(100));
-  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<VanMove, 'id'>) }))), refused('moves of the van', onError));
+  return listen<VanMove>(q, cb, refused('moves of the van', onError));
 }
 export async function addDamageNote(orgId: string, n: Omit<DamageNote, 'id' | 'createdAt'>) {
   const ref = doc(collection(db(), 'orgs', orgId, 'damageNotes'));
@@ -260,7 +264,7 @@ export function watchKmCorrections(orgId: string, vehicleId: string, stations: s
   const base = collection(db(), 'orgs', orgId, 'kmCorrections');
   const q = stations ? query(base, where('vehicleId', '==', vehicleId), where('stationId', 'in', stations.slice(0, 30)), limit(100))
     : query(base, where('vehicleId', '==', vehicleId), limit(100));
-  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<KmCorrection, 'id'>) }))), refused('km corrections', () => cb([])));
+  return listen<KmCorrection>(q, cb, refused('km corrections', () => cb([])));
 }
 
 /** How many fleet owners a company has (the app creator's owner link is for a company with none). */
