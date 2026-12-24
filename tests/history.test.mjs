@@ -538,6 +538,51 @@ test('A3: a van is dropped off only the way it was picked up: photos after photo
   await S.own.call('setSelfAssign', { orgId: S.org, stationId: S.s1, on: false });
 });
 
+// Product owner, 2026-12-24: "If the driver has the van, the pick-up should have the drop-off." A van given out before
+// the note on it existed had none, so a driver whose manager added the video saw no "Drop off". Deploy notes it, once.
+test('4.15: a van out with a pick-up from before the note gets it from Deploy, once per company', async () => {
+  const { v2 } = S.vans;
+  const { FieldValue } = fnRequire('firebase-admin/firestore');
+  const noted = async () => (await vanDoc(S.mgr, v2.id)).assignedTo.pickup;
+  const deploy = () => execFileSync(process.execPath, [new URL('../functions/scripts/pickup-way.cjs', import.meta.url).pathname],
+    { env: { ...process.env, FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || `${HOST}:8080`, PROJECT: cfg.projectId }, encoding: 'utf8' });
+  // As the server wrote it before: the proof is on record, the van says nothing.
+  const asBefore = async () => {
+    await adminDb().doc(`orgs/${S.org}/vehicles/${v2.id}`).update({ 'assignedTo.pickup': FieldValue.delete() });
+    await adminDb().doc(`orgs/${S.org}`).update({ pickupWaysNoted: FieldValue.delete() });
+    assert.equal(await noted(), undefined);
+  };
+  const give = async () => (await S.mgr.call('assignVan', { orgId: S.org, vehicleId: v2.id, driverId: S.d1.uid })).assignmentId;
+  const free = () => S.mgr.call('assignVan', { orgId: S.org, vehicleId: v2.id, driverId: null });
+  // A video the manager added for the driver.
+  await S.mgr.call('addHandoverVideo', { orgId: S.org, assignmentId: await give(), kind: 'pickup', videoId: await video(S.mgr) });
+  await asBefore();
+  assert.match(deploy(), /Noted the pick-up of \d+ van/);
+  assert.equal(await noted(), 'video');
+  assert.match(deploy(), /No companies to change/);
+  await free();
+  // Photos added for the handover.
+  await S.d1.call('addHandoverPhotos', { orgId: S.org, assignmentId: await give(), kind: 'pickup', walkId: await photos(S.d1, S.org, v2) });
+  await asBefore();
+  deploy();
+  assert.equal(await noted(), 'photos');
+  await free();
+  // The driver's own pick-up by the plate (the proof is on the assignment itself).
+  await S.mgr.call('setSelfAssign', { orgId: S.org, stationId: S.s1, on: true });
+  await S.d1.call('pickUpVan', { orgId: S.org, vehicleId: v2.id, plate: v2.plate, walkId: await photos(S.d1, S.org, v2) });
+  await asBefore();
+  deploy();
+  assert.equal(await noted(), 'photos');
+  await free();
+  await S.mgr.call('setSelfAssign', { orgId: S.org, stationId: S.s1, on: false });
+  // No pick-up yet: nothing to note.
+  await give();
+  await adminDb().doc(`orgs/${S.org}`).update({ pickupWaysNoted: FieldValue.delete() });
+  deploy();
+  assert.equal(await noted(), undefined);
+  await free();
+});
+
 test('AI speed and cost: only the app creator sees them, in the functions\' answers and in the data', async () => {
   const { v1 } = S.vans;
   const cr = await appCreator('Cleo Creator');

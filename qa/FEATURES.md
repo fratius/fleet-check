@@ -177,6 +177,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
   from your library", no walk-around list. Damage shows on the 3D model and under "Damage". Owners and the station's
   fleet manager keep all of them; drivers still have "Start scanning" on the Vans tab. What a driver may open (1.4a)
   is unchanged.
+- MUST 4.15 (24 Dec 2026, product owner) **Who has the van has the drop-off.** A driver whose van has pick-up photos or a
+  video on record gets "Drop off" the same way, also when a manager added them, before or after an app update.
 
 ## 5. Walk-around and the AI damage check
 
