@@ -128,6 +128,7 @@ test('A4: a history entry says how it ended only when that wasn\'t the driver\'s
   assert.equal(endText({ ...a, endReason: 'taken over', endedBy: 'd2' }, null), 'Taken over');
   assert.equal(endText({ ...a, endReason: 'dropped off', endedBy: 'd1' }, 'Ali'), '');
   assert.equal(endText({ ...a, endedBy: 'd1' }, 'Ali'), '');
+  assert.equal(endText({ ...a, endReason: 'account deleted', endedBy: 'd1' }, 'Ali'), 'Driver deleted their account');
   assert.equal(endText({ ...a, end: null, endReason: null }, null), '');
 });
 

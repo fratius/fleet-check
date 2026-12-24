@@ -24,9 +24,12 @@ export function spanText(a: Pick<Assignment, 'start' | 'end'>): string {
  * Becker", "Taken over by Ben". `endedName`: who ended it, when the reader may see that name.
  */
 export function endText(a: Pick<Assignment, 'driverId' | 'end' | 'endReason' | 'endedBy'>, endedName?: string | null): string {
-  if (a.end == null || !a.endReason || a.endReason === 'dropped off' || a.endedBy === a.driverId) return '';
+  if (a.end == null || !a.endReason || a.endReason === 'dropped off') return '';
+  // The driver's own doing is a normal end, except deleting their account with the van still theirs.
+  const own = a.endedBy === a.driverId;
+  if (own && a.endReason !== 'account deleted') return '';
   const reason = t(END_REASON[a.endReason] || a.endReason);
-  return sentences([endedName ? t('{reason} by {name}', { reason, name: endedName }) : reason]);
+  return sentences([endedName && !own ? t('{reason} by {name}', { reason, name: endedName }) : reason]);
 }
 
 /** The van's last odometer reading before this one: "(you)" when the reader took it, never their own name. */
