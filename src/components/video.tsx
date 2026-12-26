@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { VideoRecorder } from '@/components/recorder';
-import { Button, Photo, T, fmtWhen, useColors } from '@/components/ui';
+import { Button, Photo, T, fmtWhen, useColors, frame } from '@/components/ui';
 import { UploadRow } from '@/components/uploads';
 import { photoUrl } from '@/lib/images';
 import { queueVideo, useOutbox, type PickInfo } from '@/lib/outbox';
@@ -28,7 +28,7 @@ function Player({ url, aspect }: { url: string; aspect: number }) {
 export function VideoRow({ v }: { v: Video }) {
   const c = useColors();
   return (
-    <Pressable onPress={() => router.push(`/video/${v.id}`)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 8 }}>
+    <Pressable onPress={() => router.push(`/video/${v.id}`)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: c.paper, ...frame(c), padding: 8 }}>
       {v.posterPath ? <Photo src={v.posterPath} style={{ width: 54, height: 72 }} /> : <View style={{ width: 54, height: 72, borderRadius: 3, backgroundColor: '#16181C', alignItems: 'center', justifyContent: 'center' }}><T v="h3" color="#fff">▶</T></View>}
       <View style={{ flex: 1, gap: 2 }}>
         <T v="h3">{v.late ? t('{title}, added later', { title: VIDEO_TITLE[v.kind] ? t(VIDEO_TITLE[v.kind]) : t('Video') }) : VIDEO_TITLE[v.kind] ? t(VIDEO_TITLE[v.kind]) : t('Video')}</T>

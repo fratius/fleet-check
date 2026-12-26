@@ -224,7 +224,7 @@ function AddVehiclePage() {
           {res!.reason ? <T v="hint">{res!.reason}</T> : null}
           {res!.alternatives.length ? <T v="hint">{t('Also close: {types}.', { types: res!.alternatives.map((a) => (CLS[a.cls] ? t(CLS[a.cls].name) : '')).filter(Boolean).join(' / ') })}</T> : null}
           {res!.issues.map((i) => <T key={i} v="hint" color={c.alert}>• {i}</T>)}
-          <View style={{ borderTopWidth: 2, borderColor: c.ink, paddingTop: 12, gap: 8 }}>
+          <View style={{ borderTopWidth: 1, borderColor: c.rule, paddingTop: 12, gap: 8 }}>
             {picking ? <T v="medium">{t('Tap the type it really is, below.')}</T>
               : sc.verdict ? <Row><Pill v={sc.verdict === 'correct' ? 'good' : 'bad'} text={sc.verdict === 'correct' ? t('Marked right') : t('Marked wrong. Actual type: {type}', { type: CLS[sc.actual || ''] ? t(CLS[sc.actual || ''].name) : '?' })} /><Button v="link" small title={t('Change')} onPress={() => verdict(null, null)} /></Row>
               : <><T v="h3">{sc.predicted ? t('Is {type} the right type?', { type: CLS[sc.predicted] ? t(CLS[sc.predicted].lower) : '' }) : t('Is it right that there\'s no vehicle?')}</T>
@@ -233,7 +233,7 @@ function AddVehiclePage() {
         </Card>
       ) : null}
 
-      <Card style={picking ? { backgroundColor: '#E2FF1C', borderColor: '#000' } : undefined}>
+      <Card style={picking ? { backgroundColor: '#E2FF1C', borderColor: '#000', borderWidth: 2, borderRadius: 4 } : undefined}>
         <T v="hint" color={picking ? '#000' : undefined}>{picking ? t('Tap the type it really is') : cls ? t('Change the type') : aiOn ? t('Or pick the type yourself') : t('Pick the type')}</T>
         <Row>{CLASSES.map((k) => <Chip key={k.id} text={t(k.name)} on={k.id === cls} onPress={() => pickType(k.id)} />)}</Row>
       </Card>

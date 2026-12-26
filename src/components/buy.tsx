@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { dur } from '@/components/history';
-import { Button, F, MARKER, Pill, Row, T, fmtWhen, useColors, type PillV, hs } from '@/components/ui';
+import { Button, F, MARKER, Pill, Row, T, fmtWhen, useColors, type PillV, hs, frame } from '@/components/ui';
 import { useNow } from '@/lib/now';
 import { useSession, type Session } from '@/lib/session';
 import type { BuyKind, Purchase, Vehicle } from '@/lib/types';
@@ -109,7 +109,7 @@ export function BuyActions({ v }: { v: Vehicle }) {
   if (s.mode !== 'firebase' || v.retired || !s.user || !mayBuy(s)) return null;
   const start = (kind: BuyKind) => router.push({ pathname: '/buy/[id]', params: { id: 'new', van: v.id, kind } });
   return (
-    <View style={{ borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 8, backgroundColor: c.paper }}>
+    <View style={{ ...frame(c), padding: 12, gap: 8, backgroundColor: c.paper }}>
       <Row>
         {v.fuel !== 'electric' ? <Button title={t('Refuel')} onPress={() => start('fuel')} /> : null}
         <Button title={t('Wash')} onPress={() => start('wash')} />

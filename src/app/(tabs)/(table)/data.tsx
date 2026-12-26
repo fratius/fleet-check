@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { DataTable, sortRows, type Col, type Sort } from '@/components/table';
-import { Button, Card, Chip, F, Field, Notice, PageHead, Row, Screen, Segmented, T, Tabs, fitSize, fmtWhen, useColors, useFontsReady, hs } from '@/components/ui';
+import { Button, Card, Chip, F, Field, Notice, PageHead, Row, Screen, Segmented, T, Tabs, fitSize, fmtWhen, useColors, useFontsReady, hs, frame } from '@/components/ui';
 import { DateField, TimeField, DAY_MIN, TIME_MIN } from '@/components/pickers';
 import { NotYet, useOffline } from '@/components/unavailable';
 import { usePeriodData } from '@/lib/data';
@@ -159,7 +159,7 @@ export default function DataScreen() {
       ) : null}
 
       {/* The period at a glance. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderWidth: 2, borderColor: c.ink, borderRadius: 4, backgroundColor: c.paper }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', ...frame(c), backgroundColor: c.paper }}>
         {/* (A dash until the server has answered: "0 tours" would be a number.) */}
         <Big value={data.loading ? '–' : int(sum1.tours) || '0'} label={t('tours')} />
         <Big value={data.loading ? '–' : int(sum1.km) || '0'} label="km" />
@@ -435,12 +435,12 @@ function WhoHad() {
       </Row>
       {r && v ? (
         r.at ? (
-          <Pressable onPress={() => router.push(`/person/${r.at!.driverId}`)} style={{ borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
+          <Pressable onPress={() => router.push(`/person/${r.at!.driverId}`)} style={{ ...frame(c), padding: 12, gap: 2 }}>
             <Text style={{ fontFamily: F.condBold, fontSize: hs(24), color: c.ink }}>{r.at.driverName} ›</Text>
             <T v="small">{r.at.end ? t('Had {van} from {from} to {to}.', { van: vanName(v), from: fmtWhen(r.at.start), to: fmtWhen(r.at.end) }) : t('Had {van} from {from} until now.', { van: vanName(v), from: fmtWhen(r.at.start) })} {r.at.startedBy === r.at.driverId ? t('Picked it up themselves.') : t('Given by {name}.', { name: r.at.startedByName })}</T>
           </Pressable>
         ) : (
-          <View style={{ borderWidth: 2, borderStyle: 'dashed', borderColor: c.ink2, borderRadius: 4, padding: 12, gap: 2 }}>
+          <View style={{ ...frame(c), borderStyle: 'dashed', padding: 12, gap: 2 }}>
             <T v="medium">{t('Nobody had {van} then.', { van: vanName(v) })}</T>
             <T v="small">{[r.before ? t('Before: {name}, until {when}.', { name: r.before.driverName, when: fmtWhen(r.before.end) }) : '', r.after ? t('After: {name}, from {when}.', { name: r.after.driverName, when: fmtWhen(r.after.start) }) : ''].filter(Boolean).join(' ') || t('No history for this van around then.')}</T>
             <T v="small">{t('The app keeps the latest 500 handovers here; older ones are on the van\'s Drivers tab.')}</T>

@@ -2,7 +2,7 @@ import { collection, doc, getDoc, getDocs, limit, orderBy, query } from 'firebas
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
-import { Button, Card, F, Field, Pill, Row, Segmented, T, useColors } from '@/components/ui';
+import { Button, Card, F, Field, Pill, Row, Segmented, T, useColors, frame } from '@/components/ui';
 import { PLAN_IDS, PLAN_NAME, euro, type OfferedPlan } from '@/lib/billing';
 import { fb } from '@/lib/firebase';
 import { loc, t, tp } from '@/lib/i18n';
@@ -159,7 +159,7 @@ function NewOffer({ onDone, onCancel }: { onDone(): void; onCancel(): void }) {
     );
   }
   return (
-    <View style={{ gap: 10, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12 }}>
+    <View style={{ gap: 10, ...frame(c), padding: 12 }}>
       <Field label={t('For whom')} hint={t('only you see it')} value={note} onChangeText={setNote} placeholder={t('For example: Hart Logistics, 80 vans')} />
       <Segmented label={t('Plan')} value={plan} onChange={setPlan} options={[['any', t('They choose')], ...PLAN_IDS.map((id): [OfferedPlan, string] => [id, PLAN_NAME[id]])]} />
       <Segmented label={t('Billed')} value={interval} onChange={setInterval} options={[['month', t('Monthly')], ['year', t('Yearly')], ['any', t('They choose')]]} />

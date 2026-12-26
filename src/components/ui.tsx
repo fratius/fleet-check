@@ -224,9 +224,16 @@ export function MoreOptions({ children, shown }: { children: React.ReactNode; sh
   return <View style={{ gap: 6 }}>{children}</View>;
 }
 
+/**
+ * The frame of a box that holds information (a card, a list row): thin, light grey, rounder. What you tap to act
+ * (buttons, tabs, chips, text boxes, choices) keeps its black frame; a warning keeps its colour and weight.
+ */
+export const frame = (c: { rule: string }, warn?: string | false | null) =>
+  (warn ? { borderWidth: 2, borderColor: warn, borderRadius: 4 } : { borderWidth: 1, borderColor: c.rule, borderRadius: 8 });
+
 export function Card({ children, style, dashed }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; dashed?: boolean }) {
   const c = useColors();
-  return <View style={[{ backgroundColor: dashed ? 'transparent' : c.paper, borderWidth: 2, borderStyle: dashed ? 'dashed' : 'solid', borderColor: dashed ? c.ink2 : c.ink, borderRadius: 4, padding: 16, gap: 10 }, style]}>{children}</View>;
+  return <View style={[{ backgroundColor: dashed ? 'transparent' : c.paper, ...frame(c), borderStyle: dashed ? 'dashed' : 'solid', padding: 16, gap: 10 }, style]}>{children}</View>;
 }
 
 export type PillV = 'default' | 'good' | 'bad' | 'solid' | 'amber' | 'muted';
@@ -434,7 +441,7 @@ export function ZoomPhoto({ src, style, caption, contentFit, thumb }: {
 
 export function Notice({ text, tone = 'default' }: { text: string; tone?: 'default' | 'bad' }) {
   const c = useColors();
-  return <View style={{ borderWidth: 2, borderColor: tone === 'bad' ? c.alert : c.ink, borderRadius: 4, padding: 12, backgroundColor: c.paper }}><T color={tone === 'bad' ? c.alert : undefined}>{text}</T></View>;
+  return <View style={{ ...frame(c, tone === 'bad' && c.alert), padding: 12, backgroundColor: c.paper }}><T color={tone === 'bad' ? c.alert : undefined}>{text}</T></View>;
 }
 
 export function Stat({ value, label }: { value: string; label: string }) {
@@ -442,7 +449,7 @@ export function Stat({ value, label }: { value: string; label: string }) {
 }
 export function Stats({ children }: { children: React.ReactNode }) {
   const c = useColors();
-  return <View style={{ flexDirection: 'row', borderWidth: 2, borderColor: c.ink, borderRadius: 4, backgroundColor: c.paper }}>{children}</View>;
+  return <View style={{ flexDirection: 'row', ...frame(c), backgroundColor: c.paper }}>{children}</View>;
 }
 
 export const secs = (ms: number | null | undefined) => (ms == null ? '–' : (ms / 1000).toFixed(1) + ' s');

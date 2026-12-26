@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { dur } from '@/components/history';
-import { Card, F, MARKER, Pill, Row, Screen, T, fmtWhen, useColors, hs } from '@/components/ui';
+import { Card, F, MARKER, Pill, Row, Screen, T, fmtWhen, useColors, hs, frame } from '@/components/ui';
 import { useNameOf, useWhoDid } from '@/lib/names';
 import { useNow } from '@/lib/now';
 import { useSession } from '@/lib/session';
@@ -269,7 +269,7 @@ function ActionCard({ band, alert, onPress, label, children }: { band: string; a
   const c = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={({ pressed }) => ({ flexDirection: 'row', backgroundColor: c.paper, borderWidth: 2, borderColor: alert ? c.alert : c.ink, borderRadius: 4, overflow: 'hidden', opacity: pressed ? 0.8 : 1 })}>
+      style={({ pressed }) => ({ flexDirection: 'row', backgroundColor: c.paper, ...frame(c, alert && c.alert), overflow: 'hidden', opacity: pressed ? 0.8 : 1 })}>
       <View style={{ width: 10, backgroundColor: band, borderRightWidth: band === MARKER ? 2 : 0, borderColor: '#000' }} />
       <View style={{ flex: 1, padding: 12, gap: 6 }}>{children}</View>
       <View style={{ justifyContent: 'center', paddingRight: 12 }}><T v="h2" color={c.ink2}>{fwd()}</T></View>
@@ -404,7 +404,7 @@ type PersonDeadline = ReturnType<typeof peopleDue>[number];
 /** Information only: one card with compact rows. */
 function List({ children }: { children: React.ReactNode }) {
   const c = useColors();
-  return <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, gap: 10 }}>{children}</View>;
+  return <View style={{ backgroundColor: c.paper, ...frame(c), paddingHorizontal: 12, paddingVertical: 10, gap: 10 }}>{children}</View>;
 }
 function ListRow({ title, line, right, first, onPress }: { title: string; line: string; right: React.ReactNode; first: boolean; onPress: () => void }) {
   const c = useColors();

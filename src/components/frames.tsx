@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
-import { Svg, T, useColors } from '@/components/ui';
+import { Svg, T, useColors, frame } from '@/components/ui';
 import { buildFrames, frameThumbSVG, mapSVG, mapSize, type Spec } from '@/lib/frames';
 import { loc, t } from '@/lib/i18n';
 
@@ -15,7 +15,7 @@ export function FramesPanel({ sp, title }: { sp: Spec; title: string }) {
   const [mw, mh] = mapSize(sp);
   const mapH = mapW * (mh / mw);
   return (
-    <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4 }}>
+    <View style={{ backgroundColor: c.paper, ...frame(c) }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
         style={{ padding: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <T v="h3">{title} ({frames.length})</T>

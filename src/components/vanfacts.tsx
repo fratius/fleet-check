@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G, Text as SvgText } from 'react-native-svg';
 
-import { Button, Chip, F, Field, Row, T, useColors } from '@/components/ui';
+import { Button, Chip, F, Field, Row, T, useColors, frame } from '@/components/ui';
 import { DateField, MonthField } from '@/components/pickers';
 import { COVERAGE, FUEL, GEARBOX, INCLUDED, OWNERSHIP, deadlines, eur, fmtDay, huColor, km, mileage, notOwned, parseDay, today, type Deadline } from '@/lib/fleet';
 import { DocScan } from '@/components/docscan';
@@ -132,7 +132,7 @@ export function FactSection({ title, note, fields, values, canEdit, onSave, empt
   if (!shown.length && !canEdit) return null;
   const bare = compact && !shown.length && !editing && !children;
   return (
-    <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4 }}>
+    <View style={{ backgroundColor: c.paper, ...frame(c) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, borderBottomWidth: bare ? 0 : 1, borderColor: c.rule }}>
         <View style={{ flex: 1 }}>
           <T v="h3">{title}</T>
@@ -324,7 +324,7 @@ export function VanRecord({ v }: { v: Vehicle }) {
             <KmCorrections v={v} vanKm={vanKm} />
           </FactSection>
           {m ? (
-            <View style={{ borderWidth: 2, borderColor: m.over != null && m.over > 0 ? c.alert : c.ink, borderRadius: 4, padding: 12, gap: 2, backgroundColor: c.paper }}>
+            <View style={{ ...frame(c, m.over != null && m.over > 0 && c.alert), padding: 12, gap: 2, backgroundColor: c.paper }}>
               <T v="medium">{t('At this pace: {km} a year', { km: km(m.perYear) })}</T>
               {m.over != null ? (
                 <T v="small" color={m.over > 0 ? c.alert : undefined}>
@@ -362,7 +362,7 @@ export function Deadlines({ v, d, compact, onOpen }: { v: Vehicle; d: VehicleDet
   if (compact) {
     if (!urgent.length) return null;
     return (
-      <Pressable accessibilityRole="button" onPress={onOpen} style={{ borderWidth: 2, borderColor: urgent.some((x) => x.state === 'overdue') ? c.alert : c.ink, borderRadius: 4, backgroundColor: c.paper, padding: 12, gap: 6 }}>
+      <Pressable accessibilityRole="button" onPress={onOpen} style={{ ...frame(c, urgent.some((x) => x.state === 'overdue') && c.alert), backgroundColor: c.paper, padding: 12, gap: 6 }}>
         {urgent.slice(0, 3).map((x) => <DueLine key={x.key} x={x} />)}
         {urgent.length > 3 ? <T v="small">{tp(urgent.length - 3, 'and {n} more', 'and {n} more')}</T> : null}
         <T v="small" style={{ textDecorationLine: 'underline' }}>{t('See all deadlines')}</T>
@@ -372,7 +372,7 @@ export function Deadlines({ v, d, compact, onOpen }: { v: Vehicle; d: VehicleDet
   if (!list.length) return null;
   const hu = d?.due?.hu;
   return (
-    <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 12, flexDirection: 'row', alignItems: 'flex-start' }}>
+    <View style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 12, flexDirection: 'row', alignItems: 'flex-start' }}>
       {hu ? <HuSticker day={hu} /> : null}
       <View style={{ flex: 1, gap: 8 }}>
         <T v="h3">{t('Coming up')}</T>

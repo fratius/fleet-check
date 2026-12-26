@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { Platform, Text, View } from 'react-native';
 
 import { dur } from '@/components/history';
-import { Button, Chip, F, Field, MARKER, Row, T, fmtWhen, useColors, hs } from '@/components/ui';
+import { Button, Chip, F, Field, MARKER, Row, T, fmtWhen, useColors, hs, frame } from '@/components/ui';
 import { fmtDay } from '@/lib/fleet';
 import { flash } from '@/lib/flash';
 import { newId, prepare, upload } from '@/lib/images';
@@ -199,7 +199,7 @@ export function DashReading({ v, onDone }: { v: Vehicle; onDone: () => void }) {
     );
   }
   return (
-    <View style={{ gap: 10, backgroundColor: c.paper, borderRadius: 4, padding: 12, borderWidth: 2, borderColor: c.ink }}>
+    <View style={{ gap: 10, backgroundColor: c.paper, padding: 12, ...frame(c) }}>
       <Row style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
         {photo ? <Image source={{ uri: photo }} style={{ width: 96, height: 72, borderRadius: 3, backgroundColor: '#000' }} contentFit="cover" /> : null}
         <View style={{ flex: 1, gap: 2 }}>
