@@ -1438,6 +1438,11 @@ test('A4: cards and list rows have a thin light grey frame with rounder corners,
       await page.goto(`${URL0}/people`);
       await visible(page, 'Driver sign-up link').waitFor({ timeout: 60_000 });
       assert.equal(await of('"Driver sign-up link"'), THIN[scheme], `${scheme}: the driver link's card`);
+      // The fleet manager's row is a filled one: its own frame, not one of a box round it (blind test, 26 Dec 2026).
+      const boss = page.locator(`[aria-label="${ER_MGR.name}, Fleet manager, open"] >> visible=true`).first();
+      await boss.waitFor({ timeout: 60_000 });
+      assert.equal(await boss.evaluate((b) => { const s = getComputedStyle(b); return `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor} ${s.borderTopLeftRadius}`; }),
+        THIN[scheme], `${scheme}: the fleet manager's row on People`);
       await page.goto(`${URL0}/data`);
       await visible(page, 'new damage').waitFor({ timeout: 60_000 });
       assert.equal(await of('"new damage"'), THIN[scheme], `${scheme}: the numbers on Data`);
