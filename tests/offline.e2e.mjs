@@ -847,6 +847,115 @@ test('F04: "Use another account" clears the message about the account before', a
 });
 
 
+/* ---------- Design, 26 Dec 2026: the empty parts of a driver's record are one row each ---------- */
+// Criteria A1–A3 (pull request "Driver page: empty parts as one row").
+
+const ER_ORG = 'rowsOrg', ER_ST = 'rowsSt', ER_VAN = 'rowsVan';
+const ER_MGR = { email: 'mira.rows@example.com', password: 'rows-pass-1', name: 'Mira Rows' };
+const ER_NEW = { email: 'nils.rows@example.com', password: 'rows-pass-2', name: 'Nils Rows' };
+const ER_OLD = { email: 'olli.rows@example.com', password: 'rows-pass-3', name: 'Olli Rows' };
+let erReady = null;
+function erWorld() {
+  erReady ??= (async () => {
+    const now = Date.now();
+    const b = db.batch();
+    b.set(db.doc(`orgs/${ER_ORG}`), { name: 'Rows DSP', createdBy: OWNER.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+    b.set(db.doc(`orgs/${ER_ORG}/stations/${ER_ST}`), { name: 'Rows station', code: 'DRO1', createdAt: now });
+    for (const [p, role] of [[ER_MGR, 'manager'], [ER_NEW, 'driver'], [ER_OLD, 'driver']]) {
+      const u = await auth.createUser({ email: p.email, password: p.password, displayName: p.name });
+      p.uid = u.uid;
+      b.set(db.doc(`orgs/${ER_ORG}/members/${p.uid}`), { role, stationIds: [ER_ST], email: p.email, name: p.name, joinedAt: now });
+      b.set(db.doc(`users/${p.uid}`), { orgIds: [ER_ORG], orgId: ER_ORG, email: p.email, name: p.name });
+    }
+    b.set(db.doc(`orgs/${ER_ORG}/vehicles/${ER_VAN}`), { name: '', plate: 'ROWS 1', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: ER_ST, createdAt: now, createdBy: OWNER.uid, scanId: null });
+    b.set(db.doc(`orgs/${ER_ORG}/driverRecords/${ER_OLD.uid}`), { stationId: ER_ST, createdAt: now, updatedAt: now, updatedByName: ER_MGR.name, emergencyName: 'Uta Rows', emergencyPhone: '+49 151 000111' });
+    await b.commit();
+  })();
+  return erReady;
+}
+async function erPage(who, path, colorScheme = 'light') {
+  await erWorld();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', colorScheme });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await signIn(page, who);
+  await visible(page, 'Account').waitFor({ timeout: 60_000 });
+  await page.goto(URL0 + path());
+  return { ctx, page, errors };
+}
+/** The framed box a heading sits in (a card, or a row): how high it is and what it says. */
+const boxAt = (page, title) => page.locator(`text="${title}" >> visible=true`).first().evaluate((el) => {
+  let b = el;
+  while (!parseFloat(getComputedStyle(b).borderTopWidth)) b = b.parentElement;
+  return { high: Math.round(b.getBoundingClientRect().height), says: b.innerText.trim().replace(/\s*\n\s*/g, ' | ') };
+});
+// Each part of the record with the start of its explanation, in the page's order.
+const ER_PARTS = [['Driving licence', 'Licence classes and the date'], ['Employment', 'Contract, start date'], ['Briefings', 'When they were briefed'], ['Emergency contact', 'Who to call after an accident'], ['Notes', 'Anything else to remember']];
+
+test('A1: a manager sees each empty part of a driver\'s record as one row: its name and "Add"', async () => {
+  const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_NEW.uid}`);
+  try {
+    await button(page, 'Record a licence check').waitFor({ timeout: 60_000 });
+    for (const [title, explanation] of ER_PARTS) {
+      const box = await boxAt(page, title);
+      assert.equal(box.says, `${title} | Add`, title);
+      assert.ok(box.high <= 64, `${title} is one row (${box.high} px high)`);
+      assert.equal(await page.locator(`text=${explanation} >> visible=true`).count(), 0, `${title}: the explanation waits until it's opened`);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('A2: "Add" opens an empty part as before, with its explanation above the fields; Cancel and Save work as before', async () => {
+  const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_NEW.uid}`);
+  try {
+    await button(page, 'Record a licence check').waitFor({ timeout: 60_000 });
+    const adds = page.locator('[role=button] >> text="Add" >> visible=true');
+    assert.equal(await adds.count(), ER_PARTS.length);
+    const explanation = page.locator('text=Who to call after an accident >> visible=true');
+    await adds.nth(3).click(); // Emergency contact
+    await explanation.waitFor({ timeout: 10_000 });
+    const who = page.getByLabel('Who to call', { exact: true }).locator('visible=true');
+    assert.ok((await explanation.boundingBox()).y < (await who.boundingBox()).y, 'the explanation is above the first field');
+    await button(page, 'Cancel').click();
+    assert.equal((await boxAt(page, 'Emergency contact')).says, 'Emergency contact | Add');
+    await adds.nth(3).click();
+    await who.fill('Nora Rows');
+    await page.getByLabel('Phone', { exact: true }).locator('visible=true').fill('+49 151 000222');
+    await button(page, 'Save').click();
+    await until(async () => (await db.doc(`orgs/${ER_ORG}/driverRecords/${ER_NEW.uid}`).get()).data()?.emergencyName === 'Nora Rows' || null, 30_000, 'the contact to be saved');
+    await until(async () => /Nora Rows.*000222/.test((await boxAt(page, 'Emergency contact')).says) || null, 30_000, 'the contact on the page');
+    assert.match((await boxAt(page, 'Emergency contact')).says, /^Emergency contact \| Edit \|/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('A3: filled parts, licence checks, "Coming up" and incidents look as before; the driver\'s own page and the van\'s Details too', async () => {
+  const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_OLD.uid}`);
+  try {
+    await button(page, 'Record a licence check').waitFor({ timeout: 60_000 });
+    await visible(page, 'Uta Rows').waitFor({ timeout: 30_000 });
+    assert.match((await boxAt(page, 'Emergency contact')).says, /^Emergency contact \| Edit \| Who to call \| Uta Rows \| Phone \|/);
+    assert.match((await boxAt(page, 'Licence checks')).says, /someone looks at the original licence.*No check recorded yet.*Record a licence check/);
+    assert.match((await boxAt(page, 'Coming up')).says, /Licence check/);
+    assert.match((await boxAt(page, 'Incidents')).says, /Nothing recorded.*Add an incident/);
+    // The van's Details tab keeps each empty part with its explanation.
+    await page.goto(`${URL0}/vehicle/${ER_VAN}?tab=details`);
+    await visible(page, 'Owned, leased, rented or financed').waitFor({ timeout: 60_000 });
+    assert.match((await boxAt(page, 'Contract')).says, /^Contract \| Add \| Owned, leased/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+  // The driver sees what's filled in, and no empty rows or "Add".
+  const own = await erPage(ER_OLD, () => `/person/${ER_OLD.uid}`);
+  try {
+    await visible(own.page, 'Uta Rows').waitFor({ timeout: 60_000 });
+    assert.equal(await own.page.locator('[role=button] >> text="Add" >> visible=true').count(), 0);
+    assert.equal(await own.page.locator('text="Employment" >> visible=true').count(), 0);
+    assert.deepEqual(own.errors, []);
+  } finally { await own.ctx.close(); }
+});
+
 /* ---------- Cause 1 of the blind test (26 Nov 2026): the walk-around camera finishes safely ---------- */
 // Criteria A1–A6 (pull request "Camera: nothing lost, saved once"). Each test failed on the app before the fix.
 // The photos are taken through the real camera screen with Chrome's fake camera; the vans' plates say QUIET so
@@ -1304,6 +1413,64 @@ test('cause 3a (1d): a van that got another driver after the photos were taken s
   } finally { await ctx.close(); }
 });
 
+/* ---------- Design, 26 Dec 2026: thin grey frames round what only informs ---------- */
+// Criteria A4 and A5 (pull request "Thin grey frames"). The company is the one of the empty rows above.
+
+/** The frame of the box a text sits in, as drawn: width, line, colour and corner. */
+const frameOf = (locator) => locator.first().evaluate((el) => {
+  let b = el;
+  while (!parseFloat(getComputedStyle(b).borderTopWidth)) b = b.parentElement;
+  const s = getComputedStyle(b);
+  return `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor} ${s.borderTopLeftRadius}`;
+});
+const THIN = { light: '1px solid rgb(205, 209, 215) 8px', dark: '1px solid rgb(56, 61, 69) 8px' };
+
+test('A4: cards and list rows have a thin light grey frame with rounder corners, in dark mode too', async () => {
+  for (const scheme of ['light', 'dark']) {
+    const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_OLD.uid}`, scheme);
+    try {
+      const of = (text) => frameOf(page.locator(`text=${text} >> visible=true`));
+      await visible(page, 'Uta Rows').waitFor({ timeout: 60_000 });
+      for (const box of ['"Licence checks"', '"Emergency contact"', '"Incidents"', '"Employment"']) assert.equal(await of(box), THIN[scheme], `${scheme}: ${box}`);
+      await page.goto(`${URL0}/`);
+      await visible(page, 'No walk-around yet').waitFor({ timeout: 60_000 });
+      assert.equal(await of('"No walk-around yet"'), THIN[scheme], `${scheme}: the van's row on Fleet`);
+      await page.goto(`${URL0}/people`);
+      await visible(page, 'Driver sign-up link').waitFor({ timeout: 60_000 });
+      assert.equal(await of('"Driver sign-up link"'), THIN[scheme], `${scheme}: the driver link's card`);
+      // The fleet manager's row is a filled one: its own frame, not one of a box round it (blind test, 26 Dec 2026).
+      const boss = page.locator(`[aria-label="${ER_MGR.name}, Fleet manager, open"] >> visible=true`).first();
+      await boss.waitFor({ timeout: 60_000 });
+      assert.equal(await boss.evaluate((b) => { const s = getComputedStyle(b); return `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor} ${s.borderTopLeftRadius}`; }),
+        THIN[scheme], `${scheme}: the fleet manager's row on People`);
+      await page.goto(`${URL0}/data`);
+      await visible(page, 'new damage').waitFor({ timeout: 60_000 });
+      assert.equal(await of('"new damage"'), THIN[scheme], `${scheme}: the numbers on Data`);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
+test('A5: buttons, tabs, filters, text boxes, yellow panels and red warnings keep their frames', async () => {
+  const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_OLD.uid}`);
+  try {
+    const of = (text) => frameOf(page.locator(`text=${text} >> visible=true`));
+    const black = '2px solid rgb(0, 0, 0) 4px';
+    await visible(page, 'Uta Rows').waitFor({ timeout: 60_000 });
+    assert.equal(await of('"Add an incident"'), black, 'a button');
+    assert.equal(await of('"Record"'), black, 'the page\'s tabs');
+    assert.equal(await of('"Fill in from a document"'), black, 'the yellow panel');
+    assert.equal(await of('"Coming up"'), '2px solid rgb(196, 42, 31) 4px', 'a red warning');
+    await page.goto(`${URL0}/`);
+    await visible(page, 'No walk-around yet').waitFor({ timeout: 60_000 });
+    assert.equal(await frameOf(page.locator('input >> visible=true')), black, 'a text box');
+    await page.goto(`${URL0}/data`);
+    await visible(page, 'new damage').waitFor({ timeout: 60_000 });
+    assert.equal(await of('"30 days"'), black, 'a filter');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
 // ---------- Blind test, 26 Nov 2026, cause 2: what each role sees (the server refuses the rest: tests/history.test.mjs) ----------
 // A company of its own: a fleet manager, Ada (has van RW 1) and Ben (no van) at one station; Ada's walk-around, her
 // damage check still waiting for close-ups, and a check whose review is finished.
@@ -1473,6 +1640,157 @@ test('cause 3a (F01): a refuel of a van the driver no longer has opens, says so,
     await button(ben.page, 'Cancel the refuel').click();
     await until(async () => (await db.doc(`orgs/${RW_ORG}/purchases/${id}`).get()).data().status === 'cancelled' || null, 60_000, 'the cancel');
   } finally { await ben.ctx.close(); }
+});
+
+/* ---------- Design, 26 Dec 2026: on a computer the menu is at the side ---------- */
+// Criteria A6–A10 (pull request "Computer layout"). A company of its own: a fleet manager with two vans at the station,
+// one of them with a driver, and an app creator viewing it as that manager (for the "viewing as" strip).
+
+const WD_ORG = 'wideOrg', WD_ST = 'wideSt', WD_OWN = 'wideOwn';
+const WD_MGR = { email: 'wanda.wide@example.com', password: 'wide-pass-1', name: 'Wanda Wide' };
+const WD_DRV = { email: 'will.wide@example.com', password: 'wide-pass-2', name: 'Will Wide' };
+const WD_CR = { email: 'cleo.wide@example.com', password: 'wide-pass-3', name: 'Cleo Wide' };
+let wdReady = null;
+function wdWorld() {
+  wdReady ??= (async () => {
+    const now = Date.now();
+    for (const p of [WD_MGR, WD_DRV, WD_CR]) p.uid = (await auth.createUser({ email: p.email, password: p.password, displayName: p.name })).uid;
+    await auth.setCustomUserClaims(WD_CR.uid, { creator: true });
+    const b = db.batch();
+    b.set(db.doc(`orgs/${WD_ORG}`), { name: 'Wide DSP', createdBy: WD_MGR.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+    b.set(db.doc(`orgs/${WD_ORG}/stations/${WD_ST}`), { name: 'Wide station', code: 'DWD1', createdAt: now });
+    for (const [p, role] of [[WD_MGR, 'manager'], [WD_DRV, 'driver']]) {
+      b.set(db.doc(`orgs/${WD_ORG}/members/${p.uid}`), { role, stationIds: [WD_ST], email: p.email, name: p.name, joinedAt: now });
+      b.set(db.doc(`users/${p.uid}`), { orgIds: [WD_ORG], orgId: WD_ORG, email: p.email, name: p.name });
+    }
+    const van = (plate) => ({ name: '', plate, cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: WD_ST, createdAt: now, createdBy: WD_MGR.uid });
+    b.set(db.doc(`orgs/${WD_ORG}/vehicles/wideV1`), { ...van('WIDE 1'), assignedTo: { assignmentId: 'wideA1', driverId: WD_DRV.uid, since: now - 3600_000, kmStart: null } });
+    b.set(db.doc(`orgs/${WD_ORG}/vehicles/wideV2`), van('WIDE 2'));
+    b.set(db.doc(`orgs/${WD_ORG}/assignments/wideA1`), {
+      vehicleId: 'wideV1', vehicleName: 'WIDE 1', plate: 'WIDE 1', driverId: WD_DRV.uid, driverName: WD_DRV.name, stationId: WD_ST, start: now - 3600_000, end: null,
+      startedBy: WD_MGR.uid, startedByName: WD_MGR.name, endedBy: null, endedByName: null, endReason: null, createdAt: now - 3600_000,
+    });
+    b.set(db.doc(`orgs/${WD_OWN}`), { name: 'Wide Home', createdBy: WD_CR.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+    b.set(db.doc(`orgs/${WD_OWN}/members/${WD_CR.uid}`), { role: 'owner', stationIds: [], email: WD_CR.email, name: WD_CR.name, joinedAt: now });
+    b.set(db.doc(`users/${WD_CR.uid}`), { orgIds: [WD_OWN], orgId: WD_OWN, email: WD_CR.email, name: WD_CR.name, viewAs: { org: WD_ORG, role: 'manager', st: WD_ST } });
+    await b.commit();
+  })();
+  return wdReady;
+}
+/** Signed in on Fleet in a window of the given size; `lang` as chosen on this device. */
+async function wdPage(who, { width = 1280, height = 900, lang } = {}) {
+  await wdWorld();
+  const ctx = await browser.newContext({ viewport: { width, height }, locale: 'en-GB' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(`${URL0}/sign-in`);
+  if (lang) { await page.evaluate((l) => localStorage.setItem('fc.lang', l), lang); await page.goto(`${URL0}/sign-in`); }
+  await page.locator('input[type=email] >> visible=true').fill(who.email);
+  await page.locator('input[type=password] >> visible=true').fill(who.password);
+  await page.locator('input[type=password] >> visible=true').press('Enter');
+  await page.locator('input[type=password] >> visible=true').first().waitFor({ state: 'hidden', timeout: 60_000 });
+  await visible(page, 'WIDE 1').waitFor({ timeout: 60_000 });
+  return { ctx, page, errors };
+}
+/** The menu (the tabs with icons): where its box is, and whether its tabs stand one under the other or side by side. */
+const menuOf = (page) => page.evaluate(() => {
+  const list = [...document.querySelectorAll('[role=tablist]')].find((l) => l.querySelector('[role=tab] svg') && l.getBoundingClientRect().width);
+  const box = list.parentElement.getBoundingClientRect();
+  const tabs = [...list.querySelectorAll('[role=tab]')].map((t) => t.getBoundingClientRect()).filter((r) => r.width);
+  return { x: Math.round(box.x), y: Math.round(box.y), wide: Math.round(box.width), high: Math.round(box.height),
+    column: tabs.length > 1 && tabs.every((r) => Math.abs(r.x - tabs[0].x) < 2), row: tabs.length > 1 && tabs.every((r) => Math.abs(r.y - tabs[0].y) < 2) };
+});
+/** The vans' cards on Fleet, in the page's order: left edge and top. */
+const vanCards = (page) => page.locator('[role=button][aria-label^="WIDE "] >> visible=true').evaluateAll((els) => els.map((e) => {
+  const r = e.getBoundingClientRect();
+  return { x: Math.round(r.x), y: Math.round(r.y), wide: Math.round(r.width) };
+}));
+const sideBySide = (c) => c.length === 2 && c[0].y === c[1].y && c[0].x !== c[1].x;
+const oneColumn = (c) => c.length > 0 && c.every((v) => v.x === c[0].x) && c.every((v, i) => !i || v.y > c[i - 1].y);
+
+test('A6: in a window 840 or wider the menu is at the side (left; right in Arabic and Persian), for managers and drivers', async () => {
+  for (const who of [WD_MGR, WD_DRV]) {
+    const { ctx, page, errors } = await wdPage(who);
+    try {
+      for (const width of [1280, 840]) {
+        await page.setViewportSize({ width, height: 900 });
+        await until(async () => (await menuOf(page)).column || null, 10_000, `the side menu at ${width}`);
+        const m = await menuOf(page);
+        assert.deepEqual([m.x, m.y, m.wide, m.high], [0, 0, 200, 900], `${who.name} at ${width}`);
+      }
+      await page.setViewportSize({ width: 839, height: 900 });
+      await until(async () => (await menuOf(page)).row || null, 10_000, 'the bottom menu at 839');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+  for (const lang of ['ar', 'fa']) {
+    const { ctx, page, errors } = await wdPage(WD_MGR, { lang });
+    try {
+      assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl', lang);
+      const m = await menuOf(page);
+      assert.deepEqual([m.x, m.wide, m.column], [1080, 200, true], `${lang}: the menu on the right`);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
+test('A7: with two vans or more they stand two to a row from 1000 wide; with one van, or narrower, in one column', async () => {
+  const { ctx, page, errors } = await wdPage(WD_MGR);
+  try {
+    for (const width of [1280, 1000]) {
+      await page.setViewportSize({ width, height: 900 });
+      await until(async () => sideBySide(await vanCards(page)) || null, 10_000, `two columns at ${width}`);
+      const [a, b] = await vanCards(page);
+      assert.equal(a.wide, b.wide, `both as wide at ${width}`);
+      assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width, `nothing wider than the window at ${width}`);
+    }
+    await page.setViewportSize({ width: 999, height: 900 });
+    await until(async () => oneColumn(await vanCards(page)) || null, 10_000, 'one column at 999');
+    assert.equal((await vanCards(page)).length, 2);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+  const own = await wdPage(WD_DRV);
+  try {
+    const cards = await vanCards(own.page);
+    assert.equal(cards.length, 1);
+    assert.ok(cards[0].wide > 700, `one van keeps the whole column (${cards[0].wide} px)`);
+    assert.deepEqual(own.errors, []);
+  } finally { await own.ctx.close(); }
+});
+
+test('A8: a phone keeps the bottom menu and one column, also sideways in the browser', async () => {
+  for (const [width, height] of [[390, 844], [932, 430]]) {
+    const { ctx, page, errors } = await wdPage(WD_MGR, { width, height });
+    try {
+      const m = await menuOf(page);
+      assert.deepEqual([m.x, m.wide, m.row], [0, width, true], `${width}×${height}: the menu at the bottom`);
+      assert.equal(m.y + m.high, height, `${width}×${height}`);
+      assert.ok(oneColumn(await vanCards(page)), `${width}×${height}: one column`);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
+test('A9: the "viewing as" strip still shows at the bottom: above the menu on a phone, across the foot of the window on a computer', async () => {
+  const { ctx, page, errors } = await wdPage(WD_CR, { width: 390, height: 844 });
+  try {
+    await visible(page, 'Back to me').waitFor({ timeout: 30_000 });
+    const strip = () => page.locator('[role=button] >> text="Back to me" >> visible=true').first().evaluate((el) => {
+      let s = el;
+      while (getComputedStyle(s).backgroundColor !== 'rgb(226, 255, 28)') s = s.parentElement;
+      const r = s.getBoundingClientRect();
+      return { x: Math.round(r.x), wide: Math.round(r.width), top: Math.round(r.top), foot: Math.round(r.bottom) };
+    });
+    let [s, menu] = [await strip(), await menuOf(page)];
+    assert.deepEqual([s.x, s.wide, s.foot], [0, 390, menu.y], 'phone: across, right above the menu');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await until(async () => (await menuOf(page)).column || null, 10_000, 'the side menu');
+    [s, menu] = [await strip(), await menuOf(page)];
+    assert.deepEqual([s.x, s.wide, s.foot], [0, 1280, 900], 'computer: across the foot of the window');
+    assert.equal(menu.high, s.top, 'the menu ends where the strip starts');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
 });
 
 // ---------- Blind test, 26 Nov 2026, cause 3b: what happened meanwhile, offline, in another tab ----------

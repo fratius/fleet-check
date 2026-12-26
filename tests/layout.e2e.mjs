@@ -204,8 +204,9 @@ async function rightToLeftDetails(page, code) {
  */
 async function desktopTabNames(page, code) {
   const tabs = await page.evaluate(() => {
-    const bar = [...document.querySelectorAll('[role=tablist]')].find((l) => l.getBoundingClientRect().top > innerHeight - 120);
-    return [...bar.querySelectorAll('[role=tab]')].map((tab) => {
+    // The app's own menu: the tabs with icons (at the side on a computer since 26 Dec 2026, at the bottom before).
+    const bar = [...document.querySelectorAll('[role=tablist]')].find((l) => l.querySelector('[role=tab] svg') && l.getBoundingClientRect().width);
+    return [...bar.querySelectorAll('[role=tab]')].filter((tab) => tab.getBoundingClientRect().width).map((tab) => {
       const icon = tab.querySelector('svg')?.getBoundingClientRect();
       // The name, not the count badge that sits on the icon.
       const name = [...tab.querySelectorAll('div[dir="auto"]')].find((e) => e.textContent.trim() && !/^[\d٠-٩۰-۹]+\+?$/.test(e.textContent.trim()));
