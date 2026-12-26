@@ -403,7 +403,7 @@ function BossRow({ m, label }: { m: Member; label: string }) {
   const fg = c.paper, sub = c.dark ? '#565C66' : '#B9BEC7';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('{name}, {role}, open', { name: m.name, role: label })} onPress={() => router.push(`/person/${m.uid}`)}
-      style={({ pressed }) => ({ backgroundColor: c.ink, borderRadius: 4, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.85 : 1 })}>
+      style={({ pressed }) => ({ backgroundColor: c.ink, ...frame(c), padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.85 : 1 })}>
       <View style={{ width: 46, height: 46, borderRadius: 4, backgroundColor: MARKER, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontFamily: F.condBold, fontSize: hs(21), color: '#000' }}>{initials(m.name)}</Text>
       </View>
