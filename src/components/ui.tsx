@@ -3,13 +3,14 @@ import { useScrollToTop } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
-  useColorScheme, useWindowDimensions, type PressableProps, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
+  useColorScheme, type PressableProps, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import RNSvg, { Circle, Line, Path, SvgXml } from 'react-native-svg';
 
 import { GONE, photoLookup, photoUrl } from '@/lib/images';
 import { comma, fmtTime, lang, loc, t } from '@/lib/i18n';
+import { usePageWidth } from '@/lib/layout';
 
 export const MARKER = '#E2FF1C';
 const LIGHT = { page: '#ECEEF1', paper: '#FFFFFF', ink: '#000000', ink2: '#565C66', rule: '#CDD1D7', alert: '#C42A1F', ok: '#1B7A3B', amber: '#8A5A00', warn: '#D9480F' };
@@ -320,7 +321,7 @@ export function SearchBox({ value, onChange, placeholder, label, caps }: { value
  */
 export function PageHead({ title, hint, action }: { title: string; hint?: React.ReactNode; action?: React.ReactNode }) {
   const fonts = useFontsReady();
-  const { width: win } = useWindowDimensions();
+  const win = usePageWidth();
   const word = Math.max(0, ...title.split(/\s+/).map((w) => textWidth(w, F.cond, hs(36), fonts))) + 4;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
@@ -467,7 +468,7 @@ function TabCell({ label, n, on, first, count, onPress }: { label: string; n: nu
   const [measured, setW] = useState(0);
   // The cell's width as laid out, but never more than its share of the window: a page that lays the switch out
   // while it is still loading may report no width or a stale one, and isn't laid out again.
-  const { width: win } = useWindowDimensions();
+  const win = usePageWidth();
   const w = Math.min(measured > 0 ? measured : Infinity, (Math.min(win, 1400) - 36) / Math.max(1, count));
   const fonts = useFontsReady();
   // Long names (in some languages) wrap, and the count goes under the name; a single long word is drawn smaller.
@@ -495,7 +496,7 @@ const TAB_MIN = 12;
 export function Tabs<K extends string>({ value, onChange, items }: { value: K; onChange: (k: K) => void; items: [K, string, number | null][] }) {
   const c = useColors();
   const [w, setW] = useState(0);
-  const { width: win } = useWindowDimensions();
+  const win = usePageWidth();
   const fonts = useFontsReady();
   // As many tabs in a row as fit with every name at TAB_MIN or more ("Transporter", "Combustibil, spălare" were
   // drawn at 10 px with five in a row); the others go on the next row.

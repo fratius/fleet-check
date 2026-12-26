@@ -1475,6 +1475,157 @@ test('cause 3a (F01): a refuel of a van the driver no longer has opens, says so,
   } finally { await ben.ctx.close(); }
 });
 
+/* ---------- Design, 26 Dec 2026: on a computer the menu is at the side ---------- */
+// Criteria A6–A10 (pull request "Computer layout"). A company of its own: a fleet manager with two vans at the station,
+// one of them with a driver, and an app creator viewing it as that manager (for the "viewing as" strip).
+
+const WD_ORG = 'wideOrg', WD_ST = 'wideSt', WD_OWN = 'wideOwn';
+const WD_MGR = { email: 'wanda.wide@example.com', password: 'wide-pass-1', name: 'Wanda Wide' };
+const WD_DRV = { email: 'will.wide@example.com', password: 'wide-pass-2', name: 'Will Wide' };
+const WD_CR = { email: 'cleo.wide@example.com', password: 'wide-pass-3', name: 'Cleo Wide' };
+let wdReady = null;
+function wdWorld() {
+  wdReady ??= (async () => {
+    const now = Date.now();
+    for (const p of [WD_MGR, WD_DRV, WD_CR]) p.uid = (await auth.createUser({ email: p.email, password: p.password, displayName: p.name })).uid;
+    await auth.setCustomUserClaims(WD_CR.uid, { creator: true });
+    const b = db.batch();
+    b.set(db.doc(`orgs/${WD_ORG}`), { name: 'Wide DSP', createdBy: WD_MGR.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+    b.set(db.doc(`orgs/${WD_ORG}/stations/${WD_ST}`), { name: 'Wide station', code: 'DWD1', createdAt: now });
+    for (const [p, role] of [[WD_MGR, 'manager'], [WD_DRV, 'driver']]) {
+      b.set(db.doc(`orgs/${WD_ORG}/members/${p.uid}`), { role, stationIds: [WD_ST], email: p.email, name: p.name, joinedAt: now });
+      b.set(db.doc(`users/${p.uid}`), { orgIds: [WD_ORG], orgId: WD_ORG, email: p.email, name: p.name });
+    }
+    const van = (plate) => ({ name: '', plate, cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: WD_ST, createdAt: now, createdBy: WD_MGR.uid });
+    b.set(db.doc(`orgs/${WD_ORG}/vehicles/wideV1`), { ...van('WIDE 1'), assignedTo: { assignmentId: 'wideA1', driverId: WD_DRV.uid, since: now - 3600_000, kmStart: null } });
+    b.set(db.doc(`orgs/${WD_ORG}/vehicles/wideV2`), van('WIDE 2'));
+    b.set(db.doc(`orgs/${WD_ORG}/assignments/wideA1`), {
+      vehicleId: 'wideV1', vehicleName: 'WIDE 1', plate: 'WIDE 1', driverId: WD_DRV.uid, driverName: WD_DRV.name, stationId: WD_ST, start: now - 3600_000, end: null,
+      startedBy: WD_MGR.uid, startedByName: WD_MGR.name, endedBy: null, endedByName: null, endReason: null, createdAt: now - 3600_000,
+    });
+    b.set(db.doc(`orgs/${WD_OWN}`), { name: 'Wide Home', createdBy: WD_CR.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+    b.set(db.doc(`orgs/${WD_OWN}/members/${WD_CR.uid}`), { role: 'owner', stationIds: [], email: WD_CR.email, name: WD_CR.name, joinedAt: now });
+    b.set(db.doc(`users/${WD_CR.uid}`), { orgIds: [WD_OWN], orgId: WD_OWN, email: WD_CR.email, name: WD_CR.name, viewAs: { org: WD_ORG, role: 'manager', st: WD_ST } });
+    await b.commit();
+  })();
+  return wdReady;
+}
+/** Signed in on Fleet in a window of the given size; `lang` as chosen on this device. */
+async function wdPage(who, { width = 1280, height = 900, lang } = {}) {
+  await wdWorld();
+  const ctx = await browser.newContext({ viewport: { width, height }, locale: 'en-GB' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(`${URL0}/sign-in`);
+  if (lang) { await page.evaluate((l) => localStorage.setItem('fc.lang', l), lang); await page.goto(`${URL0}/sign-in`); }
+  await page.locator('input[type=email] >> visible=true').fill(who.email);
+  await page.locator('input[type=password] >> visible=true').fill(who.password);
+  await page.locator('input[type=password] >> visible=true').press('Enter');
+  await page.locator('input[type=password] >> visible=true').first().waitFor({ state: 'hidden', timeout: 60_000 });
+  await visible(page, 'WIDE 1').waitFor({ timeout: 60_000 });
+  return { ctx, page, errors };
+}
+/** The menu (the tabs with icons): where its box is, and whether its tabs stand one under the other or side by side. */
+const menuOf = (page) => page.evaluate(() => {
+  const list = [...document.querySelectorAll('[role=tablist]')].find((l) => l.querySelector('[role=tab] svg') && l.getBoundingClientRect().width);
+  const box = list.parentElement.getBoundingClientRect();
+  const tabs = [...list.querySelectorAll('[role=tab]')].map((t) => t.getBoundingClientRect()).filter((r) => r.width);
+  return { x: Math.round(box.x), y: Math.round(box.y), wide: Math.round(box.width), high: Math.round(box.height),
+    column: tabs.length > 1 && tabs.every((r) => Math.abs(r.x - tabs[0].x) < 2), row: tabs.length > 1 && tabs.every((r) => Math.abs(r.y - tabs[0].y) < 2) };
+});
+/** The vans' cards on Fleet, in the page's order: left edge and top. */
+const vanCards = (page) => page.locator('[role=button][aria-label^="WIDE "] >> visible=true').evaluateAll((els) => els.map((e) => {
+  const r = e.getBoundingClientRect();
+  return { x: Math.round(r.x), y: Math.round(r.y), wide: Math.round(r.width) };
+}));
+const sideBySide = (c) => c.length === 2 && c[0].y === c[1].y && c[0].x !== c[1].x;
+const oneColumn = (c) => c.length > 0 && c.every((v) => v.x === c[0].x) && c.every((v, i) => !i || v.y > c[i - 1].y);
+
+test('A6: in a window 840 or wider the menu is at the side (left; right in Arabic and Persian), for managers and drivers', async () => {
+  for (const who of [WD_MGR, WD_DRV]) {
+    const { ctx, page, errors } = await wdPage(who);
+    try {
+      for (const width of [1280, 840]) {
+        await page.setViewportSize({ width, height: 900 });
+        await until(async () => (await menuOf(page)).column || null, 10_000, `the side menu at ${width}`);
+        const m = await menuOf(page);
+        assert.deepEqual([m.x, m.y, m.wide, m.high], [0, 0, 200, 900], `${who.name} at ${width}`);
+      }
+      await page.setViewportSize({ width: 839, height: 900 });
+      await until(async () => (await menuOf(page)).row || null, 10_000, 'the bottom menu at 839');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+  for (const lang of ['ar', 'fa']) {
+    const { ctx, page, errors } = await wdPage(WD_MGR, { lang });
+    try {
+      assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl', lang);
+      const m = await menuOf(page);
+      assert.deepEqual([m.x, m.wide, m.column], [1080, 200, true], `${lang}: the menu on the right`);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
+test('A7: with two vans or more they stand two to a row from 1000 wide; with one van, or narrower, in one column', async () => {
+  const { ctx, page, errors } = await wdPage(WD_MGR);
+  try {
+    for (const width of [1280, 1000]) {
+      await page.setViewportSize({ width, height: 900 });
+      await until(async () => sideBySide(await vanCards(page)) || null, 10_000, `two columns at ${width}`);
+      const [a, b] = await vanCards(page);
+      assert.equal(a.wide, b.wide, `both as wide at ${width}`);
+      assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width, `nothing wider than the window at ${width}`);
+    }
+    await page.setViewportSize({ width: 999, height: 900 });
+    await until(async () => oneColumn(await vanCards(page)) || null, 10_000, 'one column at 999');
+    assert.equal((await vanCards(page)).length, 2);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+  const own = await wdPage(WD_DRV);
+  try {
+    const cards = await vanCards(own.page);
+    assert.equal(cards.length, 1);
+    assert.ok(cards[0].wide > 700, `one van keeps the whole column (${cards[0].wide} px)`);
+    assert.deepEqual(own.errors, []);
+  } finally { await own.ctx.close(); }
+});
+
+test('A8: a phone keeps the bottom menu and one column, also sideways in the browser', async () => {
+  for (const [width, height] of [[390, 844], [932, 430]]) {
+    const { ctx, page, errors } = await wdPage(WD_MGR, { width, height });
+    try {
+      const m = await menuOf(page);
+      assert.deepEqual([m.x, m.wide, m.row], [0, width, true], `${width}×${height}: the menu at the bottom`);
+      assert.equal(m.y + m.high, height, `${width}×${height}`);
+      assert.ok(oneColumn(await vanCards(page)), `${width}×${height}: one column`);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
+test('A9: the "viewing as" strip still shows at the bottom: above the menu on a phone, across the foot of the window on a computer', async () => {
+  const { ctx, page, errors } = await wdPage(WD_CR, { width: 390, height: 844 });
+  try {
+    await visible(page, 'Back to me').waitFor({ timeout: 30_000 });
+    const strip = () => page.locator('[role=button] >> text="Back to me" >> visible=true').first().evaluate((el) => {
+      let s = el;
+      while (getComputedStyle(s).backgroundColor !== 'rgb(226, 255, 28)') s = s.parentElement;
+      const r = s.getBoundingClientRect();
+      return { x: Math.round(r.x), wide: Math.round(r.width), top: Math.round(r.top), foot: Math.round(r.bottom) };
+    });
+    let [s, menu] = [await strip(), await menuOf(page)];
+    assert.deepEqual([s.x, s.wide, s.foot], [0, 390, menu.y], 'phone: across, right above the menu');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await until(async () => (await menuOf(page)).column || null, 10_000, 'the side menu');
+    [s, menu] = [await strip(), await menuOf(page)];
+    assert.deepEqual([s.x, s.wide, s.foot], [0, 1280, 900], 'computer: across the foot of the window');
+    assert.equal(menu.high, s.top, 'the menu ends where the strip starts');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
 // ---------- Blind test, 26 Nov 2026, cause 3b: what happened meanwhile, offline, in another tab ----------
 // A company of its own: an owner, a fleet manager, drivers Ali, Ben and Cem at station 1, Dev with van B-SB 3 and a
 // refused wash, a second station; vans B-SB 1 to B-SB 5 (B-SB 5 with a damage check waiting for review).

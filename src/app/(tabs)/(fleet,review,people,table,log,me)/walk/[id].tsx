@@ -1,11 +1,12 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { CompareCard, DriverCompareCard } from '@/components/compare';
 import { KeepCard, useMediaGone } from '@/components/keep';
 import { Button, Card, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors } from '@/components/ui';
 import { comma, t, tp } from '@/lib/i18n';
+import { usePageWidth } from '@/lib/layout';
 import { useWhoDid } from '@/lib/names';
 import { watchWalk } from '@/lib/people';
 import { Opening, Unavailable, useOffline } from '@/components/unavailable';
@@ -18,7 +19,7 @@ export default function WalkScreen() {
   const whoDid = useWhoDid();
   const c = useColors();
   const gone = useMediaGone();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const loadedW = s.walks.find((x) => x.id === id);
   // Older walk-arounds (linked from a van's history) and any opened by a link aren't among the ones the app keeps
   // loaded: asked for at once, so a refusal shows within seconds (blind test, cause 5).
