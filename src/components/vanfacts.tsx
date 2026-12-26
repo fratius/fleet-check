@@ -117,48 +117,54 @@ export function show(f: FieldSpec, x: unknown): string {
 }
 
 /** One section: its facts as a label-and-value grid, and an Edit button for those who may change it. */
-export function FactSection({ title, note, fields, values, canEdit, onSave, empty, check, children }: {
+export function FactSection({ title, note, fields, values, canEdit, onSave, empty, check, compact, children }: {
   title: string; note?: string; fields: FieldSpec[]; values: Vals | null | undefined; canEdit: boolean;
   onSave: (patch: Vals) => Promise<void>; empty: string;
   /** What's wrong with the edited values before they're saved, or null. */
   check?: (out: Vals) => string | null;
+  /** With nothing filled in, one row: the name and "Add". The explanation then shows above the fields. */
+  compact?: boolean;
   children?: React.ReactNode;
 }) {
   const c = useColors();
   const [editing, setEditing] = useState(false);
   const shown = fields.filter((f) => (!f.show || f.show(values || {})) && filled(get(values, f.key)));
   if (!shown.length && !canEdit) return null;
+  const bare = compact && !shown.length && !editing && !children;
   return (
     <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, borderBottomWidth: 1, borderColor: c.rule }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, borderBottomWidth: bare ? 0 : 1, borderColor: c.rule }}>
         <View style={{ flex: 1 }}>
           <T v="h3">{title}</T>
-          {note ? <T v="small">{note}</T> : null}
+          {note && !bare ? <T v="small">{note}</T> : null}
         </View>
         {canEdit && !editing ? <Button small v="link" title={shown.length ? t('Edit') : t('Add')} onPress={() => setEditing(true)} /> : null}
       </View>
-      <View style={{ padding: 12 }}>
-        {editing ? <Editor fields={fields} values={values} check={check} onCancel={() => setEditing(false)} onSave={async (p) => { await onSave(p); setEditing(false); }} />
-          : shown.length ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 16 }}>
-              {shown.map((f) => {
-                const val = show(f, get(values, f.key));
-                const wide = f.kind === 'long' || f.kind === 'multi' || val.length > 22;
-                return (
-                  <View key={f.key} style={{ width: wide ? '100%' : '46%', minWidth: 130, flexGrow: 1, gap: 1 }}>
-                    <T v="small">{t(f.label)}</T>
-                    {f.kind === 'phone' ? (
-                      <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`tel:${val.replace(/[^\d+]/g, '')}`).catch(() => {})}>
-                        <Text style={{ fontFamily: F.semi, fontSize: 17, color: c.ink, textDecorationLine: 'underline' }}>{val}</Text>
-                      </Pressable>
-                    ) : <Text selectable style={{ fontFamily: f.key === 'vin' ? F.cond : F.medium, fontSize: f.key === 'vin' ? 19 : 16, letterSpacing: f.key === 'vin' ? 1 : 0, color: c.ink }}>{val}</Text>}
-                  </View>
-                );
-              })}
-            </View>
-          ) : <T v="hint">{empty}</T>}
-        {children}
-      </View>
+      {bare ? null : (
+        <View style={{ padding: 12 }}>
+          {compact && editing && !shown.length ? <T v="hint" style={{ marginBottom: 10 }}>{empty}</T> : null}
+          {editing ? <Editor fields={fields} values={values} check={check} onCancel={() => setEditing(false)} onSave={async (p) => { await onSave(p); setEditing(false); }} />
+            : shown.length ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 16 }}>
+                {shown.map((f) => {
+                  const val = show(f, get(values, f.key));
+                  const wide = f.kind === 'long' || f.kind === 'multi' || val.length > 22;
+                  return (
+                    <View key={f.key} style={{ width: wide ? '100%' : '46%', minWidth: 130, flexGrow: 1, gap: 1 }}>
+                      <T v="small">{t(f.label)}</T>
+                      {f.kind === 'phone' ? (
+                        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`tel:${val.replace(/[^\d+]/g, '')}`).catch(() => {})}>
+                          <Text style={{ fontFamily: F.semi, fontSize: 17, color: c.ink, textDecorationLine: 'underline' }}>{val}</Text>
+                        </Pressable>
+                      ) : <Text selectable style={{ fontFamily: f.key === 'vin' ? F.cond : F.medium, fontSize: f.key === 'vin' ? 19 : 16, letterSpacing: f.key === 'vin' ? 1 : 0, color: c.ink }}>{val}</Text>}
+                    </View>
+                  );
+                })}
+              </View>
+            ) : <T v="hint">{empty}</T>}
+          {children}
+        </View>
+      )}
     </View>
   );
 }

@@ -379,6 +379,11 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 9.17 (23 Dec 2026, blind test) The incident form suggests a van and says who had it for the time that was entered.
   With no time it says only what holds for the whole day: with two vans that day it suggests none, and it never names
   another driver for a van this driver had for part of that day.
+- MUST 9.18 (26 Dec 2026, product owner: design) On a driver's page, managers and owners see each empty part of the
+  record (driving licence, employment, briefings, emergency contact, notes) as one row: its name and "Add".
+- MUST 9.19 (26 Dec 2026) "Add" opens the part as before, with its explanation above the fields; Save and Cancel as before.
+- MUST 9.20 (26 Dec 2026) Filled-in parts, licence checks, "Coming up" and incidents look as they did. Drivers see their
+  own record as before: what is filled in, with nothing to add.
 
 ## 10. Data tab
 

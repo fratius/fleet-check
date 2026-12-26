@@ -76,11 +76,11 @@ export function DriverRecordView({ m, incidents }: { m: Member; incidents: Incid
       {/* Without a connection, and never seen on this phone: not known, rather than nothing. */}
       {me && !s.staff && !rec && s.offlineAt != null ? <NotYet /> : null}
       <LicenceChecks m={m} rec={rec} canCheck={canEdit} months={months} />
-      <FactSection title={t('Driving licence')} fields={LICENCE} values={values} canEdit={canEdit} onSave={save} empty={t('Licence classes and the date the licence runs out. No licence number or copy: that isn\'t needed.')} />
-      <FactSection title={t('Employment')} fields={WORK} values={values} canEdit={canEdit} onSave={save} empty={t('Contract, start date and, when they leave, the last working day.')} />
-      <FactSection title={t('Briefings')} note={t('The yearly safety briefing shows as a deadline.')} fields={TRAINING} values={values} canEdit={canEdit} onSave={save} empty={t('When they were briefed on the vans, and the last yearly safety briefing.')} />
-      <FactSection title={t('Emergency contact')} fields={EMERGENCY} values={values} canEdit={canEdit} onSave={save} empty={t('Who to call after an accident.')} />
-      {!me ? <FactSection title={t('Notes')} fields={NOTES} values={values} canEdit={canEdit} onSave={save} empty={t('Anything else to remember about working with them.')} /> : null}
+      <FactSection compact title={t('Driving licence')} fields={LICENCE} values={values} canEdit={canEdit} onSave={save} empty={t('Licence classes and the date the licence runs out. No licence number or copy: that isn\'t needed.')} />
+      <FactSection compact title={t('Employment')} fields={WORK} values={values} canEdit={canEdit} onSave={save} empty={t('Contract, start date and, when they leave, the last working day.')} />
+      <FactSection compact title={t('Briefings')} note={t('The yearly safety briefing shows as a deadline.')} fields={TRAINING} values={values} canEdit={canEdit} onSave={save} empty={t('When they were briefed on the vans, and the last yearly safety briefing.')} />
+      <FactSection compact title={t('Emergency contact')} fields={EMERGENCY} values={values} canEdit={canEdit} onSave={save} empty={t('Who to call after an accident.')} />
+      {!me ? <FactSection compact title={t('Notes')} fields={NOTES} values={values} canEdit={canEdit} onSave={save} empty={t('Anything else to remember about working with them.')} /> : null}
       <Incidents m={m} incidents={incidents} canAdd={canEdit} />
       {rec?.updatedAt && !me ? <T v="small">{rec.updatedByName
         ? t('Last changed {day} by {name}.', { day: new Date(rec.updatedAt).toLocaleDateString(loc()), name: rec.updatedByName })

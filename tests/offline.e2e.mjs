@@ -847,6 +847,115 @@ test('F04: "Use another account" clears the message about the account before', a
 });
 
 
+/* ---------- Design, 26 Dec 2026: the empty parts of a driver's record are one row each ---------- */
+// Criteria A1–A3 (pull request "Driver page: empty parts as one row").
+
+const ER_ORG = 'rowsOrg', ER_ST = 'rowsSt', ER_VAN = 'rowsVan';
+const ER_MGR = { email: 'mira.rows@example.com', password: 'rows-pass-1', name: 'Mira Rows' };
+const ER_NEW = { email: 'nils.rows@example.com', password: 'rows-pass-2', name: 'Nils Rows' };
+const ER_OLD = { email: 'olli.rows@example.com', password: 'rows-pass-3', name: 'Olli Rows' };
+let erReady = null;
+function erWorld() {
+  erReady ??= (async () => {
+    const now = Date.now();
+    const b = db.batch();
+    b.set(db.doc(`orgs/${ER_ORG}`), { name: 'Rows DSP', createdBy: OWNER.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+    b.set(db.doc(`orgs/${ER_ORG}/stations/${ER_ST}`), { name: 'Rows station', code: 'DRO1', createdAt: now });
+    for (const [p, role] of [[ER_MGR, 'manager'], [ER_NEW, 'driver'], [ER_OLD, 'driver']]) {
+      const u = await auth.createUser({ email: p.email, password: p.password, displayName: p.name });
+      p.uid = u.uid;
+      b.set(db.doc(`orgs/${ER_ORG}/members/${p.uid}`), { role, stationIds: [ER_ST], email: p.email, name: p.name, joinedAt: now });
+      b.set(db.doc(`users/${p.uid}`), { orgIds: [ER_ORG], orgId: ER_ORG, email: p.email, name: p.name });
+    }
+    b.set(db.doc(`orgs/${ER_ORG}/vehicles/${ER_VAN}`), { name: '', plate: 'ROWS 1', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: ER_ST, createdAt: now, createdBy: OWNER.uid, scanId: null });
+    b.set(db.doc(`orgs/${ER_ORG}/driverRecords/${ER_OLD.uid}`), { stationId: ER_ST, createdAt: now, updatedAt: now, updatedByName: ER_MGR.name, emergencyName: 'Uta Rows', emergencyPhone: '+49 151 000111' });
+    await b.commit();
+  })();
+  return erReady;
+}
+async function erPage(who, path) {
+  await erWorld();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await signIn(page, who);
+  await visible(page, 'Account').waitFor({ timeout: 60_000 });
+  await page.goto(URL0 + path());
+  return { ctx, page, errors };
+}
+/** The framed box a heading sits in (a card, or a row): how high it is and what it says. */
+const boxAt = (page, title) => page.locator(`text="${title}" >> visible=true`).first().evaluate((el) => {
+  let b = el;
+  while (!parseFloat(getComputedStyle(b).borderTopWidth)) b = b.parentElement;
+  return { high: Math.round(b.getBoundingClientRect().height), says: b.innerText.trim().replace(/\s*\n\s*/g, ' | ') };
+});
+// Each part of the record with the start of its explanation, in the page's order.
+const ER_PARTS = [['Driving licence', 'Licence classes and the date'], ['Employment', 'Contract, start date'], ['Briefings', 'When they were briefed'], ['Emergency contact', 'Who to call after an accident'], ['Notes', 'Anything else to remember']];
+
+test('A1: a manager sees each empty part of a driver\'s record as one row: its name and "Add"', async () => {
+  const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_NEW.uid}`);
+  try {
+    await button(page, 'Record a licence check').waitFor({ timeout: 60_000 });
+    for (const [title, explanation] of ER_PARTS) {
+      const box = await boxAt(page, title);
+      assert.equal(box.says, `${title} | Add`, title);
+      assert.ok(box.high <= 64, `${title} is one row (${box.high} px high)`);
+      assert.equal(await page.locator(`text=${explanation} >> visible=true`).count(), 0, `${title}: the explanation waits until it's opened`);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('A2: "Add" opens an empty part as before, with its explanation above the fields; Cancel and Save work as before', async () => {
+  const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_NEW.uid}`);
+  try {
+    await button(page, 'Record a licence check').waitFor({ timeout: 60_000 });
+    const adds = page.locator('[role=button] >> text="Add" >> visible=true');
+    assert.equal(await adds.count(), ER_PARTS.length);
+    const explanation = page.locator('text=Who to call after an accident >> visible=true');
+    await adds.nth(3).click(); // Emergency contact
+    await explanation.waitFor({ timeout: 10_000 });
+    const who = page.getByLabel('Who to call', { exact: true }).locator('visible=true');
+    assert.ok((await explanation.boundingBox()).y < (await who.boundingBox()).y, 'the explanation is above the first field');
+    await button(page, 'Cancel').click();
+    assert.equal((await boxAt(page, 'Emergency contact')).says, 'Emergency contact | Add');
+    await adds.nth(3).click();
+    await who.fill('Nora Rows');
+    await page.getByLabel('Phone', { exact: true }).locator('visible=true').fill('+49 151 000222');
+    await button(page, 'Save').click();
+    await until(async () => (await db.doc(`orgs/${ER_ORG}/driverRecords/${ER_NEW.uid}`).get()).data()?.emergencyName === 'Nora Rows' || null, 30_000, 'the contact to be saved');
+    await until(async () => /Nora Rows.*000222/.test((await boxAt(page, 'Emergency contact')).says) || null, 30_000, 'the contact on the page');
+    assert.match((await boxAt(page, 'Emergency contact')).says, /^Emergency contact \| Edit \|/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('A3: filled parts, licence checks, "Coming up" and incidents look as before; the driver\'s own page and the van\'s Details too', async () => {
+  const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_OLD.uid}`);
+  try {
+    await button(page, 'Record a licence check').waitFor({ timeout: 60_000 });
+    await visible(page, 'Uta Rows').waitFor({ timeout: 30_000 });
+    assert.match((await boxAt(page, 'Emergency contact')).says, /^Emergency contact \| Edit \| Who to call \| Uta Rows \| Phone \|/);
+    assert.match((await boxAt(page, 'Licence checks')).says, /someone looks at the original licence.*No check recorded yet.*Record a licence check/);
+    assert.match((await boxAt(page, 'Coming up')).says, /Licence check/);
+    assert.match((await boxAt(page, 'Incidents')).says, /Nothing recorded.*Add an incident/);
+    // The van's Details tab keeps each empty part with its explanation.
+    await page.goto(`${URL0}/vehicle/${ER_VAN}?tab=details`);
+    await visible(page, 'Owned, leased, rented or financed').waitFor({ timeout: 60_000 });
+    assert.match((await boxAt(page, 'Contract')).says, /^Contract \| Add \| Owned, leased/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+  // The driver sees what's filled in, and no empty rows or "Add".
+  const own = await erPage(ER_OLD, () => `/person/${ER_OLD.uid}`);
+  try {
+    await visible(own.page, 'Uta Rows').waitFor({ timeout: 60_000 });
+    assert.equal(await own.page.locator('[role=button] >> text="Add" >> visible=true').count(), 0);
+    assert.equal(await own.page.locator('text="Employment" >> visible=true').count(), 0);
+    assert.deepEqual(own.errors, []);
+  } finally { await own.ctx.close(); }
+});
+
 /* ---------- Cause 1 of the blind test (26 Nov 2026): the walk-around camera finishes safely ---------- */
 // Criteria A1–A6 (pull request "Camera: nothing lost, saved once"). Each test failed on the app before the fix.
 // The photos are taken through the real camera screen with Chrome's fake camera; the vans' plates say QUIET so
