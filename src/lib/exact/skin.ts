@@ -1,5 +1,5 @@
-/** The measured surface of a vehicle's body (Exact.skin): is a point inside it, and which way does the surface face there. */
-import type { Exact } from './types';
+/** The surface of a vehicle's body (Look.skin): is a point inside it, and which way does the surface face there. */
+import type { Look } from './types';
 
 type V3 = [number, number, number];
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -27,8 +27,8 @@ export interface Skin {
   normal(p: V3): V3;
 }
 
-const made = new WeakMap<Exact, Skin>();
-export function skinOf(e: Exact): Skin {
+const made = new WeakMap<Look, Skin>();
+export function skinOf(e: Look): Skin {
   const hit = made.get(e);
   if (hit) return hit;
   const { step, halfW, depth, cols: [nx, nz] } = e.skin;

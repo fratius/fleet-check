@@ -13,14 +13,19 @@ export interface ExactFrame {
   lines: [string, string][];
 }
 export interface MirrorBox { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }
-export interface Exact {
+/** The views with a picture of the model: the one the van's page starts with, and the five view buttons. */
+export type StillView = 'home' | 'front' | 'left' | 'rear' | 'right' | 'top';
+/**
+ * How a vehicle looks on its page (lib/looks): its 3D model, the surface of its body to place damage on, and pictures
+ * of the model for the moment it takes to load and for a phone that can't show it. Every vehicle has one.
+ */
+export interface Look {
   id: string;
   /** Make and model (a name: not translated). */
   name: string;
   L: number; W: number; H: number;
-  /** The gap behind the front door, and what the side photos show (from, to). */
-  gap: number;
-  sections: number[][];
+  /** The middle of the front and the rear wheels, back from the front bumper (not on `Exact`: its frames have the same). */
+  axles?: number[];
   /** The left mirror, folded out (the right one is its mirror image). */
   mirror: MirrorBox;
   model: {
@@ -34,6 +39,8 @@ export interface Exact {
      */
     plates: { at: number[]; n: number[]; rim: number; back: number }[];
   };
+  /** What each picture shows, as the camera sees it: from (across, up) to (across, up), measured from the middle of its view. */
+  still: Record<StillView, number[]>;
   /**
    * The outermost surface seen from the left, the front, the rear and above (left and right are the same), as bytes in
    * base64: one value every `step` metres, row by row, 0 = nothing there, else 1 to 255 from 0 to the full depth
@@ -41,6 +48,12 @@ export interface Exact {
    * and from the middle out (front, rear).
    */
   skin: { step: number; cols: number[]; halfW: number; depth: number; side: string; front: string; rear: string; top: string };
+}
+/** A vehicle whose walk-around frames were drawn from its model too. */
+export interface Exact extends Look {
+  /** The gap behind the front door, and what the side photos show (from, to). */
+  gap: number;
+  sections: number[][];
   /** By place: front, fl, left-0 (the cab), left-cover, left-glass, left-1, …, rl, rear, rr, …, right-0, fr. */
   frames: Record<string, ExactFrame>;
 }

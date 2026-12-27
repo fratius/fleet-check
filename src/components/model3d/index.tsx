@@ -21,6 +21,8 @@ function stage() {
 }
 /** Whether this phone can show the models at all. */
 export const canShowModel = () => !!stage();
+/** The address of the model's picture from one of the view buttons (Look.still). */
+export const stillUrl = (file: string, view: string) => webAppUrl() + file.replace(/\.glb$/, `-${view}.webp`);
 
 export function ModelView(props: Omit<StageProps, 'base' | 'dom'>) {
   const S = stage();

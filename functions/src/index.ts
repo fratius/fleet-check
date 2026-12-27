@@ -53,6 +53,7 @@ import {
   payConfig, payWith, planOf, priceKey, readKey, reverseCharge, startOf, trialMail, vatType, type Address, type Offer, type Pay, type Sub,
 } from './payments';
 import { NAMES, nameOf } from './names';
+import { whichModel, yearOf } from './looks';
 import { HOWS, SUGGESTIONS, applies, dayOf, loadRoutines, nagsDue, refreshTodo, vanTodo, type How, type Last, type Routine, type VanForRoutines } from './routines';
 import { APPT_FIELDS, Bad, FIXABLE, SERVICE_NAME, nextVisit, detailsPatch, huQueryUpTo, huRemindNow, monthEnd, readAppointment, readService, remindAtFor, type ApptInput, type ServiceInput } from './service';
 
@@ -4116,11 +4117,44 @@ async function countFleet(orgId: string): Promise<number> {
   await db().doc(`orgs/${orgId}`).update({ fleetSize: n }).catch(() => {});
   return n;
 }
-export const countVans = onDocumentWritten({ document: 'orgs/{orgId}/vehicles/{vanId}', timeoutSeconds: 30, memory: '256MiB' }, async (e) => {
+export const countVans = onDocumentWritten({ document: 'orgs/{orgId}/vehicles/{vanId}', timeoutSeconds: 30, memory: '256MiB', secrets: [WEBPUSH_KEYS] }, async (e) => {
   const before = e.data?.before?.data(), after = e.data?.after?.data();
   const was = !!before && before.retired !== true, is = !!after && after.retired !== true;
   if (was !== is) await countFleet(e.params.orgId);
+  if (after && is && typeOf(after)?.key !== typeOf(before)?.key) await newType(e.params.orgId, after);
 });
+
+/** A vehicle's type as the app creator is told of it, when it has no 3D model of its own (looks.ts); null: it has one, or nobody said what it is. */
+function typeOf(v: FirebaseFirestore.DocumentData | undefined): { key: string; name: string } | null {
+  if (!v || typeof v.make !== 'string' || typeof v.model !== 'string' || !v.model.trim()) return null;
+  const { own, years } = whichModel(String(v.cls || ''), v.make, v.model, yearOf(v));
+  if (own) return null;
+  const model = `${v.make} ${v.model}`.replace(/\s+/g, ' ').trim().slice(0, 60);
+  const name = years ? `${model} (${yearOf(v)})` : model;
+  // One type, however it's written; of another generation: that one, whatever the exact year.
+  const key = `${v.cls} ${model} ${years ? `not ${years}` : ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  return { key, name };
+}
+/**
+ * The first vehicle anywhere of a type without a 3D model of its own (product owner, 2026-12-27): the app creator gets
+ * a notification, once per type, so its model can be made. Until then the app shows the most similar one.
+ */
+async function newType(orgId: string, v: FirebaseFirestore.DocumentData) {
+  const type = typeOf(v), org = (await db().doc(`orgs/${orgId}`).get()).data();
+  if (!type || !org || org.demo === true) return;
+  const ref = db().doc('platform/looks');
+  const first = await db().runTransaction(async (tx) => {
+    const told = ((await tx.get(ref)).data()?.told || {}) as Record<string, unknown>;
+    if (told[type.key] || Object.keys(told).length >= 500) return false;
+    tx.set(ref, { told: { [type.key]: { name: type.name, cls: String(v.cls), at: Date.now() } } }, { merge: true });
+    return true;
+  });
+  if (!first) return;
+  const creators: string[] = ((await db().doc('platform/creators').get()).data()?.uids || []) as string[];
+  await Promise.all(creators.map((c) => notify(c, {
+    title: `No 3D model yet: ${type.name}`, body: `First one, at ${org.name}. Until it has its own, it shows a similar model.`, url: '/', tag: `look-${type.key.replace(/ /g, '-')}`,
+  }).catch(() => 0)));
+}
 
 /**
  * The names owners and fleet managers see on the history (orgs/{org}/names, names.ts), in step with the people: a

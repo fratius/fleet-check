@@ -1,10 +1,10 @@
 /**
  * A van's number plates on its 3D model: its own number (lib/plate.ts says what is where) on a flat plate where the
- * measured vehicle has them (`Exact.model.plates`), front and rear, each on its holder.
+ * measured vehicle has them (`Look.model.plates`), front and rear, each on its holder.
  */
 import * as THREE from 'three';
 
-import type { Exact } from '@/lib/exact/types';
+import type { Look } from '@/lib/exact/types';
 import { PLATE, plateArt } from '@/lib/plate';
 
 const BLACK = '#15171A', BLUE = '#1F4FB4';
@@ -65,7 +65,7 @@ function rounded(w: number, h: number, r: number): THREE.Shape {
 }
 
 /** The plates as a group for the scene, and how to give its memory back; null when the van has no number. */
-export function plates(number: string, at: Exact['model']['plates'], sharp: number): { group: THREE.Group; free(): void } | null {
+export function plates(number: string, at: Look['model']['plates'], sharp: number): { group: THREE.Group; free(): void } | null {
   const picture = platePicture(number);
   if (!picture) return null;
   const W = PLATE.w / 1000, H = PLATE.h / 1000, R = PLATE.round / 1000;
