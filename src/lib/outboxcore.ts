@@ -42,6 +42,8 @@ export interface Job {
   vehicleName: string;
   /** For proof added to a handover afterwards (a van a manager gave the driver, a missing drop-off). */
   assignmentId: string | null;
+  /** The handover a drop-off ends (withoutEnded). */
+  ends?: string | null;
   then: Then | null;
   createdAt: number;
   files: OutFile[];
@@ -201,6 +203,18 @@ export function withWaiting<T extends { id: string }>(rows: T[], jobs: Job[], or
   return added ? list.sort((a, b) => at(b) - at(a)) : list;
 }
 
+/**
+ * A driver's vans without the ones dropped off from this phone, by the handover each drop-off ended. The server has
+ * said yes, but the app's list can be behind: the page then said "You dropped off …" and still offered "Drop off"
+ * (blind tester, 27 Dec 2026). Given the van again it's a new handover, so it shows. The very same list when none of
+ * them is in it.
+ */
+export function withoutEnded<T extends { assignedTo?: { assignmentId: string; driverId: string } | null }>(rows: T[], ended: ReadonlySet<string>, driverId: string | null): T[] {
+  if (!driverId || !ended.size) return rows;
+  const out = rows.filter((r) => !(r.assignedTo?.driverId === driverId && ended.has(r.assignedTo.assignmentId)));
+  return out.length === rows.length ? rows : out;
+}
+
 /** Is `b` about the record `a` writes: another write of it, or a call that names it? Then it goes after `a`. */
 function follows(a: Job, b: Job): boolean {
   const w = a.change, c = b.change;
@@ -229,6 +243,8 @@ export class Outbox {
   live = new Map<string, Live>();
   /** Jobs that went through in this session (so a screen waiting for one knows). */
   done = new Set<string>();
+  /** Handovers that ended with a drop-off sent from here (withoutEnded). A new set each time, for the screens. */
+  ended: ReadonlySet<string> = new Set();
   /** Jobs this outbox finished or removed (another tab's copy of the list may still have them). */
   forgotten = new Set<string>();
   /** What the server answered to jobs that went through in this session. */
@@ -505,10 +521,12 @@ export class Outbox {
       this.live.delete(j.id);
       this.done.add(j.id);
       this.forgotten.add(j.id);
+      if (j.ends) this.ended = new Set([...this.ended, j.ends]);
       await this.save();
       this.emit();
-      await this.ops.dropFiles(j).catch(() => {});
+      // Said first, so a page says "You dropped off …" at the moment the van goes.
       try { this.ops.after?.(j); } catch { /* only extras */ }
+      await this.ops.dropFiles(j).catch(() => {});
     } catch (e) {
       if (e instanceof Stopped) { l.waiting = false; this.emit(); return; }
       j.status = 'failed';

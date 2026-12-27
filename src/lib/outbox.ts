@@ -267,6 +267,10 @@ function unsentNow(): Job[] {
 }
 export const useUnsent = () => useSyncExternalStore(subscribe, unsentNow, unsentNow);
 
+/** The handovers a drop-off from this phone has ended (withoutEnded in outboxcore.ts). */
+const endedNow = () => outbox.ended;
+export const useEndedHandovers = () => useSyncExternalStore(subscribe, endedNow, endedNow);
+
 /** What it is, for lists: "Pick-up photos of eSprinter 02". */
 export function jobTitle(j: Job) {
   if (j.type === 'change') return j.title ? again(j.title, j.titleSrc as Source | null) : t('A change');
