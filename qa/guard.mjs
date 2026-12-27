@@ -13,7 +13,7 @@ const changed = git('diff', '--name-only', base, 'HEAD').split('\n').filter(Bool
 const APP = [/^src\//, /^functions\/src\//, /^public\//, /^website\//, /^assets\//, /^firestore\.rules$/, /^storage\.rules$/,
   /^firestore\.indexes\.json$/, /^firebase\.json$/, /^app\.json$/, /^app\.config\.js$/, /^package(-lock)?\.json$/, /^functions\/package(-lock)?\.json$/];
 // What the tester is told and how its run is set up.
-const LOCKED = ['qa/TESTER.md', 'qa/run.sh', 'qa/report.mjs', 'qa/focus.mjs', 'qa/serve.mjs', 'qa/guard.mjs', 'tests/qa.test.mjs', '.claude/skills/verify/SKILL.md', '.github/workflows/blind-qa.yml'];
+const LOCKED = ['qa/TESTER.md', 'qa/run.sh', 'qa/report.mjs', 'qa/score.mjs', 'qa/stop-hook.mjs', 'qa/focus.mjs', 'qa/serve.mjs', 'qa/guard.mjs', 'tests/qa.test.mjs', '.claude/skills/verify/SKILL.md', '.github/workflows/blind-qa.yml'];
 const MAP = 'qa/FEATURES.md';
 
 const app = changed.filter((f) => APP.some((r) => r.test(f)));

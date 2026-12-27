@@ -18,7 +18,7 @@
 # required check only once its findings have been right for a few weeks.
 #
 # Sign-in: the secret CLAUDE_CODE_OAUTH_TOKEN, the product owner's Claude subscription token (`claude setup-token` on
-# his computer), so runs use his plan's usage, not API credits. A run takes about 5 to 15 minutes of it.
+# his computer), so runs use his plan's usage, not API credits. A run takes about 10 to 30 minutes of it.
 name: Blind QA
 
 on:
@@ -29,18 +29,18 @@ on:
         required: false
         default: ''
       actions:
-        description: Browser actions to plan for (150 for a change; up to 1000 for a long run of the whole app)
+        description: Browser actions to plan for (400 for a change; up to 1000 for a long run of the whole app)
         required: false
-        default: '150'
+        default: '400'
       minutes:
-        description: The most the tester may run, in minutes (45 for a change; up to 280 for a long run)
+        description: The most the tester may run, in minutes (60 for a change; up to 280 for a long run)
         required: false
-        default: '45'
+        default: '60'
       model:
-        description: The tester's model
+        description: The tester's model (it runs at high effort)
         type: choice
-        options: [claude-sonnet-5-5, claude-opus-5-5]
-        default: claude-sonnet-5-5
+        options: [claude-sonnet-5-6, claude-opus-5-6]
+        default: claude-sonnet-5-6
   pull_request:
     types: [labeled]
 
@@ -114,9 +114,9 @@ jobs:
         shell: bash
         env:
           QA_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          QA_MODEL: ${{ inputs.model || 'claude-sonnet-5-5' }}
-          QA_ACTIONS: ${{ inputs.actions || '150' }}
-          QA_MINUTES: ${{ inputs.minutes || '45' }}
+          QA_MODEL: ${{ inputs.model || 'claude-sonnet-5-6' }}
+          QA_ACTIONS: ${{ inputs.actions || '400' }}
+          QA_MINUTES: ${{ inputs.minutes || '60' }}
         run: |
           # The functions answer with made-up AI results (their key is "not-used-in-tests"), as in the other tests.
           echo "ANTHROPIC_API_KEY=not-used-in-tests" > functions/.secret.local

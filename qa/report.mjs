@@ -4,40 +4,36 @@
 // Run: node qa/report.mjs <QA_DIR>
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { actionsIn, criteria, events as parse, isReport, textsIn } from './score.mjs';
 
 const dir = process.argv[2];
 if (!dir) throw new Error('Usage: node qa/report.mjs <QA_DIR>');
-const lines = existsSync(join(dir, 'transcript.jsonl')) ? readFileSync(join(dir, 'transcript.jsonl'), 'utf8').split('\n') : [];
-const events = lines.filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+const events = parse(existsSync(join(dir, 'transcript.jsonl')) ? readFileSync(join(dir, 'transcript.jsonl'), 'utf8') : '');
 
 const init = events.find((e) => e.type === 'system' && e.subtype === 'init');
 const result = events.findLast((e) => e.type === 'result');
-const texts = [];
-let actions = 0, seen = 0;
-for (const e of events) {
-  // Pictures that came back to the tester (a screenshot with a file name doesn't).
-  if (e.type === 'user' && Array.isArray(e.message?.content)) for (const c of e.message.content) if (Array.isArray(c.content)) seen += c.content.filter((x) => x.type === 'image').length;
-  if (e.type !== 'assistant') continue;
-  for (const c of e.message?.content || []) {
-    if (c.type === 'text' && c.text?.trim()) texts.push(c.text.trim());
-    if (c.type === 'tool_use') actions++;
-  }
-}
+const texts = textsIn(events);
+const actions = actionsIn(events);
+// Pictures that came back to the tester (a screenshot with a file name doesn't).
+let seen = 0;
+for (const e of events) if (e.type === 'user' && Array.isArray(e.message?.content)) for (const c of e.message.content) if (Array.isArray(c.content)) seen += c.content.filter((x) => x.type === 'image').length;
 
 // Blind: every tool it had is one of the browser's. Anything else (files, shell, web) means it could have read code.
 const tools = init?.tools || [];
 const notBrowser = tools.filter((t) => !t.startsWith('mcp__browser__browser_'));
 const blind = init ? notBrowser.length === 0 : null;
 
-const report = (result?.result || '').trim();
-const hasReport = /#\s*Blind QA report/i.test(report);
+// Sent back to work (qa/stop-hook.mjs), it may end on a short remark, or be cut off: then the last whole report counts.
+const report = (isReport(result?.result) ? result.result : texts.findLast(isReport) || '').trim();
+const hasReport = report !== '';
 const verdict = hasReport ? (report.match(/Verdict:\s*([A-Z ]+?)\s*$/m)?.[1] || 'UNKNOWN') : 'NO REPORT';
 const counts = Object.fromEntries(['blocker', 'major', 'minor', 'nit'].map((s) => [s, (report.match(new RegExp(`^###\\s*F\\d+\\s+${s}\\b`, 'gim')) || []).length]));
 // Screenshots it named itself land in its folder, the others in shots/.
 const pics = (d) => (existsSync(d) ? readdirSync(d).filter((f) => /\.png$/i.test(f)) : []);
-// Acceptance criteria: one row per approved line, PASS / FAIL / NOT TESTED. The loop is done only when all pass.
-const crit = [...report.matchAll(/^\|\s*(A\d+)[^|]*\|\s*(PASS|FAIL|NOT TESTED)\s*\|/gim)].map((m) => ({ id: m[1].toUpperCase(), v: m[2].toUpperCase() }));
+// Acceptance criteria (qa/score.mjs). The loop is done only when all pass.
+const crit = criteria(report, process.env.QA_FOCUS || '');
 const critOpen = crit.filter((c) => c.v !== 'PASS').map((c) => `${c.id} ${c.v}`);
+const noted = crit.filter((c) => c.note).map((c) => c.id);
 const shots = [...pics(dir), ...pics(join(dir, 'shots'))];
 
 let md = hasReport ? report : [
@@ -54,14 +50,23 @@ let md = hasReport ? report : [
 const usd = result?.total_cost_usd != null ? `about $${result.total_cost_usd.toFixed(2)} at API prices (on the plan's usage, not billed)` : 'size unknown';
 const mins = result?.duration_ms != null ? `${Math.round(result.duration_ms / 60000)} min` : 'unknown';
 md += `\n\n---\n**How the run went:** ${actions} browser actions, ${mins}, ${usd}, model ${init?.model || 'unknown'}, ${seen} pictures looked at, ${shots.length} screenshots (workflow artifact "blind-qa").\n`;
-const planned = Number(process.env.QA_ACTIONS) || 150;
-if (hasReport && actions < planned / 2) md += `**Too short:** ${actions} of about ${planned} browser actions, ${seen} pictures looked at. "No issues" means little here: run it again.\n`;
-if (crit.length) md += `**Acceptance criteria:** ${crit.length - critOpen.length} of ${crit.length} pass${critOpen.length ? `; open: ${critOpen.join(', ')}` : ''}.\n`;
+const planned = Number(process.env.QA_ACTIONS) || 400;
+const sent = Number(existsSync(join(dir, 'sent-back')) && readFileSync(join(dir, 'sent-back'), 'utf8')) || 0;
+if (sent) md += `**Sent back to work:** ${sent === 1 ? 'once' : `${sent} times`}: it was about to stop early.\n`;
+if (!result && hasReport) md += '**Cut off:** the run ended after this report, while it was still testing.\n';
+if (hasReport && actions < (planned * 2) / 3) md += `**Too short:** ${actions} of about ${planned} browser actions, ${seen} pictures looked at. "No issues" means little here: run it again.\n`;
 md += blind === true
   ? `**Blind:** yes. The tester had ${tools.length} tools, all of them the browser's: no files, no shell, no code.\n`
   : blind === false
     ? `**Blind: NO.** The tester also had ${notBrowser.join(', ')}. Treat this run as not blind and fix qa/run.sh.\n`
     : '**Blind:** unknown (the tester never started; see claude.log).\n';
+
+// The score goes right under the heading: "ISSUES FOUND" alone reads like a failure when it is one minor finding.
+const score = [
+  crit.length ? `**Acceptance criteria:** ${crit.length - critOpen.length} of ${crit.length} pass${critOpen.length ? `; open: ${critOpen.join(', ')}` : ''}${noted.length ? `; with a note: ${noted.join(', ')}` : ''}.` : '',
+  hasReport ? `**Findings:** ${Object.entries(counts).map(([s, n]) => `${n} ${s}`).join(', ')}.` : '',
+].filter(Boolean).join('  \n');
+if (score) md = md.replace(/^(#\s*Blind QA report.*)$/im, (heading) => `${heading}\n\n${score}`);
 
 writeFileSync(join(dir, 'report.md'), md);
 console.log(md);

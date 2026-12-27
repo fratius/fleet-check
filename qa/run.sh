@@ -8,12 +8,14 @@
 # Needs: APP_DIR (the web build for the emulators), QA_DIR (an empty folder outside the repo), QA_OAUTH_TOKEN (the
 # product owner's Claude subscription token from `claude setup-token`: the run uses his plan's usage, not API
 # credits; not called CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY, so the functions emulator never sees it).
-# Optional: QA_FOCUS (plain words: what changed), QA_MODEL, QA_ACTIONS (rough number of browser actions to plan for),
-# QA_MINUTES (the most the tester may run, default 45).
+# Optional: QA_FOCUS (plain words: what changed), QA_MODEL, QA_EFFORT, QA_ACTIONS (rough number of browser actions to
+# plan for), QA_MINUTES (the most the tester may run). A tester that stops early is sent back (qa/stop-hook.mjs).
 set -euo pipefail
+export QA_ACTIONS="${QA_ACTIONS:-400}" QA_MINUTES="${QA_MINUTES:-60}" QA_FOCUS="${QA_FOCUS:-}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 : "${APP_DIR:?APP_DIR must be the web build for the emulators}" "${QA_DIR:?QA_DIR must be an empty folder outside the repo}"
 case "$QA_DIR" in "$REPO"*) echo "QA_DIR must be outside the repo: the tester's folder holds no code." >&2; exit 1;; esac
+export QA_DIR
 mkdir -p "$QA_DIR/shots"
 export APP_URL="http://127.0.0.1:${QA_PORT:-8099}"
 
@@ -67,6 +69,12 @@ JSON
 cat > "$QA_DIR/mcp.json" << JSON
 { "mcpServers": { "browser": { "command": "npx", "args": ["-y", "@playwright/mcp@0.0.86", "--config", "$QA_DIR/browser.json"] } } }
 JSON
+# The only settings the run gets: the check that runs when the tester is about to stop.
+# (By a variable: the tester reads the command in the message that sends it back, and gets no path in the code.)
+export QA_HOOK="$REPO/qa/stop-hook.mjs"
+cat > "$QA_DIR/settings.json" << JSON
+{ "hooks": { "Stop": [ { "hooks": [ { "type": "command", "command": "node \"\$QA_HOOK\"" } ] } ] } }
+JSON
 
 # What the tester may do: look, click, type, choose photos, screenshots, tabs, console and network, the connection.
 # Not: run code in the browser or in Node, record, or read and write files.
@@ -87,7 +95,7 @@ DISALLOWED=$(printf 'mcp__browser__browser_%s,' "${NOT[@]}")
   printf '\n\n---\n\n'
   cat "$REPO/qa/FEATURES.md"
   printf '\n\n---\n\n# Focus for this run\n\n%s\n' "${QA_FOCUS:-None given: test the whole app, starting with section 1 of the map.}"
-  printf '\n# Budget\n\nPlan for about %s browser actions. When you have used about four fifths of them, stop testing and write the report.\n' "${QA_ACTIONS:-150}"
+  printf '\n# Budget\n\nPlan for about %s browser actions. When you have used about four fifths of them, stop testing and write the report.\n' "$QA_ACTIONS"
 } > "$QA_DIR/prompt.md"
 
 # The tester's own folder: only its photos, the browser's settings and what it writes (screenshots).
@@ -97,13 +105,14 @@ set +e
 # A home of its own: no settings, memory, plugins or skills from anywhere (--bare would do that, but it only takes an
 # API key, never a subscription token). The run's own tool list in report.md proves what it really had.
 mkdir -p "$QA_DIR/home"
+export QA_STARTED="$(date +%s)"
 env -u ANTHROPIC_API_KEY HOME="$QA_DIR/home" CLAUDE_CODE_OAUTH_TOKEN="$QA_OAUTH_TOKEN" \
-  timeout "${QA_MINUTES:-45}m" claude -p "Do the QA run described below. Work only through the browser tools.
+  timeout "${QA_MINUTES}m" claude -p "Do the QA run described below. Work only through the browser tools.
 
 $(cat "$QA_DIR/prompt.md")" \
   --setting-sources "" --disable-slash-commands --tools "" --strict-mcp-config --mcp-config "$QA_DIR/mcp.json" \
   --allowedTools "${ALLOWED%,}" --disallowedTools "${DISALLOWED%,}" --permission-mode dontAsk \
-  --model "${QA_MODEL:-claude-sonnet-5-5}" \
+  --settings "$QA_DIR/settings.json" --model "${QA_MODEL:-claude-sonnet-5-6}" --effort "${QA_EFFORT:-high}" \
   --no-session-persistence --output-format stream-json --verbose < /dev/null > "$QA_DIR/transcript.jsonl" 2> "$QA_DIR/claude.log"
 CODE=$?
 set -e
