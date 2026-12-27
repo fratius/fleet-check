@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { dur } from '@/components/history';
-import { Button, F, MARKER, Pill, Row, T, ZoomPhoto, cap, fmtWhen, useColors, hs } from '@/components/ui';
+import { Button, F, MARKER, Pill, Row, T, ZoomPhoto, cap, fmtWhen, useColors, hs, frame } from '@/components/ui';
 import { cropRegion, likelySame, whoHadIt, type Damage } from '@/lib/damage';
 import { comma, fwd, loc, t, tp } from '@/lib/i18n';
 import { photoUrl } from '@/lib/images';
@@ -153,7 +153,7 @@ function DamageCard({ d, history, notes, vehicleId, stationId, on, onShow }: {
   const [w, setW] = useState(0);
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: on ? c.alert : c.ink, borderRadius: 4, padding: 12, gap: 10 }}>
+      style={{ backgroundColor: c.paper, ...frame(c, on && c.alert), padding: 12, gap: 10 }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
         <View style={{ minWidth: 30, height: 30, borderRadius: 15, backgroundColor: c.alert, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
           <Text style={{ fontFamily: F.cond, fontSize: hs(17), color: '#fff' }}>{d.no}</Text>

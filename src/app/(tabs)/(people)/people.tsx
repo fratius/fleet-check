@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
 
-import { Button, Card, ConfirmButton, F, Field, MARKER, Notice, Pill, Plate, Row, Screen, SearchBox, Segmented, T, fmtWhen, useColors, hs } from '@/components/ui';
+import { Button, Card, ConfirmButton, F, Field, MARKER, Notice, Pill, Plate, Row, Screen, SearchBox, Segmented, T, fmtWhen, useColors, hs, frame } from '@/components/ui';
 import { addStation, deleteInvite, deleteStation, inviteUrl, renameStation, watchDriverLink, watchInvites, watchJoinRequests, watchMembers, peopleScope } from '@/lib/people';
 import { useSession } from '@/lib/session';
 import { AiError, ai, failText } from '@/lib/store';
@@ -60,7 +60,7 @@ export default function People() {
         <>
           <T v="hint">{found.length ? tp(found.length, '{n} person matches', '{n} people match') : t('Nobody matches {q}.', { q: query.trim() })}</T>
           {found.length ? (
-            <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, gap: 10 }}>
+            <View style={{ backgroundColor: c.paper, ...frame(c), paddingHorizontal: 12, paddingVertical: 10, gap: 10 }}>
               {found.map((m, i) => (
                 <View key={m.uid} style={{ gap: 2 }}>
                   {roleOf(m) === 'driver' ? <DriverRow m={m} first={i === 0} />
@@ -190,13 +190,13 @@ function StationPeople({ station, members, invites }: { station: Station; member
       <View style={{ gap: 6 }}>
         <T v="h3">{t('Fleet managers')}</T>
         {managers.length ? managers.map((m) => <BossRow key={m.uid} m={m} label={t('Fleet manager')} />)
-          : <View style={{ borderWidth: 2, borderStyle: 'dashed', borderColor: c.ink2, borderRadius: 4, padding: 12 }}><T v="hint">{t('No fleet manager at {station} yet.', { station: station.name })}</T></View>}
+          : <View style={{ ...frame(c), borderStyle: 'dashed', padding: 12 }}><T v="hint">{t('No fleet manager at {station} yet.', { station: station.name })}</T></View>}
         {owner ? <InviteToggle station={station} role="manager" invites={invites.filter((i) => i.role === 'manager')} /> : null}
       </View>
 
       <View style={{ gap: 6 }}>
         <T v="h3">{drivers.length ? t('Drivers ({n})', { n: drivers.length }) : t('Drivers')}</T>
-        <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, gap: 10 }}>
+        <View style={{ backgroundColor: c.paper, ...frame(c), paddingHorizontal: 12, paddingVertical: 10, gap: 10 }}>
           {drivers.length ? drivers.map((m, i) => <DriverRow key={m.uid} m={m} first={i === 0} />) : <T v="hint">{t('No drivers yet. Send them the driver link above.')}</T>}
         </View>
       </View>
@@ -364,7 +364,7 @@ function InviteLinks({ station, role, invites }: { station: Station; role: 'mana
       : t('You\'re invited to join {company} in Fratius as a driver at {station}. Open this link on your phone to create your account (it works once, until {until}): {link}', { company: s.org!.name, station: station.name, until: fmtWhen(i.expiresAt), link: inviteUrl(i.token) }),
   }).catch(() => {});
   return (
-    <View style={{ gap: 8, backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderStyle: 'dashed', borderRadius: 4, padding: 12 }}>
+    <View style={{ gap: 8, backgroundColor: c.paper, ...frame(c), borderStyle: 'dashed', padding: 12 }}>
       <T v="small">{t('One link per person, sent to them. A link works once and expires after 24 hours.')}</T>
       {open.map((i, n) => (
         <View key={i.token} style={{ gap: 4, borderTopWidth: n ? 1 : 0, borderColor: c.rule, paddingTop: n ? 8 : 0 }}>
@@ -403,7 +403,7 @@ function BossRow({ m, label }: { m: Member; label: string }) {
   const fg = c.paper, sub = c.dark ? '#565C66' : '#B9BEC7';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('{name}, {role}, open', { name: m.name, role: label })} onPress={() => router.push(`/person/${m.uid}`)}
-      style={({ pressed }) => ({ backgroundColor: c.ink, borderRadius: 4, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.85 : 1 })}>
+      style={({ pressed }) => ({ backgroundColor: c.ink, ...frame(c), padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.85 : 1 })}>
       <View style={{ width: 46, height: 46, borderRadius: 4, backgroundColor: MARKER, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontFamily: F.condBold, fontSize: hs(21), color: '#000' }}>{initials(m.name)}</Text>
       </View>

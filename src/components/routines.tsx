@@ -4,7 +4,7 @@ import { Pressable, Switch, View } from 'react-native';
 
 import { takePhoto } from '@/components/dash';
 import { dur } from '@/components/history';
-import { Button, Card, Chip, ConfirmButton, Field, Pill, Row, T, fmtWhen, useColors } from '@/components/ui';
+import { Button, Card, Chip, ConfirmButton, Field, Pill, Row, T, fmtWhen, useColors, frame } from '@/components/ui';
 import { UploadRow, useWaitingFor } from '@/components/uploads';
 import { newId, prepare } from '@/lib/images';
 import { useNow } from '@/lib/now';
@@ -76,7 +76,7 @@ export function DueChecks({ v }: { v: Vehicle }) {
   const mine = v.assignedTo?.driverId === s.user?.uid;
   if (!todo.length || (!mine && !s.runs(v.stationId)) || s.mode !== 'firebase') return null;
   return (
-    <View style={{ borderWidth: 2, borderColor: c.ink, borderRadius: 4, backgroundColor: c.paper, padding: 14, gap: 10 }}>
+    <View style={{ ...frame(c), backgroundColor: c.paper, padding: 14, gap: 10 }}>
       <T v="h3">{tp(todo.length, '{n} check to do', '{n} checks to do')}</T>
       <T v="small">{mine ? t('Set by your fleet manager. Tick each one off when you\'ve checked it.') : t('{name} has the van and does these.', { name: holder(v) })}</T>
       {todo.map((x, i) => <DueCheck key={x.id} v={v} x={x} first={i === 0} />)}
@@ -227,7 +227,7 @@ function RoutineRow({ r, may, text, onOpen }: { r: Routine; may: boolean; text: 
   return (
     <View style={{ gap: 6 }}>
       <Pressable disabled={!may || !!waiting} onPress={onOpen} accessibilityRole="button"
-        style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
+        style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
         <Row>
           <T v="h3" style={{ flex: 1 }}>{routineName(r)}</T>
           {r.photo ? <Pill text={t('Photo')} /> : null}

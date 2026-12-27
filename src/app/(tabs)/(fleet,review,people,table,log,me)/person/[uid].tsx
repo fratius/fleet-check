@@ -7,7 +7,7 @@ import { BuyRow } from '@/components/buy';
 import { DriverRecordView } from '@/components/driverrec';
 import { HistoryList, VanPicker, sinceText, useHistory } from '@/components/history';
 import { ManagePerson, manageRights } from '@/components/person';
-import { Button, Card, F, Notice, Pill, Row, Screen, T, Tabs, fmtWhen, useColors, hs } from '@/components/ui';
+import { Button, Card, F, Notice, Pill, Row, Screen, T, Tabs, fmtWhen, useColors, hs, frame } from '@/components/ui';
 import { PendingChanges, useWaitingFor } from '@/components/uploads';
 import { useDriverData } from '@/lib/data';
 import { CHECK_MONTHS, driverDeadlines } from '@/lib/fleet';
@@ -200,7 +200,7 @@ function Numbers({ uid, member, data, history }: { uid: string; member: Member |
     <View style={{ gap: 10 }}>
       <T v="h2">{t('Last 30 days')}</T>
       {!s.org?.dashScans && !tours.length ? <Notice text={t('Tours come from dashboard photos at the start and end of each tour. The owner turns them on in the Account tab.')} /> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderWidth: 2, borderColor: c.ink, borderRadius: 4, backgroundColor: c.paper }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', ...frame(c), backgroundColor: c.paper }}>
         <Num value={String(row?.tours ?? 0)} label={t('tours')} />
         <Num value={row ? Math.round(row.km).toLocaleString(loc()) : '0'} label="km" />
         <Num value={row?.diesel != null ? per100Text(row.diesel, 'l').replace('/100 km', '') : row?.electric != null ? per100Text(row.electric, 'kwh').replace('/100 km', '') : '–'} label={t('per 100 km')} />
@@ -252,7 +252,7 @@ function Checks({ uid, me }: { uid: string; me: boolean }) {
       {checks.slice(0, 8).map((k) => {
         const dmg = approvedDamage(k).length;
         return (
-          <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
+          <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
             <Row>
               <T v="h3" style={{ flex: 1 }}>{t('Check, {van}', { van: s.vanName(k) })}</T>
               <Pill v={k.status === 'reviewed' ? 'solid' : k.status === 'submitted' ? 'amber' : 'muted'} text={k.status === 'reviewed' ? tp(dmg, '{n} approved damage', '{n} approved damages') : k.status === 'submitted' ? t('Waiting for review') : t('Close-ups pending')} />
@@ -262,7 +262,7 @@ function Checks({ uid, me }: { uid: string; me: boolean }) {
         );
       })}
       {walks.slice(0, 8).map((w) => (
-        <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
+        <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
           <T v="h3">{t('Walk-around, {van}', { van: s.vanName(w) })}</T>
           <T v="hint">{tp(w.frames, '{when}, {taken} of {n} photo', '{when}, {taken} of {n} photos', { when: fmtWhen(w.createdAt), taken: w.taken })}</T>
         </Pressable>

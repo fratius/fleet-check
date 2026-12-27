@@ -7,7 +7,7 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { KnownChooser, useVanRecords } from '@/components/damage';
 import { useMediaGone } from '@/components/keep';
 import { BackBar } from '@/components/nav';
-import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Row, Screen, T, ZoomPhoto, cap, fmtWhen, secs, usd, useColors, type PillV, hs } from '@/components/ui';
+import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Row, Screen, T, ZoomPhoto, cap, fmtWhen, secs, usd, useColors, type PillV, hs, frame } from '@/components/ui';
 import { buildDamages, likelySame, manualPos, spotPos } from '@/lib/damage';
 import { comma, fmtTime, loc, N_, t, tp } from '@/lib/i18n';
 import { newId, prepare, upload } from '@/lib/images';
@@ -426,7 +426,7 @@ function CheckView({ id }: { id: string }) {
               })}
             </View>}
             {edits ? (
-              <View style={{ gap: 8, borderTopWidth: 2, borderColor: c.ink, paddingTop: 10 }}>
+              <View style={{ gap: 8, borderTopWidth: 1, borderColor: c.rule, paddingTop: 10 }}>
                 <T v="medium">{t('Your decision')}</T>
                 <Row>
                   <Button small v={d?.damage === true ? 'primary' : 'secondary'} title={t('Damage')} onPress={() => decide(j, d?.damage === true ? null : true)} />
@@ -538,7 +538,7 @@ function CostPanel({ k, auto }: { k: Check; auto?: boolean }) {
     rows.push([t('Total'), '', { ms: a.ms + b.ms, calls: a.calls + b.calls, images: a.images + b.images, inTok: a.inTok + b.inTok, outTok: a.outTok + b.outTok, cost: a.cost + b.cost }]);
   }
   return (
-    <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4 }}>
+    <View style={{ backgroundColor: c.paper, ...frame(c) }}>
       <T v="h3" style={{ padding: 12, paddingBottom: 4 }}>{t('Speed and cost')}</T>
       {rows.map(([name, sub, u], m) => (
         <View key={name} style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: m === rows.length - 1 && rows.length > 2 ? 2 : 1, borderColor: m === rows.length - 1 && rows.length > 2 ? c.ink : c.rule }}>

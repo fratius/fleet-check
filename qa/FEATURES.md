@@ -614,6 +614,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
   pages, their cards, and in Review.
 - SHOULD 14.35 (23 Dec 2026) The People list doesn't move down under the finger while the page loads: the driver link's
   card has its place from the start.
+- MUST 14.36 (26 Dec 2026, product owner: design) Cards and list rows have a thin light grey frame with rounder
+  corners, in dark mode too.
+- MUST 14.37 (26 Dec 2026) What you tap keeps its frame: buttons, tabs, filters and text boxes. So do the yellow panels,
+  and red or amber warnings.
 
 ## 15. The website (fratius.com)
 

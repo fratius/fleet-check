@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Button, Chip, F, Field, Row, T, useColors } from '@/components/ui';
+import { Button, Chip, F, Field, Row, T, useColors, frame } from '@/components/ui';
 import { DateField, TimeField, DAY_MIN, TIME_MIN } from '@/components/pickers';
 import { DueLine, FactSection, type FieldSpec, type Vals } from '@/components/vanfacts';
 import { CHECK_MONTHS, EMPLOYMENT, LICENCE_CLASSES, addMonths, driverDeadlines, fmtDay, lastCheck, parseDay, today } from '@/lib/fleet';
@@ -68,7 +68,7 @@ export function DriverRecordView({ m, incidents }: { m: Member; incidents: Incid
     <View style={{ gap: 12 }}>
       {canEdit ? <DocScan target="driver" m={m} /> : null}
       {due.length ? (
-        <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: due.some((x) => x.state === 'overdue') ? c.alert : c.ink, borderRadius: 4, padding: 12, gap: 8 }}>
+        <View style={{ backgroundColor: c.paper, ...frame(c, due.some((x) => x.state === 'overdue') && c.alert), padding: 12, gap: 8 }}>
           <T v="h3">{t('Coming up')}</T>
           {due.map((x) => <DueLine key={x.key} x={x} />)}
         </View>
@@ -117,7 +117,7 @@ function LicenceChecks({ m, rec, canCheck, months }: { m: Member; rec: DriverRec
   };
   if (!canCheck && !checks.length) return null;
   return (
-    <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4 }}>
+    <View style={{ backgroundColor: c.paper, ...frame(c) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, borderBottomWidth: 1, borderColor: c.rule }}>
         <View style={{ flex: 1 }}>
           <T v="h3">{t('Licence checks')}</T>
@@ -162,7 +162,7 @@ function Incidents({ m, incidents, canAdd }: { m: Member; incidents: Incident[] 
   const list = (incidents || []).slice().sort((a, b) => b.day.localeCompare(a.day) || b.createdAt - a.createdAt);
   if (!canAdd && !list.length) return null;
   return (
-    <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4 }}>
+    <View style={{ backgroundColor: c.paper, ...frame(c) }}>
       <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, borderBottomWidth: 1, borderColor: c.rule }}>
         <T v="h3">{t('Incidents')}</T>
         <T v="small">{t('Accidents, traffic fines and customer complaints. Kept, not deleted; corrections show who made them.')}</T>

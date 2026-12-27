@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { NotYet } from '@/components/unavailable';
 import { UploadRow, useWaitingFor, Waiting } from '@/components/uploads';
-import { Button, Card, Chip, F, Field, Notice, Pill, Row, T, useColors } from '@/components/ui';
+import { Button, Card, Chip, F, Field, Notice, Pill, Row, T, useColors, frame } from '@/components/ui';
 import { DateField, MonthField, TimeField, DAY_MIN, TIME_MIN } from '@/components/pickers';
 import { DueLine, HuSticker, fromInput, saveDetails, toInput, type FieldSpec } from '@/components/vanfacts';
 import { eur, fmtDay, km, today } from '@/lib/fleet';
@@ -89,7 +89,7 @@ export function VanService({ v }: { v: Vehicle }) {
           <T v="hint">{t('Last service: {what}, {date}, {km}', { what: serviceName(d.lastService), date: fmtDay(d.lastService.day), km: km(d.lastService.km) })}</T>
         ) : null}
         {next.length ? (
-          <View style={{ borderWidth: 2, borderColor: next.some((x) => x.state === 'overdue') ? c.alert : c.ink, borderRadius: 4, backgroundColor: c.paper, padding: 12, gap: 8 }}>
+          <View style={{ ...frame(c, next.some((x) => x.state === 'overdue') && c.alert), backgroundColor: c.paper, padding: 12, gap: 8 }}>
             {next.map((x) => <DueLine key={x.key} x={x} />)}
           </View>
         ) : null}
@@ -169,7 +169,7 @@ function HuCard({ v, onDone, canRecord }: { v: Vehicle; onDone: () => void; canR
     try { await saveDetails(s, v, d, { 'due.hu': r.value }); setEditing(false); } catch (e) { setErr(failText(e, 'Saving the TÜV date')); } finally { setBusy(false); }
   };
   return (
-    <View style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: x && x.state !== 'ok' ? color : c.ink, borderRadius: 4, padding: 12, gap: 10 }}>
+    <View style={{ backgroundColor: c.paper, ...frame(c, x && x.state !== 'ok' && color), padding: 12, gap: 10 }}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
         {x?.day ? <HuSticker day={x.day} size={72} /> : null}
         <View style={{ flex: 1, gap: 2 }}>
@@ -490,7 +490,7 @@ function AppointmentCard({ a, v, canAct, onFill, onMove, onCancelled }: {
     } catch (e) { setErr(failText(e, 'Cancelling an appointment')); } finally { setBusy(false); }
   };
   return (
-    <View style={{ borderWidth: 2, borderColor: st.v === 'bad' ? c.alert : st.v === 'amber' ? c.amber : c.ink, borderRadius: 4, backgroundColor: c.paper, padding: 12, gap: 6 }}>
+    <View style={{ ...frame(c, st.v === 'bad' ? c.alert : st.v === 'amber' && c.amber), backgroundColor: c.paper, padding: 12, gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
         <T v="h3" style={{ flex: 1 }}>{serviceName(a)}</T>
         <Pill v={st.v} text={st.text} />
@@ -552,7 +552,7 @@ export function GarageVisitCard({ v }: { v: Vehicle }) {
   if (!g) return null;
   const st = apptState(g);
   return (
-    <View style={{ borderWidth: 2, borderColor: st.soon ? c.amber : c.ink, borderRadius: 4, backgroundColor: c.paper, padding: 12, gap: 4 }}>
+    <View style={{ ...frame(c, st.soon && c.amber), backgroundColor: c.paper, padding: 12, gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
         <T v="h3" style={{ flex: 1 }}>{t('Booked at the garage: {what}', { what: serviceName(g) })}</T>
         <Pill v={st.v === 'bad' ? 'amber' : st.v} text={st.v === 'bad' ? visitWhen(g) : st.text} />

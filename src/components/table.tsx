@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { F, MARKER, textWidth, useColors, useFontsReady, hs } from '@/components/ui';
+import { F, MARKER, textWidth, useColors, useFontsReady, hs, frame } from '@/components/ui';
 import { t, tp } from '@/lib/i18n';
 
 /**
@@ -91,13 +91,13 @@ export function DataTable<R>({ rows, cols, rowKey, onRow, sort, onSort, totalLab
   );
   const line = (k: number) => ({ borderTopWidth: 1, borderColor: c.rule, backgroundColor: k % 2 ? (c.dark ? '#20242A' : '#F5F6F8') : c.paper });
   if (!rows.length) {
-    return <View style={{ borderWidth: 2, borderStyle: 'dashed', borderColor: c.ink2, borderRadius: 4, padding: 14 }}><Text style={{ fontFamily: F.body, fontSize: 14, color: c.ink2 }}>{empty}</Text></View>;
+    return <View style={{ ...frame(c), borderStyle: 'dashed', padding: 14 }}><Text style={{ fontFamily: F.body, fontSize: 14, color: c.ink2 }}>{empty}</Text></View>;
   }
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', borderWidth: 2, borderColor: c.ink, borderRadius: 4, overflow: 'hidden', backgroundColor: c.paper }}>
+      <View style={{ flexDirection: 'row', ...frame(c), overflow: 'hidden', backgroundColor: c.paper }}>
         {/* The first column stays while the others scroll. */}
-        <View style={{ width: first.width, borderRightWidth: 2, borderColor: c.ink, zIndex: 1, backgroundColor: c.paper }}>
+        <View style={{ width: first.width, borderRightWidth: 1, borderColor: c.rule, zIndex: 1, backgroundColor: c.paper }}>
           {head(first, 0, true)}
           {hasTotal ? <View style={{ borderTopWidth: 0, backgroundColor: c.dark ? '#2A2E35' : '#E3E6EA' }}>{totalCell(first, 0, true)}</View> : null}
           {shown.map((r, k) => (

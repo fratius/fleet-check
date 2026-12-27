@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Card, Pill, Row, Screen, Segmented, Stat, Stats, T, cap, fmtWhen, mmss, secs, usd, useColors } from '@/components/ui';
+import { Card, Pill, Row, Screen, Segmented, Stat, Stats, T, cap, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
 import { CLS } from '@/lib/frames';
 import { comma, t, tp } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -116,7 +116,7 @@ function Checks({ rows }: { rows: Check[] }) {
       {rows.slice(0, 50).map((k) => {
         const dmg = k.spots.filter((p) => p.verdict?.verdict === 'damage').length;
         return (
-          <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
+          <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
             <T v="h3">{tp(k.spots.length, '{van}: {n} spot, {damage} damage', '{van}: {n} spots, {damage} damage', { van: s.vanName(k), damage: dmg })}</T>
             <T v="hint">{[fmtWhen(k.createdAt), tp(k.photos, '{n} photo', '{n} photos'), t(TIER_NAME[k.tier]), k.pass1 ? secs(k.pass1.ms) : '', usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0))].filter(Boolean).join(comma())}</T>
           </Pressable>
@@ -189,7 +189,7 @@ function Compares({ rows }: { rows: Compare[] }) {
       {rows.slice(0, 50).map((r) => {
         const sm = r.summary;
         return (
-          <Pressable key={r.id} onPress={() => router.push(r.checkId ? `/check/${r.checkId}` : `/walk/${r.walkId}`)} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
+          <Pressable key={r.id} onPress={() => router.push(r.checkId ? `/check/${r.checkId}` : `/walk/${r.walkId}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
             <Row>
               <T v="h3" style={{ flex: 1 }}>{s.vanName(r)}</T>
               <Pill v={r.status === 'failed' ? 'bad' : sm?.found ? 'bad' : sm?.unsure ? 'amber' : 'muted'} text={r.status === 'done' ? (sm?.found || sm?.unsure ? tp((sm?.found || 0) + (sm?.unsure || 0), '{n} spot', '{n} spots') : t('No new damage'))
@@ -231,7 +231,7 @@ function Scans({ rows }: { rows: Scan[] }) {
       })}
       <T v="h2">{t('Every scan')}</T>
       {rows.slice(0, 50).map((r) => (
-        <View key={r.id} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 4 }}>
+        <View key={r.id} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 4 }}>
           <Row>
             <T v="h3" style={{ flex: 1 }}>{r.predicted && CLS[r.predicted] ? t(CLS[r.predicted].name) : t('Not identified')}{[r.vMake, r.vModel].filter(Boolean).length ? comma() + [r.vMake, r.vModel].filter(Boolean).join(' ') : ''}</T>
             {r.verdict ? <Pill v={r.verdict === 'correct' ? 'good' : 'bad'} text={r.verdict === 'correct' ? t('Correct') : r.actual && CLS[r.actual] ? t('Wrong, was {type}', { type: t(CLS[r.actual].lower) }) : t('Wrong')} /> : <Pill v="muted" text={t('Not rated')} />}
@@ -265,7 +265,7 @@ function Walks() {
         ]} />
       </Card>
       {rows.slice(0, 50).map((w) => (
-        <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
+        <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
           <T v="h3">{s.vanName(w)}</T>
           <T v="hint">{[fmtWhen(w.createdAt), tp(w.frames, '{taken} of {n} photo', '{taken} of {n} photos', { taken: w.taken }), w.totalMs ? mmss(w.totalMs) : '', tp(w.retakes, '{n} retake', '{n} retakes')].filter(Boolean).join(comma())}</T>
         </Pressable>

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Button, ConfirmButton, F, MARKER, Row, T, fmtWhen, useColors } from '@/components/ui';
+import { Button, ConfirmButton, F, MARKER, Row, T, fmtWhen, useColors, frame } from '@/components/ui';
 import { again, t, tp, type Source } from '@/lib/i18n';
 import { looksOnline, useWaitingCount } from '@/lib/net';
 import { jobTitle, outbox, pendingHandover, useOutbox, type Job } from '@/lib/outbox';
@@ -62,7 +62,7 @@ export function UploadRow({ j, bare }: { j: Job; bare?: boolean }) {
   const l = useLive(j);
   const failed = j.status === 'failed';
   return (
-    <View style={[{ gap: 6 }, bare ? null : { borderWidth: 2, borderColor: failed ? c.alert : c.ink, borderRadius: 4, padding: 12, backgroundColor: c.paper }]}>
+    <View style={[{ gap: 6 }, bare ? null : { ...frame(c, failed && c.alert), padding: 12, backgroundColor: c.paper }]}>
       <T v="h3">{jobTitle(j)}</T>
       <T v="small">{j.type === 'change' ? t('Made {when}', { when: fmtWhen(j.createdAt) }) : t('Taken {when}', { when: fmtWhen(j.createdAt) })}</T>
       <T v="medium" color={failed ? c.alert : undefined}>{stateText(j, l, isBehind(ob.jobs, j))}</T>

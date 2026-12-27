@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { Button, Card, Chip, Notice, PageHead, Pill, Plate, Row, Screen, SearchBox, Svg, T, fmtWhen, useColors } from '@/components/ui';
+import { Button, Card, Chip, Notice, PageHead, Pill, Plate, Row, Screen, SearchBox, Svg, T, fmtWhen, useColors, frame } from '@/components/ui';
 import { sinceText } from '@/components/history';
 import { Notifications, PickupRequest, usePickupRequest } from '@/components/pickup';
 import { TourCard, kmText } from '@/components/dash';
@@ -90,7 +90,7 @@ export default function Fleet() {
       {s.myVan && !pickup ? <DueChecks v={s.myVan} /> : null}
       {s.myVan && pickup ? <PickupRequest v={s.myVan} a={pickup} compact /> : s.myVan ? (
         <Pressable onPress={() => router.push(`/vehicle/${s.myVan!.id}`)}
-          style={touring ? { backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 14, gap: 4 } : { backgroundColor: '#E2FF1C', borderRadius: 4, padding: 14, gap: 4 }}>
+          style={touring ? { backgroundColor: c.paper, ...frame(c), padding: 14, gap: 4 } : { backgroundColor: '#E2FF1C', borderRadius: 4, padding: 14, gap: 4 }}>
           <T v="medium" color={touring ? undefined : '#000'}>{t('Your van')}</T>
           <T v="h2" color={touring ? undefined : '#000'}>{vanName(s.myVan)}{vanAlias(s.myVan) ? `${comma()}${vanAlias(s.myVan)}` : ''} {fwd()}</T>
           <T v="small" color={touring ? undefined : '#000'}>{sinceText(s.myVan.assignedTo!.since)}</T>
@@ -173,7 +173,7 @@ export default function Fleet() {
         ].filter(Boolean);
         return (
           <Pressable key={v.id} accessibilityRole="button" accessibilityLabel={`${vanName(v)}${comma()}${t(CLS[v.cls].name)}`} onPress={() => router.push(`/vehicle/${v.id}`)}
-            style={({ pressed }) => ({ gap: 8, backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, opacity: pressed ? 0.8 : 1 })}>
+            style={({ pressed }) => ({ gap: 8, backgroundColor: c.paper, ...frame(c), padding: 12, opacity: pressed ? 0.8 : 1 })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Svg xml={silhouetteSVG(sp, 104, false, c.ink2)} width={104} height={49} />
               <View style={{ flex: 1, gap: 3, minWidth: 0 }}>

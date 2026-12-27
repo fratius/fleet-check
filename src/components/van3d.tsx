@@ -4,7 +4,7 @@ import Svg, { G, Polygon, Polyline } from 'react-native-svg';
 
 import { ModelView, canShowModel } from '@/components/model3d';
 import type { Mark, StageState } from '@/components/model3d/stage';
-import { F, MARKER, T, useColors, hs } from '@/components/ui';
+import { F, MARKER, T, useColors, hs, frame } from '@/components/ui';
 import type { Spec } from '@/lib/frames';
 import { t } from '@/lib/i18n';
 import { HOME_VIEW, VIEWS, WHOLE, camera, pinch, shows, vanMesh, yawTo, type Face3, type Line3, type Pos, type V3, type Zoom } from '@/lib/van3d';
@@ -205,7 +205,7 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
   return (
     <View style={{ gap: 8, zIndex: 5 }}>
       <View ref={box} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} {...pan.panHandlers}
-        style={[{ height, backgroundColor: c.paper, borderWidth: 2, borderColor: ink, borderRadius: 4, overflow: 'visible', zIndex: 5 },
+        style={[{ height, backgroundColor: c.paper, ...frame(c), overflow: 'visible', zIndex: 5 },
           Platform.OS === 'web' ? ({ touchAction: 'pan-y', userSelect: 'none', cursor: 'grab' } as unknown as ViewStyle) : null]}>
         {file && cam && model !== 'off' ? (
           <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 2 }]}>

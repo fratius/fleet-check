@@ -295,7 +295,7 @@ export function PlanSetup({ org, plan: wantPlan, interval: wantInterval, offer: 
         </Card>
       )}
 
-      <Card style={{ borderColor: c.ink }}>
+      <Card>
         <T v="h3">{t('What you pay')}</T>
         {noCard && trialEnd ? (
           <>

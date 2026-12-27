@@ -873,9 +873,9 @@ function erWorld() {
   })();
   return erReady;
 }
-async function erPage(who, path) {
+async function erPage(who, path, colorScheme = 'light') {
   await erWorld();
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', colorScheme });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -1409,6 +1409,64 @@ test('cause 3a (1d): a van that got another driver after the photos were taken s
     assert.equal((await db.doc(`orgs/${CAM_ORG}/assignments/camA3`).get()).data().endReason, 'taken over');
     const open = await db.collection(`orgs/${CAM_ORG}/assignments`).where('driverId', '==', CAM2.uid).where('end', '==', null).get();
     assert.equal(open.size, 1, 'one pick-up');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+/* ---------- Design, 26 Dec 2026: thin grey frames round what only informs ---------- */
+// Criteria A4 and A5 (pull request "Thin grey frames"). The company is the one of the empty rows above.
+
+/** The frame of the box a text sits in, as drawn: width, line, colour and corner. */
+const frameOf = (locator) => locator.first().evaluate((el) => {
+  let b = el;
+  while (!parseFloat(getComputedStyle(b).borderTopWidth)) b = b.parentElement;
+  const s = getComputedStyle(b);
+  return `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor} ${s.borderTopLeftRadius}`;
+});
+const THIN = { light: '1px solid rgb(205, 209, 215) 8px', dark: '1px solid rgb(56, 61, 69) 8px' };
+
+test('A4: cards and list rows have a thin light grey frame with rounder corners, in dark mode too', async () => {
+  for (const scheme of ['light', 'dark']) {
+    const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_OLD.uid}`, scheme);
+    try {
+      const of = (text) => frameOf(page.locator(`text=${text} >> visible=true`));
+      await visible(page, 'Uta Rows').waitFor({ timeout: 60_000 });
+      for (const box of ['"Licence checks"', '"Emergency contact"', '"Incidents"', '"Employment"']) assert.equal(await of(box), THIN[scheme], `${scheme}: ${box}`);
+      await page.goto(`${URL0}/`);
+      await visible(page, 'No walk-around yet').waitFor({ timeout: 60_000 });
+      assert.equal(await of('"No walk-around yet"'), THIN[scheme], `${scheme}: the van's row on Fleet`);
+      await page.goto(`${URL0}/people`);
+      await visible(page, 'Driver sign-up link').waitFor({ timeout: 60_000 });
+      assert.equal(await of('"Driver sign-up link"'), THIN[scheme], `${scheme}: the driver link's card`);
+      // The fleet manager's row is a filled one: its own frame, not one of a box round it (blind test, 26 Dec 2026).
+      const boss = page.locator(`[aria-label="${ER_MGR.name}, Fleet manager, open"] >> visible=true`).first();
+      await boss.waitFor({ timeout: 60_000 });
+      assert.equal(await boss.evaluate((b) => { const s = getComputedStyle(b); return `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor} ${s.borderTopLeftRadius}`; }),
+        THIN[scheme], `${scheme}: the fleet manager's row on People`);
+      await page.goto(`${URL0}/data`);
+      await visible(page, 'new damage').waitFor({ timeout: 60_000 });
+      assert.equal(await of('"new damage"'), THIN[scheme], `${scheme}: the numbers on Data`);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
+test('A5: buttons, tabs, filters, text boxes, yellow panels and red warnings keep their frames', async () => {
+  const { ctx, page, errors } = await erPage(ER_MGR, () => `/person/${ER_OLD.uid}`);
+  try {
+    const of = (text) => frameOf(page.locator(`text=${text} >> visible=true`));
+    const black = '2px solid rgb(0, 0, 0) 4px';
+    await visible(page, 'Uta Rows').waitFor({ timeout: 60_000 });
+    assert.equal(await of('"Add an incident"'), black, 'a button');
+    assert.equal(await of('"Record"'), black, 'the page\'s tabs');
+    assert.equal(await of('"Fill in from a document"'), black, 'the yellow panel');
+    assert.equal(await of('"Coming up"'), '2px solid rgb(196, 42, 31) 4px', 'a red warning');
+    await page.goto(`${URL0}/`);
+    await visible(page, 'No walk-around yet').waitFor({ timeout: 60_000 });
+    assert.equal(await frameOf(page.locator('input >> visible=true')), black, 'a text box');
+    await page.goto(`${URL0}/data`);
+    await visible(page, 'new damage').waitFor({ timeout: 60_000 });
+    assert.equal(await of('"30 days"'), black, 'a filter');
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });

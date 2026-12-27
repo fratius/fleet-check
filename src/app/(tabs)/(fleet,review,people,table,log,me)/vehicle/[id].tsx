@@ -6,7 +6,7 @@ import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { MyHandoverCompare } from '@/components/compare';
 import { DamageBubble, DamageList, useVanRecords } from '@/components/damage';
 import { AnywayAsk, DriverPicker, HistoryList, VanMoves, askAnyway, kmLine, sinceText, useHistory } from '@/components/history';
-import { Button, Card, Chip, ConfirmButton, Field, MoreOptions, Notice, Pill, Plate, Row, Screen, T, Tabs, fmtWhen, mmss, secs, usd, useColors } from '@/components/ui';
+import { Button, Card, Chip, ConfirmButton, Field, MoreOptions, Notice, Pill, Plate, Row, Screen, T, Tabs, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
 import { Deadlines, VanRecord } from '@/components/vanfacts';
 import { Van3D } from '@/components/van3d';
 import { PickupRequest, usePickupRequest, usePickupWay } from '@/components/pickup';
@@ -319,7 +319,7 @@ export default function VehicleScreen() {
           const dmg = k.spots.filter((p) => p.verdict?.verdict === 'damage').length;
           const approved = approvedDamage(k).length, fresh = newDamage(k).length;
           return (
-            <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 4 }}>
+            <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 4 }}>
               <Row>
                 <T v="h3" style={{ flex: 1 }}>{k.status === 'reviewed'
                   ? (approved ? [tp(fresh, '{n} new damage', '{n} new damages'), approved > fresh ? tp(approved - fresh, '{n} already on the van', '{n} already on the van') : ''].filter(Boolean).join(comma()) : t('No damage'))
@@ -346,7 +346,7 @@ export default function VehicleScreen() {
         <T v="h2">{t('Walk-arounds')}</T>
         {!walks.length ? <T v="hint">{t('No walk-around yet. Start one above.')}</T> : null}
         {walks.slice(0, 8).map((w) => (
-          <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, borderWidth: 2, borderColor: c.ink, borderRadius: 4, padding: 12, gap: 2 }}>
+          <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
             {/* "You – 30 Nov", never a lower-case "you" starting the line (blind QA of cause 5, round 1). */}
             <T v="h3">{capital([whoDid(w.createdBy), fmtWhen(w.createdAt)].filter(Boolean).join(' – '))}</T>
             <T v="hint">{[tp(w.frames, '{taken} of {n} photo', '{taken} of {n} photos', { taken: w.taken }), w.totalMs ? mmss(w.totalMs) : '',
