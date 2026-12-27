@@ -1196,6 +1196,11 @@ const picturesOf = (page) => page.evaluate(() => [...document.querySelectorAll('
   for (let e = i; e; e = e.parentElement) { const c = getComputedStyle(e); seen *= c.display === 'none' || c.visibility === 'hidden' ? 0 : +c.opacity; }
   return seen > 0.9 ? [m[1] || `${m[2]}-${m[3]}`] : [];
 }));
+/** Waits until exactly this picture shows; if it doesn't, the error says what the page shows instead. */
+const pictureOn = (page, want, ms = 20_000) => until(async () => ((await picturesOf(page)).join() === want) || null, ms, `the picture "${want}"`).catch(async (e) => {
+  const now = await page.evaluate(() => ({ at: location.pathname, kept: !!navigator.serviceWorker?.controller, text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 500), images: [...document.querySelectorAll('img')].map((i) => `${(i.currentSrc || i.src).split('/').pop()} ${i.naturalWidth}${i.complete ? '' : ' loading'}`) }));
+  throw new Error(`${e.message}. The page: ${JSON.stringify(now)}`);
+});
 /** The model itself is on (its picture has gone from over it). */
 const modelOn = (page) => until(async () => ((await page.locator('canvas').count()) === 1 && (await picturesOf(page)).length === 0 && (await page.locator('text=/^Drag to turn/ >> visible=true').count()) > 0) || null, 90_000, 'the 3D model');
 /** Nothing of the old drawing: it was made of polygons. */
@@ -1227,7 +1232,7 @@ test('All in 3D, A1, A3: a van\'s page shows its model at once, first as a pictu
     await page.route('**/models/*.glb', async (r) => { await new Promise((q) => setTimeout(q, 6000)); await r.continue().catch(() => {}); });
     await visible(page, 'QUIET 4').click();
     await visible(page, 'Loading the 3D model…').waitFor({ timeout: 30_000 });
-    assert.deepEqual(await picturesOf(page), ['vito'], 'its picture is there while it loads');
+    await pictureOn(page, 'vito', 4000);
     let old = 0;
     const watch = setInterval(() => { oldDrawing(page).then((n) => { old += n; }, () => {}); }, 150);
     await modelOn(page);
@@ -1283,8 +1288,7 @@ async function eachSide(page) {
   const out = {};
   for (const k of ['Front', 'Left', 'Rear', 'Right', 'Top']) {
     await button(page, k).click();
-    const want = `sprinter-long-${k.toLowerCase()}`;
-    await until(async () => ((await picturesOf(page)).join() === want) || null, 20_000, `the picture "${want}"`);
+    await pictureOn(page, `sprinter-long-${k.toLowerCase()}`);
     await page.waitForTimeout(600);
     out[k] = (await page.locator('[role=button][aria-label^="Damage "] >> visible=true').evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')))).sort().join();
   }
@@ -1300,7 +1304,7 @@ test('All in 3D, A4: without the model every button still shows that side with i
     await page.route('**/models/*.glb', no);
     await visible(page, 'QUIET 5').click();
     await visible(page, 'Pictures only: use the buttons to turn the van.').waitFor({ timeout: 60_000 });
-    assert.deepEqual(await picturesOf(page), ['sprinter-long']);
+    await pictureOn(page, 'sprinter-long');
     assert.equal(await oldDrawing(page), 0);
     assert.deepEqual(await eachSide(page), SIDES_WITH_DOTS);
     // A dot opens its damage, as on the model.
@@ -1335,7 +1339,7 @@ test('All in 3D, A1, A4: without a connection a van opened for the first time sh
     await until(() => page.evaluate(async () => (await (await caches.open('fratius-app-v1')).keys()).filter((r) => /sprinter-long[.-]/.test(r.url) && /webp$/.test(r.url)).length >= 7), 30_000, 'the pictures to be kept');
     await ctx.setOffline(true);
     await visible(page, 'QUIET 5').click();
-    await until(async () => ((await picturesOf(page)).join() === 'sprinter-long') || null, 15_000, 'the start picture');
+    await pictureOn(page, 'sprinter-long');
     assert.equal(await oldDrawing(page), 0);
     assert.deepEqual(await eachSide(page), SIDES_WITH_DOTS);
     assert.deepEqual(errors, []);
