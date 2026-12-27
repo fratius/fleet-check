@@ -103,8 +103,9 @@ a decision about what the app must do, so it goes in a pull request of its own t
   creator's own sign-in is the one exception, see 13.3).
 - SHOULD 3.3 Assigning works both ways: from the van ("Give to a driver") and from the person.
 - MUST 3.4 **Every handover stays in the history for good**: which drivers a van had, which vans a driver had, when,
-  who gave and who ended it, and from what km to what km where dashboard photos exist. Nobody can edit or delete a
-  handover, a walk-around, a damage check or a company from the app.
+  who gave and who ended it, and from what km to what km where dashboard photos exist are all kept on the record. The
+  history list shows a short version (product owner, 24 Dec 2026): not who gave the van, and the km driven rather than
+  the two readings. Nobody can edit or delete a handover, a walk-around, a damage check or a company from the app.
 - MUST 3.5 **Vans are retired, never deleted**, and can be brought back. A retired van keeps its history.
 - MUST 3.6 Removing a person ends their handover and frees the van; their name stays on the history, their
   walk-arounds and checks stay.
@@ -590,8 +591,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 3.23 (23 Dec 2026, blind test) After a move the new manager reads the earlier drivers' names on the van's page
   only. Their own pages stay closed ("Not available") while they work at another station: never "Left the company",
   never their record.
-- SHOULD 3.24 (23 Dec 2026, blind test) "In this time" on a van's Drivers tab counts the handover's own pick-up and
-  drop-off walk-arounds and the checks of their photos, also when the check came after the drop-off.
+- SHOULD 3.24 Withdrawn (product owner, 24 Dec 2026): the history list is kept short and has no "In this time" count
+  of walk-arounds and checks.
 - SHOULD 14.33 (1 Dec 2026) Once a garage appointment's time has come, the Fleet van card and the driver's garage
   card show that time ("Garage: Today, 09:30") instead of "Garage: Now"; it still goes 12 hours after.
 - SHOULD 14.34 (23 Dec 2026, blind test) "12 min ago" goes on counting while the page stays open: on the refuel and wash
