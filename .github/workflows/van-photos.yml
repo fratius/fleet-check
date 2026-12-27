@@ -1,0 +1,39 @@
+# One time, read only (product owner's OK, 27 Dec 2026): makes and models, and the newest walk-around photos of one
+# vehicle per model, for the 3D models. Encrypted for one key (diag/van-photos.pem), kept one day.
+name: Van photos for the 3D models
+on:
+  push:
+    branches: ['diag/van-photos']
+permissions:
+  contents: read
+jobs:
+  read:
+    name: Read the makes, models and photos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install the functions' packages
+        run: bash scripts/ci-functions.sh
+      - name: Read (counts only in this log)
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+        run: node diag/van-photos.mjs "$RUNNER_TEMP/out"
+      - name: Encrypt
+        run: |
+          tar -C "$RUNNER_TEMP/out" -cf "$RUNNER_TEMP/photos.tar" .
+          openssl cms -encrypt -binary -aes-256-cbc -stream -outform DER -in "$RUNNER_TEMP/photos.tar" -out photos.cms diag/van-photos.pem
+          rm -rf "$RUNNER_TEMP/out" "$RUNNER_TEMP/photos.tar"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photos
+          path: photos.cms
+          retention-days: 1
+          compression-level: 0
