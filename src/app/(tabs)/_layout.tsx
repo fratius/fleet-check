@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { F, MARKER, fitSize, useColors, useFontsReady, hs } from '@/components/ui';
-import { t } from '@/lib/i18n';
+import { isRtl, t } from '@/lib/i18n';
+import { RAIL_WIDTH, useRail } from '@/lib/layout';
 import { UploadsStrip } from '@/components/uploads';
 import { ClosedStrip } from '@/components/closed';
 import { BillingGate, BillingStrip, useGate } from '@/components/billinggate';
@@ -39,6 +40,8 @@ export default function TabsLayout() {
   const s = useSession();
   const insets = useSafeAreaInsets();
   const gate = useGate();
+  // On a computer the menu is a column at the side (lib/layout.ts).
+  const rail = useRail();
   const staff = s.staff;
   // The badge: what needs the fleet manager, the sum of the counted chips on the Review tab (lib/reviewqueue.ts).
   const toReview = useReviewQueue().badge;
@@ -48,18 +51,26 @@ export default function TabsLayout() {
   if (gate) return <BillingGate />;
   // How many tabs show (for the names beside their icons on a wide screen).
   const count = 2 + (staff ? 2 : 0) + (staff && s.mode === 'firebase' ? 1 : 0) + (s.seesAiStats ? 1 : 0);
+  // While the app creator views the app as someone else, one of these strips says so, with the way back. They sit
+  // above the bottom menu; with the side menu they run across the foot of the window.
+  const strips = <><UploadsStrip /><ClosedStrip /><BillingStrip /><ViewingStrip /></>;
   return (
-    // While the app creator views the app as someone else, a strip above the tab bar says so, with the way back.
-    <Tabs tabBar={(props) => <><UploadsStrip /><ClosedStrip /><BillingStrip /><ViewingStrip /><BottomTabBar {...props} /></>} screenOptions={{
+    <View style={{ flex: 1, backgroundColor: c.page, paddingBottom: rail ? insets.bottom : 0 }}>
+    <Tabs tabBar={(props) => (rail ? <BottomTabBar {...props} /> : <>{strips}<BottomTabBar {...props} /></>)} screenOptions={{
       headerShown: false,
       tabBarActiveTintColor: c.ink,
       tabBarInactiveTintColor: c.ink2,
-      // Room for the icon and the label above the iPhone home bar (the default 49 points cuts the labels off).
-      // A few more points than one line needs, for a name on two lines (cause 4.2).
+      tabBarPosition: rail ? 'left' : 'bottom',
+      tabBarLabelPosition: rail ? 'beside-icon' : undefined,
+      tabBarActiveBackgroundColor: rail ? c.page : undefined,
+      // At the bottom: room for the icon and the label above the iPhone home bar (the default 49 points cuts the
+      // labels off). A few more points than one line needs, for a name on two lines (cause 4.2).
       // overflow: the first and last tab names reach a little past the screen's edge (TabLabel), which would make the
       // page wider than the screen.
-      tabBarStyle: { backgroundColor: c.paper, borderTopColor: c.ink, borderTopWidth: 2, height: 68 + insets.bottom, overflow: 'hidden' },
-      tabBarLabel: ({ color, children, position }) => <TabLabel color={color} text={children} beside={position === 'beside-icon'} count={count} />,
+      tabBarStyle: rail
+        ? { backgroundColor: c.paper, width: RAIL_WIDTH, minWidth: RAIL_WIDTH, borderColor: c.rule, borderRightWidth: isRtl() ? 0 : 1, borderLeftWidth: isRtl() ? 1 : 0 }
+        : { backgroundColor: c.paper, borderTopColor: c.ink, borderTopWidth: 2, height: 68 + insets.bottom, overflow: 'hidden' },
+      tabBarLabel: ({ color, children, position }) => <TabLabel color={color} text={children} rail={rail} beside={position === 'beside-icon'} count={count} />,
       tabBarBadgeStyle: { backgroundColor: MARKER, color: '#000', fontFamily: F.cond, fontSize: hs(13) },
       sceneStyle: { backgroundColor: c.page },
     }}>
@@ -70,6 +81,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="(log)" options={{ title: t('Test log'), href: s.seesAiStats ? undefined : null, tabBarIcon: ({ color }) => <Icon name="log" color={color} /> }} />
       <Tabs.Screen name="(me)" options={{ title: t('Account'), tabBarIcon: ({ color }) => <Icon name="account" color={color} /> }} />
     </Tabs>
+    {rail ? strips : null}
+    </View>
   );
 }
 
@@ -78,10 +91,17 @@ export default function TabsLayout() {
  * is drawn smaller to fit its tab: phones shrink it themselves, the web measures it (fitSize).
  */
 const TAB_LABEL_MIN = 10;
-function TabLabel({ color, text, beside, count }: { color: ColorValue; text: string; beside: boolean; count: number }) {
+/** The room for a name in the side menu: the menu less its padding, the icon and the gap. */
+const RAIL_NAME = RAIL_WIDTH - 30 - 10 - 32 - 20;
+function TabLabel({ color, text, rail, beside, count }: { color: ColorValue; text: string; rail: boolean; beside: boolean; count: number }) {
   const [w, setW] = useState(0);
   const fonts = useFontsReady();
   const { width: win } = useWindowDimensions();
+  // The side menu: each name beside its icon, a long one on two lines.
+  if (rail) {
+    const px = fitSize(text, F.cond, hs(18), RAIL_NAME, { min: 12, words: true, fonts });
+    return <Text numberOfLines={2} style={{ fontFamily: F.cond, fontSize: px, lineHeight: Math.round(px * 1.15), color, marginHorizontal: 10, flexShrink: 1 }}>{text}</Text>;
+  }
   // A wide screen puts the name beside its icon: in the middle of the bar, as big as the tab's width allows (it was
   // drawn at 10 px at the top of the bar, partly over the icon: blind QA of cause 4, round 2). The room is the tab's
   // share of the window less its padding, the icon and the gap.

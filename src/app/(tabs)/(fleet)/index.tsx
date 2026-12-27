@@ -16,6 +16,7 @@ import { useHolder, useWhoDid } from '@/lib/names';
 import { deadlines } from '@/lib/fleet';
 import { comma, fwd, t, tp } from '@/lib/i18n';
 import { apptState, visitOf, visitWhen } from '@/lib/service';
+import { TWO_COLUMNS, TWO_FROM, usePageWidth, useRail } from '@/lib/layout';
 import { useSession } from '@/lib/session';
 import { ROLE_NAME, newDamage, type Check } from '@/lib/types';
 import { plateKey, vanAlias, vanMatches, vanName } from '@/lib/vans';
@@ -30,6 +31,8 @@ export default function Fleet() {
   const pickup = usePickupRequest(s.myVan);
   const whoDid = useWhoDid();
   const holder = useHolder();
+  const rail = useRail();
+  const pageWidth = usePageWidth();
   const selfOn = (stationId: string | null | undefined) => !!s.stations.find((st) => st.id === stationId)?.selfAssign;
   const canDrop = !!s.myVan && selfOn(s.myVan.stationId) && !s.runs(s.myVan.stationId);
   const showStations = s.myStations.length > 1;
@@ -61,8 +64,12 @@ export default function Fleet() {
   const lastCheck = new Map<string, Check>();
   s.checks.forEach((k) => { if (!lastCheck.has(k.vehicleId)) lastCheck.set(k.vehicleId, k); });
 
+  // On a computer the vans stand two to a row, where there's room and more than one van.
+  const two = rail && pageWidth >= TWO_FROM && here.length > 1;
+  const inColumns = (cards: React.ReactNode) => (two ? <View style={TWO_COLUMNS}>{cards}</View> : cards);
+
   return (
-    <Screen>
+    <Screen style={two ? { maxWidth: 1100 } : undefined}>
       <PageHead title={s.staff ? t('Fleet') : t('Vans')}
         hint={<T v="hint">{where}{s.loaded.vehicles ? `${comma()}${tp(count, '{n} van', '{n} vans')}` : ''}</T>}
         action={canAdd ? <Button small title={t('Add vehicle')} onPress={() => router.push('/add')} /> : null} />
@@ -149,7 +156,7 @@ export default function Fleet() {
           )}
         </Card>
       ) : null}
-      {vans.map((v) => {
+      {inColumns(vans.map((v) => {
         if (!CLS[v.cls]) return null;
         const sp = makeSpec(v.cls, v);
         const last = s.walks.find((w) => w.vehicleId === v.id);
@@ -193,7 +200,7 @@ export default function Fleet() {
             {badges.length ? <Row gap={6}>{badges}</Row> : null}
           </Pressable>
         );
-      })}
+      }))}
     </Screen>
   );
 }

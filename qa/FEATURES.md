@@ -517,6 +517,11 @@ a decision about what the app must do, so it goes in a pull request of its own t
   a refusal or "not found", never the data.
 - MUST 14.4 Tapping a button twice, or in two tabs at once, does the thing once.
 - SHOULD 14.5 Everything works on a phone-sized screen (390 × 844) without sideways scrolling, and on a desktop.
+- MUST 14.38 (26 Dec 2026, product owner: design) In a browser window 840 or wider the menu is on the left (on the right
+  in Arabic and Persian). The strips for uploads, billing and "viewing as" still show at the bottom.
+- MUST 14.39 (26 Dec 2026) With two vans or more, they stand two to a row where there's room, from about 1,000 wide.
+- MUST 14.40 (26 Dec 2026) Phones, also turned sideways in the browser, and the iPhone and Android apps keep the menu at
+  the bottom and one column.
 - SHOULD 14.6 Every action that takes a while shows that it's working, and the result.
 - MUST 14.7 **Drivers never see another driver's name**, anywhere: not on the vans of their station (who has it, who
   took the last dashboard photo, who did a check), not on damage checks, walk-arounds or damage, not when taking over

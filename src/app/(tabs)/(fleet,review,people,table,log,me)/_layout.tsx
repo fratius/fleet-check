@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router';
 import { HeaderBackButton } from 'expo-router/react-navigation';
-import { Platform, Text, useWindowDimensions } from 'react-native';
+import { Platform, Text } from 'react-native';
 
 import { F, Svg, fitSize, hs, textWidth, useColors, useFontsReady } from '@/components/ui';
 import { N_, isRtl, t } from '@/lib/i18n';
+import { usePageWidth } from '@/lib/layout';
 
 /**
  * Each tab has its own stack, so the tab bar stays at the bottom on every page and each tab remembers where you
@@ -46,7 +47,7 @@ function BackArrow({ color }: { color: string }) {
 function HeaderTitle({ children }: { children: string }) {
   const c = useColors();
   const fonts = useFontsReady();
-  const { width: win } = useWindowDimensions();
+  const win = usePageWidth();
   const room = Math.min(win, 1400) - 120;
   const big = hs(21);
   const fits = fitSize(children, F.cond, big, room, { words: true, min: 1, fonts }) >= big && textWidth(children, F.cond, big, fonts) <= room * 1.8;
