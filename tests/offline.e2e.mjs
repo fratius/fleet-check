@@ -33,7 +33,10 @@ const auth = getAuth(app);
 
 // The web build, served like Hosting does (every page is the app).
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.glb': 'model/gltf-binary' };
+/** On: the app's address doesn't answer at all (Chrome's "offline" doesn't reach what the offline store asks for itself). */
+let cut = false;
 const server = createServer((req, res) => {
+  if (cut) { req.socket.destroy(); return; }
   let p = decodeURIComponent(new URL(req.url, URL0).pathname);
   let f = join(APP_DIR, p);
   if (!existsSync(f) || statSync(f).isDirectory()) f = join(APP_DIR, 'index.html');
@@ -1338,12 +1341,13 @@ test('All in 3D, A1, A4: without a connection a van opened for the first time sh
     await visible(page, 'QUIET 5').waitFor({ timeout: 60_000 });
     await until(() => page.evaluate(async () => (await (await caches.open('fratius-app-v1')).keys()).filter((r) => /sprinter-long[.-]/.test(r.url) && /webp$/.test(r.url)).length >= 7), 30_000, 'the pictures to be kept');
     await ctx.setOffline(true);
+    cut = true;
     await visible(page, 'QUIET 5').click();
     await pictureOn(page, 'sprinter-long');
     assert.equal(await oldDrawing(page), 0);
     assert.deepEqual(await eachSide(page), SIDES_WITH_DOTS);
     assert.deepEqual(errors, []);
-  } finally { await gl.close(); }
+  } finally { cut = false; await gl.close(); }
 });
 
 /**
