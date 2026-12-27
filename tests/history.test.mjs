@@ -3778,7 +3778,9 @@ test('A7: the first vehicle of a type without its own 3D model: the app creator 
     assert.deepEqual(told().sort(), ['No 3D model yet: Ford Ranger', 'No 3D model yet: Ford Transit Custom (2019)', 'No 3D model yet: Maxus eDeliver 9']);
     assert.deepEqual(owner.notes().filter((m) => /3D model/.test(m.title || '')), []);
     // What was told is kept on the server; only the app creator may read it.
-    assert.equal(Object.keys((await getDoc(doc(cr.db, 'platform', 'looks'))).data().told).length, 3);
+    // (With the types of tests before this one, told when there was no app creator yet.)
+    const kept = Object.values((await getDoc(doc(cr.db, 'platform', 'looks'))).data().told).map((x) => x.name);
+    for (const name of ['Ford Ranger', 'Ford Transit Custom (2019)', 'Maxus eDeliver 9']) assert.equal(kept.filter((x) => x === name).length, 1, name);
     await fails(getDoc(doc(P.own.db, 'platform', 'looks')), 'permission-denied');
   } finally {
     await phone.close(); await owner.close();
