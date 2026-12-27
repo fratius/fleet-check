@@ -321,6 +321,28 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 6.9 (23 Dec 2026, product owner) The 3D model has the van's own number plates, front and rear, where the real
   vehicle has them, with the number saved in the app. Zoomed in, the number is sharp and easy to read. A changed number
   shows on the model at once; a van without a number has no plates on it.
+- MUST 6.10 (27 Dec 2026, product owner: "I don't want to see the last version of 3d models.") Every vehicle's page shows
+  its new 3D model at once, also while it loads and without a connection. The old drawing of a van is gone everywhere on
+  this page, for good, also for a moment. This ends 6.8 and the last sentence of 6.7.
+- MUST 6.11 (27 Dec 2026, product owner) Every vehicle that has its own model shows it, long versions in their length,
+  with its own number plate front and rear. Own models: Mercedes-Benz Sprinter, eSprinter and Vito; Ford Transit and
+  Transit Custom; VW Crafter, Transporter, Caddy, Amarok and Golf; Fiat Ducato; Renault Master, Trafic and Kangoo;
+  Peugeot Expert; Citroën Berlingo; Iveco Daily; Rivian EDV; Audi Q3 Sportback; Suzuki Ignis.
+- MUST 6.12 (27 Dec 2026, product owner) Turning, zooming and the numbered damage dots work on every vehicle as 6.7 says,
+  and each dot sits on the model where the damage is.
+- MUST 6.13 (27 Dec 2026, product owner) While the model loads, or when it can't (no connection, an old phone), Front,
+  Left, Rear, Right and Top still show each side of the vehicle, as a picture, with its dots. The line under the vehicle
+  says so: "Loading the 3D model…" or "Pictures only: use the buttons to turn the van."
+- SHOULD 6.14 (27 Dec 2026, product owner) The models' files are about 0.8 MB each, a third of what they were.
+- MUST 6.15 (27 Dec 2026, product owner) The Fleet list shows a small picture of each vehicle's model, from the left and
+  all at the same scale, instead of a line drawing.
+- MUST 6.16 (27 Dec 2026, product owner) Any other vehicle shows the model closest in size and shape, with a small label
+  on the picture, "Similar model: …". The same van under another maker's name (a Peugeot Boxer), with seats, or of
+  another generation, told by its model year or first registration, is such a vehicle too.
+- MUST 6.17 (27 Dec 2026, product owner) The app creator gets a notification the first time a type without its own model
+  is added, once per type, and nobody else gets it (0.4: not to be seen on the test system).
+- LIMIT 6.18 (27 Dec 2026) The models are white, without lettering, and have a plain disc where the maker's badge is,
+  whatever the real vehicle looks like. That's meant so.
 
 ## 7. Refuel, wash and parts
 

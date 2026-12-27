@@ -10,7 +10,7 @@ import type { StageProps } from './stage';
 /**
  * The 3D model's picture in the phone apps: components/model3d/stage.tsx in a web view that takes no touches (the
  * turning is components/van3d.tsx's). Its web view comes with Expo: Expo Go and every store app have it; without it, or
- * when it fails, `onState` says so and the drawing stays.
+ * when it fails, `onState` says so and the pictures stay.
  */
 let Stage: typeof StageView | null | undefined;
 function stage() {

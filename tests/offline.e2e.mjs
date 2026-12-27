@@ -32,7 +32,7 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 // The web build, served like Hosting does (every page is the app).
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.glb': 'model/gltf-binary' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.glb': 'model/gltf-binary' };
 const server = createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, URL0).pathname);
   let f = join(APP_DIR, p);
@@ -1154,41 +1154,92 @@ test('new frames (23 Dec 2026), A1, A6: both mirrors are asked for; a walk-aroun
   } finally { await ctx.close(); }
 });
 
-test('3D models (23 Dec 2026), A4, A5, A9: a Vito\'s page shows its real 3D model with its number plates and turns; without the model the drawing stays and works', async () => {
-  // A company of its own, and a browser that can draw in 3D without a graphics card.
-  const who = { email: 'mia.model@example.com', password: 'model-pass-1', name: 'Mia Model' }, org = 'modelOrg1', st = 'modelSt1', van = 'modelVito1', now = Date.now();
+// ---------- All vehicles in 3D (27 Dec 2026) ----------
+/** A company of its own: a Vito, a long Sprinter with damage on it, and a Ford Ranger, which has no model of its own. */
+const M = { who: { email: 'mia.model@example.com', password: 'model-pass-1', name: 'Mia Model' }, org: 'modelOrg1', st: 'modelSt1', vito: 'modelVito1', sprinter: 'modelSprinter1', ranger: 'modelRanger1' };
+let mMade = null;
+const modelWorld = () => (mMade ??= (async () => {
+  const { who, org, st } = M, now = Date.now();
   const u = await auth.createUser({ email: who.email, password: who.password, displayName: who.name });
-  await db.doc(`orgs/${org}`).set({ name: 'Model DSP', createdBy: u.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
-  await db.doc(`orgs/${org}/members/${u.uid}`).set({ role: 'owner', stationIds: [], email: who.email, name: who.name, joinedAt: now });
-  await db.doc(`orgs/${org}/stations/${st}`).set({ name: 'Model station', code: 'DMO1', createdAt: now });
-  await db.doc(`orgs/${org}/vehicles/${van}`).set({ name: '', plate: 'QUIET 4', cls: 'midsize_van', make: 'Mercedes-Benz', model: 'Vito', roof: 'low', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: st, createdAt: now, createdBy: u.uid, scanId: null });
-  await db.doc(`users/${u.uid}`).set({ orgIds: [org], orgId: org, email: who.email, name: who.name });
-  const gl = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const errors = [];
-  /** Signed in on a page where the model can or can't be loaded (no service worker there: it would answer from what it kept). */
-  const open = async (reachable) => {
-    const ctx = await gl.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', serviceWorkers: 'block' });
-    const page = await ctx.newPage();
-    page.on('pageerror', (e) => errors.push(String(e)));
-    if (!reachable) await page.route('**/models/*.glb', (r) => r.abort());
-    await signIn(page, who);
-    await visible(page, 'Model DSP').waitFor({ timeout: 60_000 });
-    return { page, canvas: page.locator('canvas'), drawing: page.locator('svg polygon') };
-  };
+  const van = (plate, cls, make, model) => ({ name: '', plate, cls, make, model, roof: 'unknown', slideL: 'no', slideR: 'yes', rear: 'unknown', stationId: st, createdAt: now, createdBy: u.uid, scanId: null });
+  const b = db.batch();
+  b.set(db.doc(`orgs/${org}`), { name: 'Model DSP', createdBy: u.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+  b.set(db.doc(`orgs/${org}/members/${u.uid}`), { role: 'owner', stationIds: [], email: who.email, name: who.name, joinedAt: now });
+  b.set(db.doc(`orgs/${org}/stations/${st}`), { name: 'Model station', code: 'DMO1', createdAt: now });
+  b.set(db.doc(`orgs/${org}/vehicles/${M.vito}`), { ...van('QUIET 4', 'midsize_van', 'Mercedes-Benz', 'Vito'), roof: 'low', rear: 'barn' });
+  b.set(db.doc(`orgs/${org}/vehicles/${M.sprinter}`), van('QUIET 5', 'large_van_long', 'Mercedes-Benz', 'Sprinter'));
+  b.set(db.doc(`orgs/${org}/vehicles/${M.ranger}`), van('QUIET 6', 'pickup', 'Ford', 'Ranger'));
+  // Two damages a manager added by hand on the Sprinter: on its left side and on its front bumper.
+  const by = { by: u.uid, byName: who.name, at: now - 1000 };
+  b.set(db.doc(`orgs/${org}/checks/modelCheck1`), { vehicleId: M.sprinter, vehicleName: 'QUIET 5', cls: 'large_van_long', walkId: 'modelWalk1', stationId: st, createdAt: now - 5000, createdBy: u.uid, status: 'reviewed', submittedAt: now - 4000, tier: 'quick', model: 'test', photos: 0,
+    spots: [], notVisible: [], missedNote: '', review: { decisions: {}, manual: [{ panel: 'Left side panel', type: 'dent', note: '', ...by, known: null }, { panel: 'Front bumper', type: 'scratch', note: '', ...by, known: null }], ...by } });
+  b.set(db.doc(`users/${u.uid}`), { orgIds: [org], orgId: org, email: who.email, name: who.name });
+  await b.commit();
+})());
+/** A browser that can draw in 3D without a graphics card (or `flat`: one that can't, like an old phone), signed in as Mia. */
+async function modelBrowser({ flat = false, keep = false } = {}) {
+  await modelWorld();
+  const gl = await chromium.launch({ args: flat ? ['--disable-gpu', '--disable-3d-apis'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // (Without the offline store unless it's what is tested: it would answer from what it kept.)
+  const ctx = await gl.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', serviceWorkers: keep ? 'allow' : 'block' });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await signIn(page, M.who);
+  await visible(page, 'Model DSP').waitFor({ timeout: 60_000 });
+  return { gl, ctx, page, errors, canvas: page.locator('canvas') };
+}
+/** The pictures of a vehicle's model that can be seen now: "vito" the one the page starts with, "vito-left" and so on. */
+const picturesOf = (page) => page.evaluate(() => [...document.querySelectorAll('img')].flatMap((i) => {
+  const m = decodeURI(i.currentSrc || i.src).match(/\/vans\/([a-z0-9-]+)\.[^/]*webp$|\/models\/([a-z0-9-]+)-[0-9a-f]{8}-(\w+)\.webp$/);
+  if (!m || (m[1] || '').endsWith('-side') || !i.naturalWidth) return [];
+  let seen = 1;
+  for (let e = i; e; e = e.parentElement) { const c = getComputedStyle(e); seen *= c.display === 'none' || c.visibility === 'hidden' ? 0 : +c.opacity; }
+  return seen > 0.9 ? [m[1] || `${m[2]}-${m[3]}`] : [];
+}));
+/** The model itself is on (its picture has gone from over it). */
+const modelOn = (page) => until(async () => ((await page.locator('canvas').count()) === 1 && (await picturesOf(page)).length === 0 && (await page.locator('text=/^Drag to turn/ >> visible=true').count()) > 0) || null, 90_000, 'the 3D model');
+/** Nothing of the old drawing: it was made of polygons. */
+const oldDrawing = (page) => page.locator('svg polygon').count();
+
+test('All in 3D, A6, A2, A7: the Fleet list shows a small picture of each vehicle\'s model; a long Sprinter opens as a long one, a Ford Ranger as the similar model, which is named', async () => {
+  const { gl, page, errors } = await modelBrowser();
   try {
-    const { page, canvas, drawing } = await open(true);
-    const got = page.waitForResponse((r) => /\/models\/vito-[0-9a-f]{8}\.glb$/.test(r.url()), { timeout: 60_000 });
-    await page.goto(`${URL0}/vehicle/${van}`);
-    assert.equal((await got).headers()['content-type'], 'model/gltf-binary');
-    // The model takes the drawing's place once it's drawn (the drawing's shapes are gone then).
-    await until(async () => ((await canvas.count()) === 1 && (await drawing.count()) === 0) || null, 60_000, 'the 3D model');
+    const small = () => page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /\/vans\/[a-z0-9-]+-side\./.test(i.src) && i.naturalWidth).map((i) => i.src.match(/\/vans\/([a-z0-9-]+)-side\./)[1]).sort());
+    await until(async () => (await small()).length === 3 || null, 30_000, 'the three pictures');
+    assert.deepEqual(await small(), ['amarok', 'sprinter-long', 'vito']);
+    for (const [plate, file, like] of [['QUIET 5', /\/models\/sprinter-long-[0-9a-f]{8}\.glb$/, null], ['QUIET 6', /\/models\/amarok-[0-9a-f]{8}\.glb$/, 'Similar model: VW Amarok']]) {
+      const got = page.waitForResponse((r) => file.test(r.url()), { timeout: 60_000 });
+      await visible(page, plate).click();
+      assert.equal((await got).headers()['content-type'], 'model/gltf-binary');
+      await modelOn(page);
+      assert.deepEqual(await page.locator('text=/^Similar model/ >> visible=true').allInnerTexts(), like ? [like] : []);
+      await page.goto(URL0);
+      await visible(page, 'QUIET 4').waitFor({ timeout: 60_000 });
+    }
+    assert.deepEqual(errors, []);
+  } finally { await gl.close(); }
+});
+
+test('All in 3D, A1, A3: a van\'s page shows its model at once, first as a picture, never the old drawing; then the model, with its number plates, turns', async () => {
+  const { gl, page, errors, canvas } = await modelBrowser(), van = db.doc(`orgs/${M.org}/vehicles/${M.vito}`);
+  try {
+    // A slow connection: the model takes six seconds longer.
+    await page.route('**/models/*.glb', async (r) => { await new Promise((q) => setTimeout(q, 6000)); await r.continue().catch(() => {}); });
+    await visible(page, 'QUIET 4').click();
+    await visible(page, 'Loading the 3D model…').waitFor({ timeout: 30_000 });
+    assert.deepEqual(await picturesOf(page), ['vito'], 'its picture is there while it loads');
+    let old = 0;
+    const watch = setInterval(() => { oldDrawing(page).then((n) => { old += n; }, () => {}); }, 150);
+    await modelOn(page);
+    clearInterval(watch);
+    assert.equal(old + (await oldDrawing(page)), 0, 'nothing of the old drawing, not even for a moment');
     const picture = async () => (await canvas.screenshot()).toString('base64');
     const home = await picture();
     await button(page, 'Rear').click();
     await page.waitForTimeout(1500);
     const rear = await picture();
     assert.notEqual(rear, home, 'it turns with the buttons');
-    // Its plates (A9): the blue at a plate's left end is the only blue there is, front and rear.
+    // Its plates: the blue at a plate's left end is the only blue there is, front and rear.
     const points = async () => (await sharp(await canvas.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true })).data;
     const blue = async () => {
       const p = await points();
@@ -1209,12 +1260,12 @@ test('3D models (23 Dec 2026), A4, A5, A9: a Vito\'s page shows its real 3D mode
     await page.waitForTimeout(1500);
     const own = await points();
     assert.ok((await unlike(own)) < 5, 'nothing moves by itself');
-    await db.doc(`orgs/${org}/vehicles/${van}`).update({ plate: 'M-FR 2026' });
+    await van.update({ plate: 'M-FR 2026' });
     await until(async () => (await unlike(own)) > 40 || null, 20_000, 'the new number on the model');
     assert.ok((await blue()) > 12);
-    await db.doc(`orgs/${org}/vehicles/${van}`).update({ plate: '', name: 'Van 4' });
+    await van.update({ plate: '', name: 'Van 4' });
     await until(async () => (await blue()) === 0 || null, 20_000, 'no plates without a number');
-    await db.doc(`orgs/${org}/vehicles/${van}`).update({ plate: 'QUIET 4', name: '' });
+    await van.update({ plate: 'QUIET 4', name: '' });
     await until(async () => (await unlike(own)) < 5 || null, 20_000, 'its own number again');
     const box = await canvas.boundingBox();
     await page.mouse.move(box.x + 80, box.y + 200);
@@ -1223,12 +1274,70 @@ test('3D models (23 Dec 2026), A4, A5, A9: a Vito\'s page shows its real 3D mode
     await page.mouse.up();
     await page.waitForTimeout(500);
     assert.notEqual(await picture(), rear, 'and with a finger or the mouse');
-    // The model can't be loaded: the page is whole, with the drawing in its place.
-    const no = await open(false);
-    await no.page.goto(`${URL0}/vehicle/${van}`);
-    await until(async () => ((await no.canvas.count()) === 0 && (await no.drawing.count()) > 20) || null, 60_000, 'the drawing');
-    await button(no.page, 'Left').click();
-    await visible(no.page, 'QUIET 4').waitFor({ timeout: 5000 });
+    assert.deepEqual(errors, []);
+  } finally { await van.update({ plate: 'QUIET 4', name: '' }); await gl.close(); }
+});
+
+/** Presses each view button and tells which picture shows and which damages have a dot there. */
+async function eachSide(page) {
+  const out = {};
+  for (const k of ['Front', 'Left', 'Rear', 'Right', 'Top']) {
+    await button(page, k).click();
+    const want = `sprinter-long-${k.toLowerCase()}`;
+    await until(async () => ((await picturesOf(page)).join() === want) || null, 20_000, `the picture "${want}"`);
+    await page.waitForTimeout(600);
+    out[k] = (await page.locator('[role=button][aria-label^="Damage "] >> visible=true').evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')))).sort().join();
+  }
+  return out;
+}
+/** (From above the left side's dot shows at the edge.) */
+const SIDES_WITH_DOTS = { Front: 'Damage 2', Left: 'Damage 1', Rear: '', Right: '', Top: 'Damage 1' };
+
+test('All in 3D, A4: without the model every button still shows that side with its damage dots; once there\'s a connection the model comes by itself', async () => {
+  const { gl, page, errors } = await modelBrowser();
+  try {
+    const no = (r) => r.abort();
+    await page.route('**/models/*.glb', no);
+    await visible(page, 'QUIET 5').click();
+    await visible(page, 'Pictures only: use the buttons to turn the van.').waitFor({ timeout: 60_000 });
+    assert.deepEqual(await picturesOf(page), ['sprinter-long']);
+    assert.equal(await oldDrawing(page), 0);
+    assert.deepEqual(await eachSide(page), SIDES_WITH_DOTS);
+    // A dot opens its damage, as on the model.
+    await button(page, 'Left').click();
+    await page.locator('[role=button][aria-label="Damage 1"] >> visible=true').first().click();
+    await page.locator('text=/dent/i >> visible=true').first().waitFor({ timeout: 10_000 });
+    await page.locator('[role=button][aria-label="Damage 1"] >> visible=true').first().click();
+    // The connection is back.
+    await page.unroute('**/models/*.glb', no);
+    await modelOn(page);
+    assert.deepEqual(errors, []);
+  } finally { await gl.close(); }
+});
+
+test('All in 3D, A4: on a device that can\'t draw in 3D the pictures of each side show with their dots', async () => {
+  const { gl, page, errors } = await modelBrowser({ flat: true });
+  try {
+    await visible(page, 'QUIET 5').click();
+    await visible(page, 'Pictures only: use the buttons to turn the van.').waitFor({ timeout: 60_000 });
+    assert.deepEqual(await eachSide(page), SIDES_WITH_DOTS);
+    assert.deepEqual(errors, []);
+  } finally { await gl.close(); }
+});
+
+test('All in 3D, A1, A4: without a connection a van opened for the first time shows its model and each side, once the Fleet list was open', async () => {
+  const { gl, ctx, page, errors } = await modelBrowser({ keep: true });
+  try {
+    // The Fleet list keeps the pictures of its vans ahead (the second time the app's own store answers for them).
+    await page.waitForTimeout(3000);
+    await page.reload();
+    await visible(page, 'QUIET 5').waitFor({ timeout: 60_000 });
+    await until(() => page.evaluate(async () => (await (await caches.open('fratius-app-v1')).keys()).filter((r) => /sprinter-long[.-]/.test(r.url) && /webp$/.test(r.url)).length >= 7), 30_000, 'the pictures to be kept');
+    await ctx.setOffline(true);
+    await visible(page, 'QUIET 5').click();
+    await until(async () => ((await picturesOf(page)).join() === 'sprinter-long') || null, 15_000, 'the start picture');
+    assert.equal(await oldDrawing(page), 0);
+    assert.deepEqual(await eachSide(page), SIDES_WITH_DOTS);
     assert.deepEqual(errors, []);
   } finally { await gl.close(); }
 });

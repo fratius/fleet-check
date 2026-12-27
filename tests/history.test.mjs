@@ -3741,3 +3741,48 @@ test('cause 3b (1): a give or make-free from an out-of-date screen changes nothi
   assert.equal((await van()).driverId, P.d1.uid);
   await P.mgr.call('assignVan', { orgId: P.org, vehicleId: P.van.id, driverId: null, expect: (await van()).assignmentId });
 });
+
+// ---------- All vehicles in 3D (27 Dec 2026), A7: a type without a 3D model of its own ----------
+test('A7: the first vehicle of a type without its own 3D model: the app creator is told once per type; nobody else, and not for known types or demo companies', async () => {
+  const cr = await appCreator('Mona Models'), phone = await phoneOf(cr, 'looks'), owner = await phoneOf(P.own, 'looksOwner');
+  const creators = adminDb().doc('platform/creators'), was = (await creators.get()).data() || null, demo = `looksDemo${run}`;
+  // As the app adds one: by the owner, past the rules only for the demo company.
+  const add = async (v) => {
+    const r = doc(collection(P.own.db, 'orgs', P.org, 'vehicles'));
+    await setDoc(r, { name: '', plate: '', roof: 'unknown', slideL: 'unknown', slideR: 'unknown', rear: 'unknown', stationId: P.s1, createdAt: Date.now(), createdBy: P.own.uid, scanId: null, ...v });
+    return r;
+  };
+  const told = () => phone.notes().map((m) => m.title).filter((t) => t.startsWith('No 3D model yet'));
+  try {
+    await creators.set({ uids: [cr.uid] });
+    await add({ cls: 'large_van', make: 'Mercedes-Benz', model: 'Sprinter' });
+    await add({ cls: 'large_van', make: '', model: '' });
+    const ranger = await add({ cls: 'pickup', make: 'Ford', model: 'Ranger' });
+    const n = await waitFor(async () => phone.notes().find((m) => m.title === 'No 3D model yet: Ford Ranger'), 'the notification for the Ranger', 60_000);
+    assert.equal(n.body, 'First one, at Permission DSP. Until it has its own, it shows a similar model.');
+    // The same type again, however it's written, and changes to the van itself: nothing more.
+    await add({ cls: 'pickup', make: 'FORD', model: ' ranger' });
+    await updateDoc(ranger, { plate: 'LOOK 1' });
+    // Demo companies are made up.
+    await adminDb().doc(`orgs/${demo}`).set({ name: 'Demo', demo: true, createdBy: cr.uid, createdAt: Date.now() });
+    await adminDb().doc(`orgs/${demo}/vehicles/v1`).set({ name: '', plate: '', cls: 'pickup', make: 'Isuzu', model: 'D-Max', stationId: 's', createdAt: Date.now(), createdBy: cr.uid });
+    // A van whose model is filled in later; and another generation of a known one, told by its year (once, whatever the year).
+    const late = await add({ cls: 'large_van' });
+    await updateDoc(late, { make: 'Maxus', model: 'eDeliver 9' });
+    await waitFor(async () => told().includes('No 3D model yet: Maxus eDeliver 9'), 'the notification for the Maxus', 60_000);
+    await add({ cls: 'midsize_van', make: 'Ford', model: 'Transit Custom', modelYear: 2019 });
+    await waitFor(async () => told().includes('No 3D model yet: Ford Transit Custom (2019)'), 'the notification for the older Transit Custom', 60_000);
+    await add({ cls: 'midsize_van', make: 'Ford', model: 'Transit Custom', modelYear: 2017 });
+    await add({ cls: 'midsize_van', make: 'Ford', model: 'Transit Custom', modelYear: 2025 });
+    await new Promise((r) => setTimeout(r, 4000));
+    assert.deepEqual(told().sort(), ['No 3D model yet: Ford Ranger', 'No 3D model yet: Ford Transit Custom (2019)', 'No 3D model yet: Maxus eDeliver 9']);
+    assert.deepEqual(owner.notes().filter((m) => /3D model/.test(m.title || '')), []);
+    // What was told is kept on the server; only the app creator may read it.
+    assert.equal(Object.keys((await getDoc(doc(cr.db, 'platform', 'looks'))).data().told).length, 3);
+    await fails(getDoc(doc(P.own.db, 'platform', 'looks')), 'permission-denied');
+  } finally {
+    await phone.close(); await owner.close();
+    if (was) await creators.set(was); else await creators.delete();
+    await adminDb().recursiveDelete(adminDb().doc(`orgs/${demo}`));
+  }
+});

@@ -445,8 +445,10 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
 - Each van page shows the van in 3D with a numbered dot on every approved damage, and the damage list under it,
   newest first. The dot is placed from where the damage is in the walk-around photo (the frame outline tells
   which part of the van the photo shows); damage a manager added by hand is placed from its panel name (rough,
-  shown with a dashed dot). A Mercedes Vito and an Audi Q3 Sportback show as their real 3D model (product owner,
-  2026-12-23), every other vehicle as a drawing in its shape. Mirrors have their own photos and dots.
+  shown with a dashed dot). Every vehicle shows as a 3D model (product owner, 2026-12-27): its own, or the one closest
+  in size and shape with its name on the picture ("Similar model: …"). The first time anyone adds a type without a
+  model of its own, the app creator gets a notification (once per type, `platform/looks`, server only; not for demo
+  companies). Mirrors have their own photos and dots.
 - **One damage is one record.** The first check that finds it starts it; when a later check finds it again, the
   manager links it in the review ("Same as #N", which the app suggests from the position). Without the link it
   counts as new damage.

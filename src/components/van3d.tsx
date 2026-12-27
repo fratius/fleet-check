@@ -50,10 +50,10 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
   const live = useRef(view), liveZoom = useRef(zoom);
   useEffect(() => { live.current = view; liveZoom.current = zoom; }, [view, zoom]);
   const box = useRef<ViewInstance>(null);
-  // The model: loading, on (drawn), or off (it can't be shown).
-  const file = look.model.file, can = canShowModel();
-  const [seen, setSeen] = useState<{ file: string | null; state: StageState }>({ file: null, state: 'loading' });
-  const model = !can ? 'off' : seen.file !== file || seen.state === 'loading' ? 'loading' : seen.state === 'ready' ? 'on' : 'off';
+  // The model: loading, on (drawn), or off (it can't be shown; `waiting`: not now, there's no connection).
+  const file = look.model.file, [seen, setSeen] = useState<{ file: string | null; state: StageState }>({ file: null, state: 'loading' });
+  const state: StageState = !canShowModel() ? 'failed' : seen.file === file ? seen.state : 'loading';
+  const model = state === 'loading' ? 'loading' : state === 'ready' ? 'on' : 'off';
   // The picture over it fades away once the model is there.
   const [veil] = useState(() => new Animated.Value(1));
   const [faded, setFaded] = useState<string | null>(null);
@@ -97,7 +97,7 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
     animateTo(up ? live.current.yaw : yawTo(d.pos), up ? 1.1 : 0.22);
   }, [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The drawing area is inside the 2 px border.
+  // The picture is inside the 2 px border.
   const cw = w - 4, ch = height - 4;
   const pan = useMemo(() => {
     // One finger turns (sideways first: up and down scrolls the page), two zoom and move the picture.
@@ -193,10 +193,10 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
     <View ref={box} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} {...pan.panHandlers}
       style={[{ height, backgroundColor: c.paper, ...frame(c), overflow: 'visible', zIndex: 5 },
         Platform.OS === 'web' ? ({ touchAction: 'pan-y', userSelect: 'none', cursor: 'grab' } as unknown as ViewStyle) : null]}>
-      {turned && model !== 'off' ? (
+      {turned && state !== 'failed' ? (
         <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 2 }]}>
           <ModelView key={file} model={look.model} length={look.L} plate={plate || ''} w={cw} h={ch} shot={turned.shot} marks={marks}
-            colors={{ paper: c.paper, dot: c.alert, dotOn: MARKER }} onState={(state) => setSeen({ file, state })} />
+            colors={{ paper: c.paper, dot: c.alert, dotOn: MARKER }} onState={(now) => setSeen({ file, state: now })} />
         </View>
       ) : null}
       <Pressable accessible={false} onPress={() => onSelect(null)} style={StyleSheet.absoluteFill}>
@@ -212,7 +212,7 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
       </Pressable>
       {dotViews}
       {bubbleStyle ? <View style={bubbleStyle}>{bubble}</View> : null}
-      {/* View buttons sit on top of the drawing, so a bubble hanging below a dot never covers them. */}
+      {/* View buttons sit on top of the picture, so a bubble hanging below a dot never covers them. */}
       <View style={{ position: 'absolute', top: 6, left: 6, right: 6, flexDirection: 'row', flexWrap: 'wrap', gap: 4, zIndex: 4 }}>
         {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((k) => (
           <Pressable key={k} accessibilityRole="button" onPress={() => animateTo(VIEWS[k].yaw, VIEWS[k].pitch)}

@@ -3,7 +3,7 @@
  * The picture of a measured vehicle's 3D model (lib/exact): drawn with three.js. In the phone apps this file runs in a
  * web view (Expo DOM component, native part in every installed app: `@expo/dom-webview` comes with `expo`), in the web
  * app like any other component. It only draws: the turning, zooming, tapping and the camera's place are worked out by
- * components/van3d.tsx, the same as for the drawing of a vehicle without a model, so both show the same places.
+ * components/van3d.tsx, the same as for the pictures it shows until then, so nothing moves when the model takes over.
  *
  * The model (GLB): metres, x from the front bumper back, y up, z across (+ = the left side); every node one part.
  */
@@ -20,7 +20,8 @@ import { plates } from './plates';
 
 /** A damage's dot, where it is in the picture. `approx`: placed by the panel's name only (a dashed edge). */
 export interface Mark { key: string; no: string; x: number; y: number; on: boolean; approx: boolean }
-export type StageState = 'loading' | 'ready' | 'failed';
+/** `waiting`: no connection to load it with; it's tried again by itself. `failed`: it can't be shown on this device. */
+export type StageState = 'loading' | 'ready' | 'waiting' | 'failed';
 export interface StageProps {
   /** The web app's address ('' in the web app itself), the model's files under it, and the vehicle's length. */
   base: string; model: Look['model']; length: number;
@@ -94,7 +95,7 @@ function load(url: string): Promise<THREE.Group> {
 }
 
 interface Scene { aim(s: Shot, w: number, h: number): void; name(plate: string): void; close(): void }
-/** Sets the scene up on a canvas and tells how it goes: loading, ready (the first picture is drawn), failed. */
+/** Sets the scene up on a canvas and tells how it goes: loading, ready (the first picture is drawn), waiting, failed. */
 function open(canvas: HTMLCanvasElement, base: string, model: Look['model'], length: number, say: (s: StageState) => void): Scene {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   gl.toneMapping = THREE.NeutralToneMapping;
@@ -103,7 +104,7 @@ function open(canvas: HTMLCanvasElement, base: string, model: Look['model'], len
   key.position.set(-3, 8, 5);
   scene.add(key);
   let env: THREE.WebGLRenderTarget | null = null, body: THREE.Group | null = null, shown = false, gone = false, frame = 0;
-  let now: { s: Shot; w: number; h: number } | null = null, tags: ReturnType<typeof plates> = null;
+  let now: { s: Shot; w: number; h: number } | null = null, tags: ReturnType<typeof plates> = null, again: ReturnType<typeof setTimeout> | undefined;
   const light = () => {
     env?.dispose();
     const pm = new THREE.PMREMGenerator(gl);
@@ -129,21 +130,31 @@ function open(canvas: HTMLCanvasElement, base: string, model: Look['model'], len
   ground.rotation.x = -Math.PI / 2; ground.renderOrder = -1; ground.visible = false;
   ground.scale.set(model.ground[0], model.ground[1], 1); ground.position.set(length / 2, 0.002, 0);
   scene.add(ground);
-  // (Without it the model still shows; with it, both appear together.)
-  const shadow = new THREE.TextureLoader().loadAsync(base + model.shadow).then((t) => { if (gone) { t.dispose(); return; } ground.material.map = t; ground.material.needsUpdate = true; ground.visible = true; }, () => {});
-  // The phone took the graphics memory back (another app): the drawing shows until it's given again.
+  // The phone took the graphics memory back (another app): the picture shows until it's given again.
   const lost = (e: Event) => { e.preventDefault(); shown = false; say('loading'); };
   const back = () => { if (gone) return; light(); draw(); };
   canvas.addEventListener('webglcontextlost', lost);
   canvas.addEventListener('webglcontextrestored', back);
   light();
-  Promise.all([load(base + model.file), shadow]).then(([g]) => {
-    if (gone) return;
-    // A copy (its shapes and paints are shared): two vans of one model can be open at once in the web app.
-    body = g.clone();
-    scene.add(body);
-    draw();
-  }, (e) => { console.warn('3D model not loaded', e); if (!gone) say('failed'); });
+  // (Without its shadow the model still shows; with it, both appear together.)
+  const shade = () => new THREE.TextureLoader().loadAsync(base + model.shadow).then((t) => { if (gone) { t.dispose(); return; } ground.material.map = t; ground.material.needsUpdate = true; ground.visible = true; }, () => {});
+  const begin = () => {
+    Promise.all([load(base + model.file), shade()]).then(([g]) => {
+      if (gone) return;
+      // A copy (its shapes and paints are shared): two vans of one model can be open at once in the web app.
+      body = g.clone();
+      scene.add(body);
+      draw();
+    }, (e) => {
+      if (gone) return;
+      // No answer (no connection, or too slow a one): again in a while, the page may stay open. Any other trouble stays.
+      const later = e instanceof TypeError || (e as Error)?.name === 'AbortError';
+      if (!later) console.warn('3D model not loaded', e);
+      say(later ? 'waiting' : 'failed');
+      if (later) again = setTimeout(begin, 8000);
+    });
+  };
+  begin();
   return {
     aim(s, w, h) {
       if (!now || now.w !== w || now.h !== h) {
@@ -161,6 +172,7 @@ function open(canvas: HTMLCanvasElement, base: string, model: Look['model'], len
     },
     close() {
       gone = true;
+      clearTimeout(again);
       cancelAnimationFrame(frame);
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', back);
