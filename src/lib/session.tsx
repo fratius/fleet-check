@@ -15,8 +15,8 @@ import { vanName } from './vans';
 import { useLang } from './lang';
 import { nap, netKind, retrying, wake } from './net';
 import { clearCaches, keepCachesOf, overlay, readCache, readSession, writeCache, writeSession } from './offline';
-import { outbox, sendWrite, startOutbox, useUnsent } from './outbox';
-import { withWaiting } from './outboxcore';
+import { outbox, sendWrite, startOutbox, useEndedHandovers, useUnsent } from './outbox';
+import { withoutEnded, withWaiting } from './outboxcore';
 import { loadWebUrl } from './people';
 import { forgetPush, refreshPush } from './push';
 import { LOCAL_STATION, ai, makeStore, type Store } from './store';
@@ -475,7 +475,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [stations0, setStations] = useState<Station[]>([]);
   const stations = useMemo(() => { const l = withWaiting(stations0, unsent, orgNow, 'stations'); return l === stations0 ? l : [...l].sort((a, b) => a.createdAt - b.createdAt); }, [stations0, unsent, orgNow]);
   const [vehicles0, setVehicles] = useState<Vehicle[]>([]);
-  const vehicles = useMemo(() => withWaiting(vehicles0, unsent, orgNow, 'vehicles'), [vehicles0, unsent, orgNow]);
+  // A van the driver dropped off isn't theirs any more, also while the list is behind.
+  const ended = useEndedHandovers();
+  const vehicles = useMemo(() => withoutEnded(withWaiting(vehicles0, unsent, orgNow, 'vehicles'), ended, driverOnly), [vehicles0, unsent, orgNow, ended, driverOnly]);
   const [walks, setWalks] = useState<Walkaround[]>([]);
   const [checks0, setChecks] = useState<Check[]>([]);
   const checks = useMemo(() => withWaiting(checks0, unsent, orgNow, 'checks'), [checks0, unsent, orgNow]);

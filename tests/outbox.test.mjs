@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FLAKY_TRIES, Outbox, STALE_MS, alreadyThere, staleRecord, startOrder, withWaiting } from '../src/lib/outboxcore.ts';
+import { FLAKY_TRIES, Outbox, STALE_MS, alreadyThere, staleRecord, startOrder, withWaiting, withoutEnded } from '../src/lib/outboxcore.ts';
 
 const offline = () => Object.assign(new Error('Network request failed'), { kind: 'offline' });
 const flaky = () => Object.assign(new Error('deadline-exceeded'), { kind: 'flaky' });
@@ -494,4 +494,27 @@ test('23 Dec, round 3: a record write never overtakes an older one of the same r
     w('q', { serverDone: true }), w('r', { change: { kind: 'call', fn: 'assignVan', data: { id: 'k1' } } })];
   assert.deepEqual(order(others), ['', true]);
   assert.deepEqual(order(others, { runner: false }), ['', true]);
+});
+
+test('a drop-off that went through ends that handover, whatever the list still says', async () => {
+  const dropOff = (id, ends) => walkJob(id, { what: 'dropoff', then: { fn: 'dropOffVan' }, ends });
+  const w = world({ server: [() => refused('You don\'t have this van.')] });
+  const ob = new Outbox(w.ops);
+  ob.start('u1');
+  // Refused: nothing ended.
+  await ob.add(dropOff('d1', 'a1'));
+  await settle(ob);
+  assert.equal(ob.ended.size, 0);
+  await ob.add(dropOff('d2', 'a2'));
+  await settle(ob);
+  assert.deepEqual([...ob.ended], ['a2']);
+
+  const van = (id, assignmentId, driverId = 'u1') => ({ id, assignedTo: { assignmentId, driverId } });
+  const rows = [van('v1', 'a2'), van('v2', 'a5', 'u2'), { id: 'v3', assignedTo: null }];
+  assert.deepEqual(withoutEnded(rows, ob.ended, 'u1').map((v) => v.id), ['v2', 'v3']);
+  // The same list when there's nothing to take out: not a driver's app, another person's van, or the van given again.
+  assert.equal(withoutEnded(rows, ob.ended, null), rows);
+  assert.equal(withoutEnded(rows, ob.ended, 'u2'), rows);
+  const again = [van('v1', 'a3')];
+  assert.equal(withoutEnded(again, ob.ended, 'u1'), again);
 });

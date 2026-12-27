@@ -85,7 +85,9 @@ export default function ScanScreen() {
   // The page was loaded again while it's on its way: its photos as the outbox keeps them, and the van, which can't be
   // looked up again without a connection (a pick-up by its plate).
   const [again, setAgain] = useState<{ id: string; van: Vehicle; shots: LocalShot[]; frames: number; skipped: number } | null>(null);
-  const v = own || pv?.van || again?.van;
+  // The van as it was sent: a drop-off takes it off the driver's list just before this screen closes.
+  const [sentVan, setSentVan] = useState<Vehicle | null>(null);
+  const v = own || pv?.van || again?.van || sentVan || undefined;
   const pick: PickInfo | null = ho === 'pickup' && !assignment && (plate || pv?.plate || own?.plate)
     ? { plate: (plate || pv?.plate || own?.plate)!, ...(takeOver === '1' ? { takeOver: true, expect: expect || null } : {}) } : null;
   // The frames of today, or those a kept walk-around was started with (an update may have brought others meanwhile).
@@ -422,6 +424,7 @@ export default function ScanScreen() {
       const d = draft.current;
       draft.current = null;
       if (dkey) await dropDraft(dkey, d).catch(() => {});
+      setSentVan(v);
       setWalkId(wid);
       setPhase('summary');
     } catch (e) {
