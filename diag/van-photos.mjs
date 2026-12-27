@@ -1,6 +1,7 @@
 // One time, read only (product owner's OK, 27 Dec 2026): which makes and models the app holds, and the newest
 // walk-around photos of one vehicle per model, to build the 3D models from. Writes nothing to Firebase and prints
 // counts only: this log is public. The workflow encrypts what lands in `out` and keeps it for one day.
+process.setMaxListeners(0);
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const need = createRequire(new URL('../functions/package.json', import.meta.url));

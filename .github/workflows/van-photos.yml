@@ -1,5 +1,5 @@
 # One time, read only (product owner's OK, 27 Dec 2026): makes and models, and the newest walk-around photos of one
-# vehicle per model, for the 3D models. Encrypted for one key (diag/van-photos.pem), kept one day.
+# vehicle per model, for the 3D models. Encrypted for one key (diag/van-photos.crt), kept one day.
 name: Van photos for the 3D models
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
       - name: Encrypt
         run: |
           tar -C "$RUNNER_TEMP/out" -cf "$RUNNER_TEMP/photos.tar" .
-          openssl cms -encrypt -binary -aes-256-cbc -stream -outform DER -in "$RUNNER_TEMP/photos.tar" -out photos.cms diag/van-photos.pem
+          openssl cms -encrypt -binary -aes-256-cbc -stream -outform DER -in "$RUNNER_TEMP/photos.tar" -out photos.cms diag/van-photos.crt
           rm -rf "$RUNNER_TEMP/out" "$RUNNER_TEMP/photos.tar"
       - uses: actions/upload-artifact@v4
         with:
