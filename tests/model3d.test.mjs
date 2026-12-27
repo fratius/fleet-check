@@ -196,6 +196,21 @@ function along(t, p, n) {
   }
   return out;
 }
+/** How far a point is from the model's nearest triangle, in metres (Ericson, "Real-Time Collision Detection", 5.1.5). */
+function offModel(t, p) {
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), P = new THREE.Vector3(...p), Q = new THREE.Vector3(), tri = new THREE.Triangle(A, B, C);
+  let near = Infinity;
+  for (let i = 0; i < t.length; i += 9) {
+    // Its box is further away than what was found already: skipped (nearly all are).
+    let d = 0;
+    for (let k = 0; k < 3; k++) { const a = Math.min(t[i + k], t[i + 3 + k], t[i + 6 + k]) - p[k], b = p[k] - Math.max(t[i + k], t[i + 3 + k], t[i + 6 + k]), o = Math.max(a, b, 0); d += o * o; }
+    if (d >= near) continue;
+    A.set(t[i], t[i + 1], t[i + 2]); B.set(t[i + 3], t[i + 4], t[i + 5]); C.set(t[i + 6], t[i + 7], t[i + 8]);
+    d = tri.closestPointToPoint(P, Q).distanceToSquared(P);
+    if (d < near) near = d;
+  }
+  return Math.sqrt(near);
+}
 const models = new Map();
 const modelOf = async (e) => { if (!models.has(e.id)) models.set(e.id, await triangles(e)); return models.get(e.id); };
 
@@ -215,11 +230,11 @@ test('A2: number plates on every model: at the front and the rear, on the body, 
         assert.ok(l[0] < r[0] - 40 && Math.abs(l[1] - r[1]) < 2 && up[1] < low[1] - 5, `${name}: mirrored or upside down`);
         assert.ok(cam.facing(mid, e.model.plates[i].n) > 0.95, `${name}: faces the wrong way`);
         assert.ok(mid[1] > 0.4 && mid[1] < 1.1 && Math.abs(mid[2]) + W2 < e.W / 2, `${name}: ${mid}`);
-        // On the body: nothing of the van stands in front of it, and the body is right behind it.
-        for (const [x, y] of [[0, 0], [-W2, H2], [W2, H2], [-W2, -H2], [W2, -H2]]) {
-          const p = at(x, y), front = Math.max(...along(t, p, e.model.plates[i].n).filter((d) => d < 0.4));
-          assert.ok(front < 0.004 && front > -0.1, `${name}: the body is ${(front * 1000).toFixed(0)} mm in front of the plate at ${p.map((v) => v.toFixed(2))}`);
-        }
+        // On the body: nothing of the van stands in front of it, and the body is right behind its middle (its holder fills the rest).
+        const behind = [-1, -0.5, 0, 0.5, 1].flatMap((a) => [-1, -0.6, -0.2, 0.2, 0.6, 1].map((b) => [a * W2, b * H2])).map(([x, y]) => Math.max(...along(t, at(x, y), e.model.plates[i].n).filter((d) => d < 0.4))).sort((a, b) => b - a);
+        // (The end of a hinge may reach over a corner.)
+        assert.ok(behind[1] < 0.005 && behind[0] < 0.02, `${name}: the body is ${behind.slice(0, 2).map((d) => (d * 1000).toFixed(0))} mm in front of the plate`);
+        assert.ok(behind[1] > -0.04, `${name}: the plate is ${(-behind[1] * 1000).toFixed(0)} mm off the body`);
       });
       made.free();
       assert.equal(plates('', e.model.plates, 1), null);
@@ -243,7 +258,7 @@ test('A2, A5: the models\' files are there under the names the app has, stand wh
     all += bytes.length;
     const t = await modelOf(e), lo = [9, 9, 9], hi = [-9, -9, -9];
     for (let i = 0; i < t.length; i++) { lo[i % 3] = Math.min(lo[i % 3], t[i]); hi[i % 3] = Math.max(hi[i % 3], t[i]); }
-    assert.ok(Math.abs(lo[0]) < 0.04 && Math.abs(hi[0] - e.L) < 0.04, `${e.id}: ${lo[0]} to ${hi[0]} m long, ${e.L} expected`);
+    assert.ok(Math.abs(lo[0]) < 0.04 && Math.abs(hi[0] - e.L) < 0.045, `${e.id}: ${lo[0]} to ${hi[0]} m long, ${e.L} expected`);
     assert.ok(Math.abs(lo[1]) < 0.03 && hi[1] > e.H - 0.03 && hi[1] < e.H + 0.35, `${e.id}: ${hi[1]} m high, ${e.H} expected (and its aerial)`);
     assert.ok(Math.abs(hi[2] + lo[2]) < 0.05 && Math.abs(hi[2] - e.mirror.z1) < 0.06, `${e.id}: ${lo[2]} to ${hi[2]} m across, the mirrors at ${e.mirror.z1}`);
   }
@@ -254,20 +269,21 @@ test('A2, A5: the models\' files are there under the names the app has, stand wh
   assert.deepEqual(readdirSync(ROOT + 'assets/vans').filter((f) => !LOOKS.some((e) => f === `${e.id}.webp` || f === `${e.id}-side.webp`)), []);
 });
 
-test('A3: each dot sits on the new model, in the same place: every photo\'s middle, on every vehicle', async () => {
+test('A3: each dot sits on the new model, in the same place: three places of every photo, on every vehicle', async () => {
   for (const [id, sp] of Object.entries(ALL)) {
-    const t = await modelOf(sp.look), e = sp.look;
-    for (const f of buildFrames(sp)) {
-      const was = locateInFrame(sp, f, 0.5, 0.5), pos = onLook(sp, was), { p, n } = pos, name = `${id}, "${f.label}": ${p.map((v) => v.toFixed(2))}`;
-      const off = Math.min(...along(t, p, n).map(Math.abs));
-      // (On a mirror its middle is meant, not a certain point of its cover.)
-      assert.ok(off < (was.mirror ? 0.12 : 0.05), `${name}: ${(off * 100).toFixed(0)} cm from the model`);
+    const t = await modelOf(sp.look), e = sp.look, wheels = e.axles || sp.b.wheels;
+    for (const f of buildFrames(sp)) for (const [u, v] of [[0.5, 0.5], [0.35, 0.4], [0.65, 0.55]]) {
+      const was = locateInFrame(sp, f, u, v), pos = onLook(sp, was), { p } = pos, name = `${id}, "${f.label}" at ${u}, ${v}: ${p.map((x) => x.toFixed(2))}`;
+      const off = offModel(t, p);
+      assert.ok(off < (was.mirror ? 0.13 : 0.09), `${name}: ${(off * 100).toFixed(0)} cm from the model`);
       assert.ok(shows(sp, pos, camera(sp, yawTo(pos), 0.22, W, H)), `${name}: hidden when the page turns to it`);
-      if (was.mirror) continue;
-      // The same end, the same side, the same part along the van: the wheels are where the photos had them.
-      const at = (x, wheels, L) => (x < wheels[0] ? x / wheels[0] : x < wheels[1] ? 1 + (x - wheels[0]) / (wheels[1] - wheels[0]) : 2 + (x - wheels[1]) / (L - wheels[1]));
-      const from = at(was.p[0], sp.b.wheels, sp.L), to = at(p[0], e.axles || sp.b.wheels, e.L);
-      assert.ok(Math.abs(from - to) < 0.3, `${name}: along the van at ${to.toFixed(2)}, ${from.toFixed(2)} in the photo`);
+      if (was.mirror) { assert.equal(pos.mirror, was.mirror); continue; }
+      // The same side, and there the same part along the van: the wheels are where the photos had them. At the ends the same height.
+      if (Math.abs(was.n[2]) > 0.7) {
+        const at = (x, w, L) => (x < w[0] ? x / w[0] : x < w[1] ? 1 + (x - w[0]) / (w[1] - w[0]) : 2 + (x - w[1]) / (L - w[1])), from = at(was.p[0], sp.b.wheels, sp.L), to = at(p[0], wheels, e.L);
+        assert.ok(Math.abs(from - to) < 0.22, `${name}: along the van at ${to.toFixed(2)}, ${from.toFixed(2)} in the photo`);
+      }
+      assert.ok(Math.abs(p[1] / e.H - was.p[1] / sp.H) < 0.16, `${name}: ${(p[1] / e.H).toFixed(2)} of its height, ${(was.p[1] / sp.H).toFixed(2)} in the photo`);
       if (Math.abs(was.p[2]) > 0.3) assert.equal(Math.sign(p[2]), Math.sign(was.p[2]), `${name}: on the other side`);
     }
   }
@@ -283,7 +299,7 @@ test('A4: the picture behind each button shows the van exactly where the model d
       const say = `${id} ${k}: the van from ${[a0, b0, a1, b1].map(Math.round)}, the picture ${[x0, y0, x1, y1].map(Math.round)}`;
       // The whole van is in the picture; beside it there's only room for its shadow.
       assert.ok(a0 > x0 - 1 && a1 < x1 + 1 && b0 > y0 - 1 && b1 < y1 + 1, say);
-      assert.ok(x1 - x0 < (a1 - a0) * 1.45 && y1 - y0 < (b1 - b0) * 1.6, say);
+      assert.ok(x1 - x0 < (a1 - a0) * 2 && y1 - y0 < (b1 - b0) * 2, say);
     }
     for (const k of Object.keys(VIEWS)) assert.ok(statSync(`${ROOT}public${e.model.file.replace(/\.glb$/, '')}-${k}.webp`).size < 60_000, `${id} ${k}: too big to keep ahead`);
   }

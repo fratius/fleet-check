@@ -6,7 +6,7 @@
  * (+ = the vehicle's left side, the driver's side in Europe).
  */
 import { CA, CK, OVERLAY_FILL, buildFrames, fitBox, frameBox, type Frame, type Spec } from './frames';
-import { skinOf } from './exact/skin';
+import { skinOf, type Skin } from './exact/skin';
 import type { Look, StillView } from './exact/types';
 import { frameCam, inside, mirrorBox, ray, solid } from './outline';
 import { N_ } from './i18n';
@@ -266,33 +266,46 @@ export function onLook(sp: Spec, pos: Pos): Pos {
   // Along the van the wheels lead: what was between them stays between them, whatever the overhangs.
   const a = [0, ...sp.b.wheels, sp.L], b = e.axles ? [0, ...e.axles, e.L] : a.map((x) => (x * e.L) / sp.L), i = pos.p[0] < a[1] ? 0 : pos.p[0] < a[2] ? 1 : 2;
   const q: V3 = [b[i] + ((pos.p[0] - a[i]) * (b[i + 1] - b[i])) / (a[i + 1] - a[i]), (pos.p[1] * e.H) / sp.H, (pos.p[2] * e.W) / sp.W], at = (t: number): V3 => add(q, mul(n, t));
-  // The surface nearest to the place, along the way it faces.
+  // Onto the surface: straight ahead, the way the place faces, or, where that passes the body by (at its corners), to
+  // the nearest place on it.
   let hit: V3 | null = null, far = Infinity, out = !K.inside(at(0.8));
   for (let t = 0.78; t > -0.8; t -= 0.02) {
     const free = !K.inside(at(t));
-    if (out && !free && Math.abs(t) < far) {
-      let lo = t, hi = t + 0.02;
-      for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; if (K.inside(at(m))) lo = m; else hi = m; }
-      far = Math.abs(t); hit = at(lo);
-    }
+    if (out && !free && Math.abs(t) < far) { far = Math.abs(t); hit = edge(K, at(t), at(t + 0.02)); }
     out = free;
   }
-  const p = hit || nearest(e, q);
-  return { ...pos, p, n: K.normal(p) };
+  if (far > 0.1) { const near = nearest(e, q); if (!hit || far > 1.4 * Math.hypot(...sub(near, q)) + 0.04) hit = near; }
+  const p = hit!, f = K.normal(p);
+  // At the body's lower edges it faces down, where nobody looks from: as if it faced ahead there, so its dot shows.
+  if (f[1] < -0.3) { const ahead = Math.hypot(f[0], f[2]) > 0.2 ? f : n; return { ...pos, p, n: norm([ahead[0], -0.3 * Math.hypot(ahead[0], ahead[2]), ahead[2]]) }; }
+  return { ...pos, p, n: f };
 }
-/** The place on a look's surface that is nearest to a point beside it. */
+/** Where the surface is between a point inside the body and one outside. */
+function edge(K: Skin, within: V3, without: V3): V3 {
+  let a = within, b = without;
+  for (let k = 0; k < 10; k++) { const m = mul(add(a, b), 0.5); if (K.inside(m)) a = m; else b = m; }
+  return a;
+}
+/** The place on a look's surface that is nearest to a point beside it: first from the grid, then closer round it. */
 function nearest(e: Look, q: V3): V3 {
-  const K = skinOf(e), h = e.skin.step, s = q[2] < 0 ? -1 : 1;
+  const K = skinOf(e), s = q[2] < 0 ? -1 : 1;
   let best: V3 = [e.L / 2, e.H / 2, 0], far = Infinity;
-  const near = (p: V3) => { const l = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (l < far) { far = l; best = p; } };
-  for (let y = h / 2; y < e.H; y += h) {
-    for (let x = h / 2; x < e.L; x += h) { const z = K.side(x, y); if (z != null) near([x, y, s * z]); }
-    for (let z = 0; z < e.W / 2; z += h) {
-      const f = K.front(y, z), r = K.rear(y, z);
-      if (f != null) near([f, y, s * z]);
-      if (r != null) near([r, y, s * z]);
+  const near = (p: V3) => { const l = Math.hypot(...sub(p, q)); if (l < far && K.inside(add(p, mul(sub([e.L / 2, e.H * 0.45, 0], p), 0.02)))) { far = l; best = p; } };
+  const look = (h: number, [x0, y0, z0]: V3, [x1, y1, z1]: V3) => {
+    for (let y = y0; y <= y1; y += h) {
+      for (let x = x0; x <= x1; x += h) { const z = K.side(x, y); if (z != null) near([x, y, s * z]); }
+      for (let z = z0; z <= z1; z += h) {
+        const f = K.front(y, z), r = K.rear(y, z);
+        if (f != null) near([f, y, s * z]);
+        if (r != null) near([r, y, s * z]);
+      }
     }
-  }
+    for (let x = x0; x <= x1; x += h) for (let z = z0; z <= z1; z += h) { const y = K.top(x, z); if (y != null) near([x, y, s * z]); }
+  };
+  const g = e.skin.step;
+  look(g, [g / 2, g / 2, 0], [e.L, e.H, e.W / 2]);
+  const [x, y, z] = best, w = Math.abs(z);
+  look(g / 8, [Math.max(0, x - g), Math.max(0, y - g), Math.max(0, w - g)], [Math.min(e.L, x + g), Math.min(e.H, y + g), Math.min(e.W / 2, w + g)]);
   return best;
 }
 

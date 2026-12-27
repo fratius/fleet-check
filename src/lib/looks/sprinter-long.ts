@@ -5,7 +5,7 @@ export const SPRINTER_LONG: Look = {
   id: 'sprinter-long', name: 'Mercedes-Benz Sprinter', L: 6.967, W: 1.99, H: 2.631,
   mirror: { x0: 1.309, x1: 1.444, y0: 1.36, y1: 1.678, z0: 1.0, z1: 1.186 }, axles: [1.004,5.329],
   model: { file: '/models/sprinter-long-4efa8243.glb', bytes: 759400, shadow: '/models/sprinter-long-4efa8243-shadow.png', ground: [8.97,3.99], mid: 1.21, light: { top: 0.92, amb: 0.62, key: 0.9 },
-    plates: [{ at: [0.01,0.412,0.0], n: [-0.9988,0.0499,0.0], rim: -0.006, back: 0.038 }, { at: [6.951,0.7,0.4], n: [1.0,0.0,0.0], rim: -0.006, back: 0.022 }] },
+    plates: [{ at: [0.01,0.412,0.0], n: [-0.9988,0.0499,0.0], rim: -0.006, back: 0.038 }, { at: [6.947,0.7,0.4], n: [0.9997,0.0,0.0262], rim: -0.006, back: 0.011 }] },
   still: { home: [-0.2642,-0.2075,0.234,0.1411], front: [-0.1582,-0.1891,0.1582,0.1162], left: [-0.292,-0.1286,0.3181,0.1177], rear: [-0.1657,-0.1993,0.1657,0.1209], right: [-0.3181,-0.1286,0.292,0.1177], top: [-0.2319,-0.2576,0.2335,0.2274] },
   skin: {
     step: 0.1, cols: [71,11], halfW: 0.995, depth: 6.92,

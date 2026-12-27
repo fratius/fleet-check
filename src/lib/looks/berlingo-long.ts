@@ -5,7 +5,7 @@ export const BERLINGO_LONG: Look = {
   id: 'berlingo-long', name: 'Citroën Berlingo', L: 4.753, W: 1.863, H: 1.807,
   mirror: { x0: 1.539, x1: 1.661, y0: 1.117, y1: 1.312, z0: 0.877, z1: 1.054 }, axles: [0.893,3.868],
   model: { file: '/models/berlingo-long-67704f9b.glb', bytes: 841448, shadow: '/models/berlingo-long-67704f9b-shadow.png', ground: [6.75,3.86], mid: 0.83, light: { top: 0.92, amb: 0.62, key: 0.9 },
-    plates: [{ at: [0.001,0.549,0.0], n: [-1.0,0.0,0.0], rim: -0.006, back: 0.023 }, { at: [4.697,0.635,0.27], n: [1.0,0.0,0.0], rim: -0.006, back: 0.047 }] },
+    plates: [{ at: [0.001,0.549,0.0], n: [-1.0,0.0,0.0], rim: -0.006, back: 0.023 }, { at: [4.69,0.635,0.27], n: [0.9986,0.0,0.0523], rim: -0.006, back: 0.043 }] },
   still: { home: [-0.302,-0.2371,0.2736,0.1399], front: [-0.2205,-0.2036,0.2205,0.117], left: [-0.3256,-0.1498,0.3473,0.1216], rear: [-0.2293,-0.2152,0.2293,0.1216], right: [-0.3473,-0.1498,0.3256,0.1216], top: [-0.2674,-0.3006,0.2679,0.2276] },
   skin: {
     step: 0.1, cols: [49,11], halfW: 0.932, depth: 4.7,
