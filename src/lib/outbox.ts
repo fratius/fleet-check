@@ -308,6 +308,8 @@ const thenFor = (what: 'pickup' | 'dropoff' | 'walkaround', assignmentId: string
   if (what === 'dropoff') return { fn: 'dropOffVan' };
   return { fn: 'pickUpVan', ...(pick ? { plate: pick.plate, ...(pick.takeOver ? { takeOver: true, expect: pick.expect ?? null } : {}) } : {}) };
 };
+/** The handover a drop-off ends: once it's through, the van isn't shown as the driver's (withoutEnded). */
+const endsOf = (then: Then | null, v: Vehicle) => (then?.fn === 'dropOffVan' ? v.assignedTo?.assignmentId ?? null : null);
 
 /**
  * Keeps a walk-around's photos on the phone (made smaller first, as they'll be uploaded) and puts it in the outbox,
@@ -347,9 +349,10 @@ export async function queueWalk(o: {
     throw e;
   }
   const v = o.v, now = Date.now();
+  const then = thenFor(o.what, o.assignmentId || null, false, o.pick);
   await outbox.add({
     id, type: 'walk', what: o.what, orgId: o.orgId, uid: o.uid, vehicleId: v.id, vehicleName: vanName(v), assignmentId: o.assignmentId || null,
-    then: thenFor(o.what, o.assignmentId || null, false, o.pick), createdAt: now, files, status: 'queued', rid: newRid(),
+    then, ends: endsOf(then, v), createdAt: now, files, status: 'queued', rid: newRid(),
     walk: {
       vehicleId: v.id, vehicleName: vanName(v), cls: v.cls, stationId: v.stationId, source: o.meta.source, createdAt: now, createdBy: o.uid,
       totalMs: o.meta.totalMs, frames: o.meta.frames, taken: o.shots.length, skipped: o.meta.skipped, retakes: o.meta.retakes, photos,
@@ -369,9 +372,10 @@ export async function queueVideo(o: { orgId: string; uid: string; v: Vehicle; re
   const name = `original.${o.rec.ext}`;
   // The phone app's recording is a temporary file: moved. The web app's is a file object.
   const key = await keepFile(id, name, o.rec.file ? { blob: o.rec.file } : { uri: o.rec.uri, move: Platform.OS !== 'web' });
+  const then = thenFor(o.what, o.assignmentId || null, true, o.pick);
   await outbox.add({
     id, type: 'video', what: o.what, orgId: o.orgId, uid: o.uid, vehicleId: o.v.id, vehicleName: vanName(o.v), assignmentId: o.assignmentId || null,
-    then: thenFor(o.what, o.assignmentId || null, true, o.pick), createdAt: Date.now(), status: 'queued', rid: newRid(),
+    then, ends: endsOf(then, o.v), createdAt: Date.now(), status: 'queued', rid: newRid(),
     files: [{ key, path: `orgs/${o.orgId}/videos/${o.uid}/${id}/${name}`, mime: o.rec.mime, size: o.rec.size ?? (await keptSize(key)) }],
   });
   return id;
