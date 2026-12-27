@@ -82,15 +82,20 @@ If no Blind QA run shows up within a minute, start it by hand on the branch (sam
 gh api repos/fratius/fleet-check/actions/workflows/blind-qa.yml/dispatches -f ref=<branch> -f "inputs[focus]=<the For the tester section>"
 ```
 
-It runs on his plan (secret `CLAUDE_CODE_OAUTH_TOKEN`), about 5 to 15 minutes. Wait for it (check the Blind QA run
+It runs on his plan (secret `CLAUDE_CODE_OAUTH_TOKEN`), about 10 to 30 minutes (Sonnet 5.6 at high effort, 400
+browser actions; a tester about to stop early is sent back). Wait for it (check the Blind QA run
 every few minutes, or `send_later` yourself a check-in), then read its comment:
 
 ```bash
 gh api "repos/fratius/fleet-check/issues/<PR>/comments?per_page=100" --jq '[.[] | select(.body | test("# Blind QA report"))] | last | .body'
 ```
 
-The report has a verdict per criterion (PASS / FAIL / NOT TESTED), findings with steps and screenshots, and whether
-the run was really blind. A run that wasn't blind doesn't count.
+The report starts with its score (criteria that pass, findings by severity), then has a verdict per criterion (PASS /
+FAIL / NOT TESTED), findings with steps and screenshots, and whether the run was really blind. Read the rows "with a
+note" too.
+
+**A broken run is not a round:** one that wasn't blind, wrote no report, or left a criterion NOT TESTED that its tools
+could have reached. Start it again, with a focus on what's left. After two broken runs in a row, stop and ask him.
 
 **Done** means: every criterion PASS, no blocker or major finding, the run blind. Then go to step 7.
 
@@ -110,9 +115,9 @@ Minor findings and nits: fix if quick, otherwise list them in step 7. Push, then
 
 ## 6. Stop after three rounds (ask him)
 
-If after the third blind run anything is still FAIL, or a blocker or major is open, stop. Tell him what's still
-failing, what you tried, the three reports, and what you suggest (a different approach, a narrower criterion, or
-accepting it). Don't start round four on your own.
+Only runs that did test count (step 4). If after the third one anything is still FAIL, or a blocker or major is open,
+stop. Tell him what's still failing, what you tried, the three reports, and what you suggest (a different approach, a
+narrower criterion, or accepting it). Don't start round four on your own.
 
 ## 7. Hand-over (he merges)
 

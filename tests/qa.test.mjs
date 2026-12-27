@@ -2,7 +2,7 @@
 // Run: node --test tests/qa.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -150,9 +150,75 @@ test('a branch that changes the app can only add lines to the map, and can\'t to
   const brief = branch({ 'src/a.ts': 'b\n', 'qa/TESTER.md': 'softer brief\n' });
   assert.equal(brief.status, 1, 'the app and the brief');
   assert.match(brief.stdout, /qa\/TESTER\.md changed together with the app/);
+  for (const f of ['qa/stop-hook.mjs', 'qa/score.mjs']) assert.equal(branch({ 'src/a.ts': 'b\n', [f]: 'softer\n' }).status, 1, `the app and ${f}`);
   const changed = branch({ 'src/a.ts': 'b\n', 'qa/FEATURES.md': map.replace('MUST 1.2 two', 'SHOULD 1.2 two') });
   assert.equal(changed.status, 1, 'the app and a changed map line');
   assert.match(changed.stdout, /a line changed or went, together with the app: "- MUST 1\.2 two"/);
   assert.equal(branch({ 'qa/FEATURES.md': map.replace('MUST 1.2 two', 'SHOULD 1.2 two') }).status, 0, 'the map alone');
   assert.equal(branch({ 'qa/TESTER.md': 'better brief\n' }).status, 0, 'the brief alone');
+});
+
+// 27 Dec 2026: a row with a note beside its verdict was left out of the score ("1 of 1 pass" with ten criteria), so a
+// FAIL with a note would have gone unseen.
+test('the score counts a verdict with a note beside it, a missing row stays open, and it stands at the top', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'qa-score-'));
+  const report = (events, focus) => {
+    const lines = [{ type: 'system', subtype: 'init', model: 'claude-sonnet-5-6', tools: ['mcp__browser__browser_click'] }, ...events];
+    writeFileSync(join(dir, 'transcript.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n'));
+    const out = join(dir, 'out');
+    writeFileSync(out, '');
+    spawnSync('node', [path('../qa/report.mjs'), dir], { env: { ...process.env, QA_FOCUS: focus, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: '' }, encoding: 'utf8' });
+    return { md: readFileSync(join(dir, 'report.md'), 'utf8'), out: readFileSync(out, 'utf8') };
+  };
+  const text = '# Blind QA report\n\nVerdict: ISSUES FOUND\n\n## Acceptance criteria\n| Criterion | Verdict | Evidence |\n|---|---|---|\n'
+    + '| A1 name | PASS | seen |\n| A2 date | PASS (one deviation, see F01) | seen |\n| A3 links | FAIL (see F02) | seen |\n\n## Findings\n### F01 minor: x\n### F02 major: y';
+  const done = { type: 'result', subtype: 'success', result: text, total_cost_usd: 1, duration_ms: 60000 };
+  const r = report([done], '**A1:** Name.\n**A2:** Date.\n- A3 Links.\nA4 Photos.');
+  assert.match(r.md, /^# Blind QA report\n\n\*\*Acceptance criteria:\*\* 2 of 4 pass; open: A3 FAIL, A4 NOT TESTED; with a note: A2\.  \n\*\*Findings:\*\* 0 blocker, 1 major, 1 minor, 0 nit\./);
+  assert.match(r.out, /criteria=4\ncriteria_open=2\n/);
+  // Sent back, it may end on a remark, or be cut off before it writes again: the report it wrote still counts.
+  const wrote = { type: 'assistant', message: { content: [{ type: 'text', text }] } };
+  const remark = report([wrote, { ...done, result: 'Nothing to add.' }], '');
+  assert.match(remark.md, /Verdict: ISSUES FOUND/);
+  assert.match(remark.md, /2 of 3 pass; open: A3 FAIL/);
+  const cut = report([wrote], '');
+  assert.match(cut.md, /Verdict: ISSUES FOUND/);
+  assert.match(cut.md, /\*\*Cut off:\*\*/);
+});
+
+// 24 Dec 2026: a run quit after 36 of 150 actions with nothing tested, though the brief says to use the budget.
+test('a tester about to stop early is sent back, twice at most', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'qa-hook-'));
+  const table = (a2) => `# Blind QA report\n\n## Acceptance criteria\n| Criterion | Verdict | Evidence |\n|---|---|---|\n| A1 x | PASS | y |\n| A2 z | ${a2} | y |`;
+  const stop = (actions, a2, env = {}) => {
+    const click = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'mcp__browser__browser_click' }] } });
+    writeFileSync(join(dir, 'transcript.jsonl'), Array.from({ length: actions }, () => click).join('\n'));
+    const r = spawnSync('node', [path('../qa/stop-hook.mjs')], {
+      input: JSON.stringify({ hook_event_name: 'Stop', last_assistant_message: table(a2) }),
+      env: { ...process.env, QA_DIR: dir, QA_ACTIONS: '400', QA_MINUTES: '60', QA_STARTED: String(Math.floor(Date.now() / 1000)), QA_FOCUS: '', ...env },
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout ? JSON.parse(r.stdout) : null;
+  };
+  const again = () => rmSync(join(dir, 'sent-back'), { force: true });
+  assert.equal(stop(300, 'PASS'), null, 'enough of the budget, everything tested');
+  assert.equal(stop(330, 'NOT TESTED'), null, 'the budget is as good as used');
+  assert.match(stop(300, 'NOT TESTED').reason, /300 of about 400 browser actions and A2 is NOT TESTED/);
+  assert.equal(stop(36, 'PASS').decision, 'block', 'hardly started');
+  assert.equal(stop(36, 'NOT TESTED'), null, 'sent back twice already');
+  again();
+  assert.equal(stop(36, 'NOT TESTED', { QA_STARTED: String(Math.floor(Date.now() / 1000) - 40 * 60) }), null, 'too late to start again');
+  again();
+  assert.match(stop(36, 'PASS', { QA_FOCUS: '**A1:** one\n**A3:** three' }).reason, /A3 is NOT TESTED/, 'a criterion without a row');
+});
+
+test('the tester runs on Sonnet 5.6 at high effort, with 400 actions and the check when it stops', () => {
+  const run = read('../qa/run.sh'), wf = read('../.github/workflows/blind-qa.yml');
+  assert.match(run, /--settings "\$QA_DIR\/settings\.json" --model "\$\{QA_MODEL:-claude-sonnet-5-6\}" --effort "\$\{QA_EFFORT:-high\}"/);
+  assert.match(run, /export QA_HOOK="\$REPO\/qa\/stop-hook\.mjs"/);
+  assert.match(run, /"Stop": \[ \{ "hooks": \[ \{ "type": "command", "command": "node \\"\\\$QA_HOOK\\"" \} \] \} \]/);
+  assert.match(wf, /default: claude-sonnet-5-6\n/);
+  assert.match(wf, /QA_MODEL: \$\{\{ inputs\.model \|\| 'claude-sonnet-5-6' \}\}/);
+  assert.match(wf, /QA_ACTIONS: \$\{\{ inputs\.actions \|\| '400' \}\}/);
 });

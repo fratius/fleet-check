@@ -84,7 +84,8 @@ or missing in a drawing or a 3D model shows only in a picture. Look before you j
 
 ## Your budget
 
-You are given a number of browser actions at the end. Use them. After the focus, go on with the list under "Attack".
+You are given a number of browser actions at the end. Use them. Finish the focus first: every acceptance criterion, as
+every role it names. Only then go on with the list under "Attack".
 A run that stops before two thirds of its budget isn't finished. NOT TESTED is for what your tools really can't do, with
 the reason; "time" or "effort" is no reason while there is budget left.
 
