@@ -5,7 +5,7 @@ on:
   push:
     branches: ['diag/van-photos']
 permissions:
-  contents: read
+  contents: write # the draft release
 jobs:
   read:
     name: Read the makes, models and photos
@@ -31,9 +31,7 @@ jobs:
           tar -C "$RUNNER_TEMP/out" -cf "$RUNNER_TEMP/photos.tar" .
           openssl cms -encrypt -binary -aes-256-cbc -stream -outform DER -in "$RUNNER_TEMP/photos.tar" -out photos.cms diag/van-photos.crt
           rm -rf "$RUNNER_TEMP/out" "$RUNNER_TEMP/photos.tar"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: photos
-          path: photos.cms
-          retention-days: 1
-          compression-level: 0
+      - name: Hand over as a draft release (only people with write access see it; deleted right after)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create van-photos-once photos.cms --draft --title "Van photos for the 3D models (one time)" --notes "Encrypted. Deleted as soon as it is fetched." --target "$GITHUB_SHA" > /dev/null
