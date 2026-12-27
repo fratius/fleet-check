@@ -63,6 +63,17 @@ export function watchOne<T extends { id: string }>(path: string[], cb: (x: T | n
   });
 }
 
+/**
+ * When the photos or video behind a history link were taken, for ones older than what the app keeps loaded: read once.
+ * Null when the reader may not read it (a driver, photos a manager added) or there's no connection.
+ */
+export async function takenTime(orgId: string, coll: 'walkarounds' | 'videos', id: string): Promise<number | null> {
+  try {
+    const x = (await getDoc(doc(db(), 'orgs', orgId, coll, id))).data() as { createdAt?: number; recordedAt?: number | null } | undefined;
+    return x?.recordedAt || x?.createdAt || null;
+  } catch { return null; }
+}
+
 /** One walk-around by id, for history links to photos older than the ones the app keeps loaded. */
 export const watchWalk = (orgId: string, id: string, cb: (w: Walkaround | null) => void) => watchOne<Walkaround>(['orgs', orgId, 'walkarounds', id], cb);
 

@@ -381,7 +381,6 @@ export default function VehicleScreen() {
       {view === 'history' ? (s.mode === 'firebase' ? (
         <View style={{ gap: 8 }}>
           <T v="h2">{t('Drivers of this van')}</T>
-          <T v="hint">{s.role === 'driver' ? t('The times you had this van.') : t('Everyone who had this van, newest first. This history is kept for good.')}</T>
           {/* A van's records go with it when it moves (1 Dec 2026), so its managers see everyone who had it. */}
           <Card><HistoryList rows={history.rows} error={history.error} show="driver" empty={s.role === 'driver' ? t('You haven\'t had this van yet.') : t('Nobody has had this van yet.')} /></Card>
         </View>

@@ -92,6 +92,15 @@ export function noDropoff(a: Assignment, videos: Video[], walks: Walkaround[], s
   const m = handoverMedia(a, videos, walks);
   return !m.end.walkId && !m.end.videoId;
 }
+/**
+ * Did a picked-up van come back without drop-off photos or video, whoever ended it? The history says so (product
+ * owner, 2026-12-24). Only `noDropoff` counts as the driver's miss: the button to add one, Review and Data.
+ */
+export function endedWithoutDropoff(a: Assignment, videos: Video[], walks: Walkaround[], stations: Station[]) {
+  if (a.end == null || !stations.find((s) => s.id === a.stationId)?.selfAssign) return false;
+  const m = handoverMedia(a, videos, walks);
+  return !!(m.start.walkId || m.start.videoId) && !m.end.walkId && !m.end.videoId;
+}
 /** Has a driver had this van for longer than a shift without dropping it off (at a pick-up-yourself station)? */
 export function stillOut(a: Assignment, stations: Station[]) {
   return a.end == null && Date.now() - a.start > OVERDUE_MS && !!stations.find((s) => s.id === a.stationId)?.selfAssign;

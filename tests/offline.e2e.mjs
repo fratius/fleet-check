@@ -2430,3 +2430,192 @@ test('A7: the fleet manager keeps them on the van page, and the driver keeps "St
     assert.deepEqual(d.errors, []);
   } finally { await d.ctx.close(); }
 });
+
+// The van's history kept short (product owner, 24 Dec 2026, after two looks: "still feels a bit crowded"): A1–A4.
+const HC_ORG = 'hcOrg1', HC_ST = 'hcSt1', HC_VAN = 'hcVan1';
+const HC_MANAGER = { email: 'hanna.history@example.com', password: 'history-pass-1', name: 'Hanna Manager' };
+const HC_ALI = { email: 'ali.history@example.com', password: 'history-pass-2', name: 'Ali Calm' };
+const HC_BEA = { email: 'bea.history@example.com', password: 'history-pass-3', name: 'Bea Calm' };
+/** A clock time some days ago (the test and the browser run in one time zone). */
+const daysAgo = (days, h, m) => { const d = new Date(); d.setDate(d.getDate() - days); d.setHours(h, m, 0, 0); return d.getTime(); };
+let hcReady;
+function hcWorld() {
+  hcReady ??= (async () => {
+    const now = Date.now();
+    for (const p of [HC_MANAGER, HC_ALI, HC_BEA]) p.uid = (await auth.createUser({ email: p.email, password: p.password, displayName: p.name })).uid;
+    const b = db.batch();
+    b.set(db.doc(`orgs/${HC_ORG}`), { name: 'Calm DSP', createdBy: HC_MANAGER.uid, createdAt: now, stationsReady: true, aiTier: 'quick', aiCompare: false });
+    b.set(db.doc(`orgs/${HC_ORG}/stations/${HC_ST}`), { name: 'Calm station', code: 'DHC1', createdAt: now });
+    for (const [p, role] of [[HC_MANAGER, 'manager'], [HC_ALI, 'driver'], [HC_BEA, 'driver']]) {
+      b.set(db.doc(`orgs/${HC_ORG}/members/${p.uid}`), { role, stationIds: [HC_ST], email: p.email, name: p.name, joinedAt: now });
+      b.set(db.doc(`users/${p.uid}`), { orgIds: [HC_ORG], orgId: HC_ORG, email: p.email, name: p.name });
+    }
+    b.set(db.doc(`orgs/${HC_ORG}/names/${HC_MANAGER.uid}`), { name: HC_MANAGER.name, at: now });
+    b.set(db.doc(`orgs/${HC_ORG}/vehicles/${HC_VAN}`), { name: '', plate: 'CALM 1', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', fuel: 'diesel',
+      stationId: HC_ST, createdAt: now, createdBy: HC_MANAGER.uid, scanId: null, assignedTo: { assignmentId: 'hcNow', driverId: HC_ALI.uid, since: daysAgo(1, 7, 0), kmStart: null, kmEnd: null } });
+    const handover = (id, p, start, end, more = {}) => b.set(db.doc(`orgs/${HC_ORG}/assignments/${id}`), {
+      vehicleId: HC_VAN, vehicleName: 'CALM 1', plate: 'CALM 1', driverId: p.uid, driverName: p.name, stationId: HC_ST, start, end,
+      startedBy: HC_MANAGER.uid, startedByName: HC_MANAGER.name, endedBy: end ? p.uid : null, endedByName: end ? p.name : null,
+      endReason: end ? 'dropped off' : null, createdAt: start, ...more });
+    const walk = (id, by, at) => b.set(db.doc(`orgs/${HC_ORG}/walkarounds/${id}`), { vehicleId: HC_VAN, vehicleName: 'CALM 1', cls: 'large_van', stationId: HC_ST,
+      source: 'camera', createdAt: at, createdBy: by.uid, totalMs: null, frames: 1, taken: 1, skipped: 0, retakes: 0, photos: [{ n: 1, label: 'Front', w: 900, h: 1200, takenAt: at }] });
+    handover('hcNow', HC_ALI, daysAgo(1, 7, 0), null, { startWalkId: 'hcW1' });
+    walk('hcW1', HC_ALI, daysAgo(1, 7, 12));
+    handover('hcKm', HC_BEA, daysAgo(2, 6, 45), daysAgo(2, 17, 31), { kmStart: 47840, kmEnd: 47980, startWalkId: 'hcW2', endWalkId: 'hcW3' });
+    walk('hcW2', HC_BEA, daysAgo(2, 6, 50));
+    walk('hcW3', HC_BEA, daysAgo(2, 17, 30));
+    handover('hcFreed', HC_ALI, daysAgo(3, 7, 0), daysAgo(3, 18, 5), { startWalkId: 'hcW4', endedBy: HC_MANAGER.uid, endedByName: HC_MANAGER.name, endReason: 'ended' });
+    walk('hcW4', HC_ALI, daysAgo(3, 7, 6));
+    // Overnight. Its pick-up photos were added by the manager (Bea can't read them); its drop-off video has no
+    // createdAt, so the list the app keeps loaded (newest 500 by createdAt) doesn't hold it, as with an old one.
+    handover('hcNight', HC_BEA, daysAgo(5, 22, 0), daysAgo(4, 6, 0), { startWalkId: 'hcW5', endVideoId: 'hcV1' });
+    walk('hcW5', HC_MANAGER, daysAgo(5, 22, 5));
+    b.set(db.doc(`orgs/${HC_ORG}/videos/hcV1`), { vehicleId: HC_VAN, vehicleName: 'CALM 1', stationId: HC_ST, kind: 'dropoff', assignmentId: 'hcNight', late: false,
+      by: HC_BEA.uid, byName: HC_BEA.name, recordedAt: daysAgo(4, 5, 55), durationMs: 20000, path: 'none', size: 1000, contentType: 'video/mp4', status: 'ready' });
+    const spot = { photo: 0, photoLabel: 'Front', box: [0.3, 0.35, 0.5, 0.5], panel: 'front bumper', type: 'scratch', sizeCm: 6, conf: 0.8, mightBe: null,
+      closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null };
+    const said = { by: HC_MANAGER.uid, byName: HC_MANAGER.name, at: daysAgo(2, 18, 0) };
+    b.set(db.doc(`orgs/${HC_ORG}/checks/hcK1`), { vehicleId: HC_VAN, vehicleName: 'CALM 1', cls: 'large_van', walkId: 'hcW3', createdBy: HC_BEA.uid, walkBy: HC_BEA.uid,
+      stationId: HC_ST, tier: 'quick', model: 'test', photos: 1, spots: [spot], notVisible: [], missedNote: '', createdAt: daysAgo(2, 17, 40), status: 'reviewed',
+      submittedAt: daysAgo(2, 17, 45), reviewedAt: said.at, review: { decisions: { 0: { damage: true, note: '', known: null, ...said } }, manual: [], ...said } });
+    await b.commit();
+  })();
+  return hcReady;
+}
+async function hcPage(who, path) {
+  const { ctx, page, errors } = await dpPage(who);
+  await page.goto(URL0 + path);
+  return { ctx, page, errors };
+}
+/** A day as the list writes it ("23 Dec"), from the browser's own formatting. */
+const hcDay = (page, ms) => page.evaluate((x) => new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), ms);
+/** Waits until what `pick` takes from the history entries (one list of lines per entry, without the "›") is `want`. */
+async function historyReads(page, want, pick = (rows) => rows) {
+  let got = [];
+  await until(async () => {
+    got = pick((await page.locator('[data-testid="history-row"] >> visible=true').allInnerTexts())
+      .map((x) => x.split('\n').map((l) => l.trim()).filter((l) => l && l !== '›')));
+    return JSON.stringify(got) === JSON.stringify(want);
+  }, 60_000, 'the history').catch(() => {});
+  assert.deepEqual(got, want);
+}
+const proofLines = (rows) => rows.map((r) => r.filter((l) => /^(Pick-up|Drop-off)/.test(l)));
+/** CALM 1's history as its station's manager opens it. */
+async function hcManagerPage(fn) {
+  await hcWorld();
+  const { ctx, page, errors } = await hcPage(HC_MANAGER, `/vehicle/${HC_VAN}?tab=history`);
+  try {
+    await fn(page, await Promise.all([1, 2, 3, 4, 5].map((n) => hcDay(page, daysAgo(n, 12, 0)))));
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+}
+
+test('A1: each history entry is the name with the km driven, or "Now" while the van is still with them', async () => {
+  await hcManagerPage(async (page) => {
+    // The first two lines; without km the second line is already the date.
+    await historyReads(page, [['Ali Calm', 'Now'], ['Bea Calm', '140 km'], ['Ali Calm', false], ['Bea Calm', false]],
+      (rows) => rows.map((r) => [r[0], /^(Now|[\d,.]+ km)$/.test(r[1] || '') ? r[1] : false]));
+  });
+});
+
+test('A2: the date is written once, with start and end time; both dates for a night', async () => {
+  await hcManagerPage(async (page, [d1, d2, d3, d4, d5]) => {
+    await historyReads(page, [`${d1}, since 07:00`, `${d2}, 06:45 – 17:31`, `${d3}, 07:00 – 18:05`, `${d5}, 22:00 – ${d4}, 06:00`],
+      (rows) => rows.map((r) => r.find((l) => /\d\d:\d\d/.test(l) && !/^(Pick-up|Drop-off)/.test(l))));
+  });
+});
+
+test('A3: "Pick-up" and "Drop-off" carry the time the photos or video were taken, and a tap opens them', async () => {
+  await hcManagerPage(async (page) => {
+    await historyReads(page, [['Pick-up 07:12'], ['Pick-up 06:50', 'Drop-off 17:30'], ['Pick-up 07:06'], ['Pick-up 22:05', 'Drop-off 05:55']], proofLines);
+    await button(page, 'Pick-up 07:12').click();
+    await page.waitForURL(/\/walk\/hcW1$/);
+    await page.goBack();
+    await button(page, 'Drop-off 05:55').click();
+    await page.waitForURL(/\/video\/hcV1$/);
+  });
+});
+
+test('A4: another line only when something is unusual; who gave the van, the readings and the counts are gone', async () => {
+  await hcManagerPage(async (page, [d1, d2, d3, d4, d5]) => {
+    await historyReads(page, [
+      ['Ali Calm', 'Now', `${d1}, since 07:00`, 'Pick-up 07:12'],
+      ['Bea Calm', '140 km', `${d2}, 06:45 – 17:31`, 'Pick-up 06:50', 'Drop-off 17:30', '1 approved damage'],
+      ['Ali Calm', `${d3}, 07:00 – 18:05`, 'Pick-up 07:06', 'Made free by Hanna Manager'],
+      ['Bea Calm', `${d5}, 22:00 – ${d4}, 06:00`, 'Pick-up 22:05', 'Drop-off 05:55'],
+    ]);
+    for (const gone of ['Given by', 'In this time', 'km driven', 'This history is kept for good', 'Everyone who had this van']) {
+      assert.equal(await words(page, gone).count(), 0, gone);
+    }
+  });
+});
+
+test('A1–A4 for the driver: the same short entries, on the van page as "You" and on their own page', async () => {
+  await hcWorld();
+  const ali = await hcPage(HC_ALI, `/vehicle/${HC_VAN}?tab=history`);
+  try {
+    const [d1, d3] = await Promise.all([1, 3].map((n) => hcDay(ali.page, daysAgo(n, 12, 0))));
+    await historyReads(ali.page, [
+      ['You', 'Now', `${d1}, since 07:00`, 'Pick-up 07:12'],
+      ['You', `${d3}, 07:00 – 18:05`, 'Pick-up 07:06', 'Made free by Hanna Manager'],
+    ]);
+    assert.equal(await words(ali.page, 'The times you had this van').count(), 0);
+    assert.deepEqual(ali.errors, []);
+  } finally { await ali.ctx.close(); }
+  const bea = await hcPage(HC_BEA, `/person/${HC_BEA.uid}?tab=vans`);
+  try {
+    const [d2, d4, d5] = await Promise.all([2, 4, 5].map((n) => hcDay(bea.page, daysAgo(n, 12, 0))));
+    await historyReads(bea.page, [
+      ['CALM 1', '140 km', `${d2}, 06:45 – 17:31`, 'Pick-up 06:50', 'Drop-off 17:30', '1 approved damage'],
+      // Photos a manager added: the driver can't read them, so no time.
+      ['CALM 1', `${d5}, 22:00 – ${d4}, 06:00`, 'Pick-up photos', 'Drop-off 05:55'],
+    ]);
+    assert.equal(await words(bea.page, 'Newest first. Kept for good.').count(), 0);
+    assert.deepEqual(bea.errors, []);
+  } finally { await bea.ctx.close(); }
+});
+
+test('A4: a finished entry with a pick-up but no drop-off says so, also after a manager made the van free', async () => {
+  await hcWorld();
+  const station = db.doc(`orgs/${HC_ORG}/stations/${HC_ST}`);
+  // Finished without any photos: no drop-off was ever possible, so nothing to say about one.
+  const bare = db.doc(`orgs/${HC_ORG}/assignments/hcBare`);
+  await bare.set({ vehicleId: HC_VAN, vehicleName: 'CALM 1', plate: 'CALM 1', driverId: HC_BEA.uid, driverName: HC_BEA.name, stationId: HC_ST,
+    start: daysAgo(6, 7, 0), end: daysAgo(6, 16, 0), startedBy: HC_MANAGER.uid, startedByName: HC_MANAGER.name, endedBy: HC_MANAGER.uid,
+    endedByName: HC_MANAGER.name, endReason: 'ended', createdAt: daysAgo(6, 7, 0) });
+  // Drivers drop vans off themselves at this station, so a missing drop-off is worth saying.
+  await station.update({ selfAssign: true, selfAssignBy: HC_MANAGER.name, selfAssignAt: Date.now() });
+  const said = (rows) => rows.map((r) => r.filter((l) => l.startsWith('No drop-off')));
+  const line = ['No drop-off video or photos.'];
+  try {
+    const m = await hcPage(HC_MANAGER, `/vehicle/${HC_VAN}?tab=history`);
+    try {
+      // Newest first: still with Ali, dropped off, made free, dropped off overnight, made free without photos.
+      await historyReads(m.page, [[], [], line, [], []], said);
+      assert.equal(await button(m.page, 'Add the drop-off video').count(), 0, 'no extra button on these entries');
+      assert.deepEqual(m.errors, []);
+    } finally { await m.ctx.close(); }
+    const ali = await hcPage(HC_ALI, `/vehicle/${HC_VAN}?tab=history`);
+    try {
+      await historyReads(ali.page, [[], line], said);
+      assert.deepEqual(ali.errors, []);
+    } finally { await ali.ctx.close(); }
+  } finally {
+    await station.update({ selfAssign: false });
+    await bare.delete();
+  }
+});
+
+test('A3: a driver can open the photos of a van they no longer have, from their own page', async () => {
+  await hcWorld();
+  // Bea doesn't have CALM 1 any more, so her entry for it opens nothing. Its links still have to work.
+  const bea = await hcPage(HC_BEA, `/person/${HC_BEA.uid}?tab=vans`);
+  try {
+    const link = button(bea.page, 'Pick-up 06:50');
+    await link.waitFor({ timeout: 60_000 });
+    assert.equal(await link.isEnabled(), true, 'a screen reader must not be told the link is switched off');
+    await link.click();
+    await bea.page.waitForURL(/\/walk\/hcW2$/);
+    assert.deepEqual(bea.errors, []);
+  } finally { await bea.ctx.close(); }
+});
