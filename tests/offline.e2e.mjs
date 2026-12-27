@@ -2937,3 +2937,108 @@ test('A3: a driver can open the photos of a van they no longer have, from their 
     assert.deepEqual(bea.errors, []);
   } finally { await bea.ctx.close(); }
 });
+
+/* ---------- After a drop-off the van isn't the driver's, also while the app's list is behind (map 4.16 to 4.18) ---------- */
+
+// Blind tester, 27 Dec 2026: "You dropped off B-DS 105" and, 30 s later, still "Driver: You" with "Drop off" offered.
+// Why the list was late that time isn't known, so these tests make it late for certain: the server's "done" is answered
+// without changing anything, and the app's lists never hear of the drop-off.
+const LATE_ORG = 'lateOrg1', LATE_ST = 'lateSt1', LATE_VAN = 'lateVan1';
+const LATE_DRIVER = { email: 'lea.late@example.com', password: 'late-pass-1', name: 'Lea Late' };
+let lateReady = null;
+function lateWorld() {
+  lateReady ??= (async () => {
+    const now = Date.now();
+    LATE_DRIVER.uid = (await auth.createUser({ email: LATE_DRIVER.email, password: LATE_DRIVER.password, displayName: LATE_DRIVER.name })).uid;
+    const b = db.batch();
+    b.set(db.doc(`orgs/${LATE_ORG}`), { name: 'Late DSP', createdBy: OWNER.uid, createdAt: now, stationsReady: true, aiTier: 'quick', aiCompare: false });
+    b.set(db.doc(`orgs/${LATE_ORG}/stations/${LATE_ST}`), { name: 'Late station', code: 'DLT1', createdAt: now, selfAssign: true, selfAssignBy: OWNER.name, selfAssignAt: now });
+    b.set(db.doc(`orgs/${LATE_ORG}/members/${LATE_DRIVER.uid}`), { role: 'driver', stationIds: [LATE_ST], email: LATE_DRIVER.email, name: LATE_DRIVER.name, joinedAt: now });
+    b.set(db.doc(`users/${LATE_DRIVER.uid}`), { orgIds: [LATE_ORG], orgId: LATE_ORG, email: LATE_DRIVER.email, name: LATE_DRIVER.name });
+    b.set(db.doc(`orgs/${LATE_ORG}/vehicles/${LATE_VAN}`), { name: '', plate: 'QUIET 20', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: LATE_ST, createdAt: now, createdBy: OWNER.uid, scanId: null });
+    await b.commit();
+  })();
+  return lateReady;
+}
+/** A new handover of the van to the driver, the one before closed first: picked up (`pickup`) or still to be (`requested`). */
+let lateCount = 0;
+async function lateGive({ pickup, requested } = {}) {
+  await lateWorld();
+  const now = Date.now(), van = db.doc(`orgs/${LATE_ORG}/vehicles/${LATE_VAN}`);
+  const before = (await van.get()).data().assignedTo?.assignmentId;
+  if (before) await db.doc(`orgs/${LATE_ORG}/assignments/${before}`).update({ end: now, endedBy: LATE_DRIVER.uid, endedByName: LATE_DRIVER.name, endReason: 'dropped off' });
+  const id = `lateA${++lateCount}`;
+  await db.doc(`orgs/${LATE_ORG}/assignments/${id}`).set({ vehicleId: LATE_VAN, vehicleName: 'QUIET 20', plate: 'QUIET 20', driverId: LATE_DRIVER.uid, driverName: LATE_DRIVER.name, stationId: LATE_ST,
+    start: now, end: null, startedBy: OWNER.uid, startedByName: OWNER.name, endedBy: null, endedByName: null, endReason: null, createdAt: now, ...(requested ? { pickupRequested: true } : {}) });
+  await van.update({ assignedTo: { assignmentId: id, driverId: LATE_DRIVER.uid, since: now, kmStart: null, kmEnd: null, ...(pickup ? { pickup } : {}) } });
+}
+/** The driver's phone, with its camera, and a server that answers "dropped off" while the data stays as it was. */
+async function latePage() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', permissions: ['camera'], serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errors = [], calls = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await ctx.route('**/dropOffVan', (r) => {
+    if (r.request().method() !== 'POST') return r.continue();
+    calls.push(r.request().postDataJSON()?.data);
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { ok: true } }) });
+  });
+  await signIn(page, LATE_DRIVER);
+  await visible(page, 'Account').waitFor({ timeout: 60_000 });
+  return { ctx, page, errors, calls };
+}
+/** What on the van's page still says the van is the driver's. */
+async function stillTheirs(page) {
+  await page.waitForTimeout(3000);
+  const still = [];
+  if (await buttons(page, '/^Drop off/').count()) still.push('a "Drop off" button');
+  if (await words(page, '"Drop off"').count()) still.push('the "Drop off" part');
+  if (await words(page, '"You"').count()) still.push('"You" as its driver');
+  return still;
+}
+
+test('A1, A2: after a drop-off with photos the van is gone from the driver\'s page and Vans tab, also while the list is behind', async () => {
+  await lateGive({ pickup: 'photos' });
+  const { ctx, page, errors, calls } = await latePage();
+  try {
+    await page.goto(`${URL0}/vehicle/${LATE_VAN}`);
+    await buttons(page, PHOTOS_DROP).first().click({ timeout: 60_000 });
+    await frameNow(page);
+    await takePhotos(page);
+    const send = page.locator('[role=button] >> text="Drop off QUIET 20" >> visible=true').first();
+    await send.waitFor({ timeout: 30_000 });
+    await send.dblclick(); // as the tester did
+    await visible(page, 'You dropped off QUIET 20.').waitFor({ timeout: 120_000 });
+    assert.ok(calls.length >= 1, 'the server was asked');
+    const still = await stillTheirs(page);
+    // A2: the Vans tab, without loading the app again.
+    await tab(page, 'Vans').click();
+    await page.waitForTimeout(3000);
+    if (await words(page, '"Your van"').count()) still.push('"Your van" on the Vans tab');
+    else if (!(await button(page, 'Pick up a van').count())) still.push('no "Pick up a van" on the Vans tab');
+    assert.deepEqual(still, []);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('A1, A3: the same after a drop-off with a video; given the same van again, it shows as the driver\'s again', async () => {
+  await lateGive({ pickup: 'video' });
+  const { ctx, page, errors, calls } = await latePage();
+  try {
+    await page.goto(`${URL0}/vehicle/${LATE_VAN}`);
+    const drop = button(page, 'Drop off with a video');
+    await drop.waitFor({ timeout: 60_000 });
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), drop.click()]);
+    // The phone's camera app: any bytes do, the server (answered above) is what would look at them.
+    await chooser.setFiles({ name: 'dropoff.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(4096, 1) });
+    await visible(page, 'You dropped off QUIET 20.').waitFor({ timeout: 120_000 });
+    assert.ok(calls.length >= 1, 'the server was asked');
+    assert.deepEqual(await stillTheirs(page), []);
+    // A3: the manager gives the van again (a new handover, asking for the pick-up as ever).
+    await lateGive({ requested: true });
+    await words(page, '"You"').first().waitFor({ timeout: 30_000 });
+    await tab(page, 'Vans').click();
+    await buttons(page, PHOTOS_PICKUP).first().waitFor({ timeout: 30_000 });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});

@@ -190,6 +190,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
   is unchanged.
 - MUST 4.15 (24 Dec 2026, product owner) **Who has the van has the drop-off.** A driver whose van has pick-up photos or a
   video on record gets "Drop off" the same way, also when a manager added them, before or after an app update.
+- MUST 4.16 (27 Dec 2026, product owner) Once a driver's drop-off (photos or video) has gone through, the van's page
+  says "You dropped off …" and offers no "Drop off", without a reload, also while the app's list of vans is behind.
+- MUST 4.17 (27 Dec 2026) The Vans tab then no longer shows it as the driver's van.
+- MUST 4.18 (27 Dec 2026) Given the same van again by a manager, it shows as the driver's again.
 
 ## 5. Walk-around and the AI damage check
 
