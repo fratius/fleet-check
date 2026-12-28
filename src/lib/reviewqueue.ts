@@ -51,9 +51,13 @@ export function useReviewQueue() {
   // To follow up (and what was marked done): handovers without their photos or video, warning lights, problems drivers
   // reported, refuels with something to check and km typed lower than the van's.
   const marks = runs(s.reviewDone);
-  const follow = followUps({ assignments, videos: s.videos, walks: s.walks, stations: s.stations, tours: runs(s.tours), vehicles: runs(s.vehicles),
-    routineDone: runs(s.routineDone), purchases: runs(s.purchases), marks }, now);
+  const sources = { assignments, videos: s.videos, walks: s.walks, stations: s.stations, tours: runs(s.tours), vehicles: runs(s.vehicles),
+    routineDone: runs(s.routineDone), purchases: runs(s.purchases) };
+  const follow = followUps({ ...sources, marks }, now);
   const cleared = marks.filter((m) => m.done).sort((a, b) => b.at - a.at);
+  // What "Undo" would bring back. An older warning light or typed km that a newer one replaced, a handover whose photos
+  // came since, and anything past its 30 days don't come back, so they get no "Undo" (blind test, 28 Dec 2026).
+  const undoable = () => new Set(followUps({ ...sources, marks: marks.map((m) => ({ ...m, done: false })) }, now).map((f) => f.id));
   // Service appointments in the next week, and the ones whose time has come and the service isn't filled in yet.
   const appts = openAppointments(s.appointments).filter((a) => s.runs(a.stationId) && apptState(a).days <= 7);
   // Inspections, service, tax, insurance and contract ends; drivers' licence checks, licences and safety briefings.
@@ -74,5 +78,5 @@ export function useReviewQueue() {
     due: appts.length + due.filter((d) => pressing(d.x)).length + pdue.filter((d) => pressing(d.x)).length,
   };
   const badge = s.staff ? counts.decide + counts.follow + counts.due : 0;
-  return { waiting, atVan, done, gaps, follow, cleared, appts, due, pdue, pump, unfinished, todo, joins, counts, badge };
+  return { waiting, atVan, done, gaps, follow, cleared, undoable, appts, due, pdue, pump, unfinished, todo, joins, counts, badge };
 }

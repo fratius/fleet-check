@@ -368,6 +368,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
   older one goes as before: a warning light after 3 days, the others after 7.
 - MUST 6.29 (28 Dec 2026, blind test) Two people clearing the same item, one of them without a connection: the first
   one's name and time stay.
+- MUST 6.30 (28 Dec 2026, blind test) "Undo" is there only while it brings the item back: not once a newer dashboard
+  photo or typed km has replaced it, the missing photos or video have been added, or it's more than 30 days old.
 
 ## 7. Refuel, wash and parts
 

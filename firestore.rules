@@ -479,11 +479,11 @@ service cloud.firestore {
         }
         allow read: if runs(orgId, resource.data.stationId);
         allow create: if notClosed(orgId) && okMark(request.resource.data);
-        // The first "Done" stays: a later one (from a phone without a connection) doesn't replace who cleared it and
-        // when. After an "Undo" it can be marked done again.
+        // The first "Done" stays: the one tapped first, also when it reaches the server later (a phone without a
+        // connection). After an "Undo" it can be marked done again.
         allow update: if notClosed(orgId) && runs(orgId, resource.data.stationId) && okMark(request.resource.data)
           && request.resource.data.vehicleId == resource.data.vehicleId
-          && !(resource.data.done == true && request.resource.data.done == true);
+          && !(resource.data.done == true && request.resource.data.done == true && request.resource.data.at >= resource.data.at);
       }
 
       // AI speed and cost of each damage check (written by the server). Only the app creator sees them.

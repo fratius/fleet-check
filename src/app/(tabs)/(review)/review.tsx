@@ -20,6 +20,12 @@ import { comma, fmtTime, fwd, loc, t, tp } from '@/lib/i18n';
 import { routineName } from '@/components/routines';
 import { vanName } from '@/lib/vans';
 
+// Once an item is cleared the next one moves up under the finger, so for half a second a tap on "Done", "Undo" or a
+// row does nothing: a double tap clears one item (blind test, 28 Dec 2026).
+let settledAt = 0;
+const moving = () => Date.now() < settledAt;
+const settle = () => { settledAt = Date.now() + 500; };
+
 /** What a follow-up or a cleared one is about: enough to name it and open it. */
 type Followed = { id: string; kind: FollowKind; vehicleId: string; about: FollowAbout; vehicleName?: string; plate?: string | null };
 
@@ -103,11 +109,19 @@ export default function ReviewQueue() {
     write.catch((e) => console.warn('Not saved:', e));
   };
   const clear = (f: FollowUp) => {
+    if (moving()) return;
+    settle();
     // The name too, for a cleared one shown when the person isn't in the lists any more.
     const name = nameOf(f.about.driver) || f.about.name || null;
     mark(f.id, { vehicleId: f.vehicleId, stationId: f.stationId, kind: f.kind, done: true, about: { ...f.about, name } });
   };
-  const undo = (m: ReviewDone) => mark(m.id, { vehicleId: m.vehicleId, stationId: m.stationId, kind: m.kind, done: false, about: m.about });
+  const undo = (m: ReviewDone) => {
+    if (moving()) return;
+    settle();
+    mark(m.id, { vehicleId: m.vehicleId, stationId: m.stationId, kind: m.kind, done: false, about: m.about });
+  };
+  // "Undo" only where it brings the item back (worked out for the "Done" tab alone).
+  const back = view === 'done' ? q.undoable() : null;
 
   const dueCard = appts.length || pdueNow.length || dueNow.length || later;
   const shownCleared = allCleared ? cleared : cleared.slice(0, 8);
@@ -245,7 +259,7 @@ export default function ReviewQueue() {
                 return (
                   <Item key={m.id} first={i === 0} title={x.title} onPress={() => go(m)}
                     line={facts(x.short, `${by} ${sameDay(m.at, now) ? fmtTime(m.at) : day(m.at)}`.trim(), where(m.stationId))}
-                    note={waits ? t('Waiting to be sent') : ''} right={waits ? null : <Button small v="link" title={t('Undo')} onPress={() => undo(m)} style={{ alignSelf: 'center' }} />} />
+                    note={waits ? t('Waiting to be sent') : ''} right={waits || !back?.has(m.id) ? null : <Button small v="link" title={t('Undo')} onPress={() => undo(m)} style={{ alignSelf: 'center' }} />} />
                 );
               })}
               {cleared.length > shownCleared.length ? <More n={cleared.length} onPress={() => setAllCleared(true)} /> : null}
@@ -317,7 +331,7 @@ function Item({ title, line, note, bad, first, right, onPress }: { title: string
   const c = useColors();
   return (
     <View testID="review-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: first ? 0 : 1, borderColor: c.rule, paddingVertical: 10 }}>
-      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flex: 1, minWidth: 0, gap: 2, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <Pressable accessibilityRole="button" onPress={() => { if (!moving()) onPress(); }} style={({ pressed }) => ({ flex: 1, minWidth: 0, gap: 2, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
         <T v="medium">{title}</T>
         <T v="small" color={bad ? c.alert : undefined}>{line}</T>
         {note ? <T v="small" color={c.amber}>{note}</T> : null}
