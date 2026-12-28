@@ -118,7 +118,7 @@ function clip({ seconds = 10, recordedHoursAgo = 0, size = '320x240' } = {}) {
 /** Records and uploads a video the way the app does: the original, in the uploader's own folder. */
 async function video(p, opts = {}) {
   const id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  await uploadBytes(ref(p.st, `orgs/${S.org}/videos/${p.uid}/${id}/original.mp4`), clip(opts), { contentType: 'video/mp4' });
+  await uploadBytes(ref(p.st, `orgs/${opts.org || S.org}/videos/${p.uid}/${id}/original.mp4`), clip(opts), { contentType: 'video/mp4' });
   return id;
 }
 const vanDoc = async (p, id) => (await getDoc(doc(p.db, 'orgs', S.org, 'vehicles', id))).data();
@@ -3753,7 +3753,7 @@ async function leftWithDora(plate) {
 
 test('A2: a van whose last driver didn\'t drop it off is picked up with photos only: a video is refused', async () => {
   const { van, take } = await leftWithDora('QUIET M2');
-  const e = await fails(P.d2.call('pickUpVan', { ...take, videoId: await video(P.d2) }), 'failed-precondition');
+  const e = await fails(P.d2.call('pickUpVan', { ...take, videoId: await video(P.d2, { org: P.org }) }), 'failed-precondition');
   assert.match(e.message, /^Another driver has this van now\. Pick it up with the photos, not a video\./);
   assert.equal((await pVan(van.id)).assignedTo.driverId, P.d1.uid, 'nothing changed');
   await P.d2.call('pickUpVan', { ...take, walkId: await photos(P.d2, P.org, van, { real: true }) });
