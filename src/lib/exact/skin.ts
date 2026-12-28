@@ -55,11 +55,11 @@ export function skinOf(e: Look): Skin {
   const side = (x: number, y: number) => S(y, x), front = (y: number, z: number) => F(y, Math.abs(z));
   const rear = (y: number, z: number) => { const d = R(y, Math.abs(z)); return d == null ? null : e.L - d; };
   const top = (x: number, z: number) => T(Math.abs(z), x);
-  /** How deep a point is behind each of the four surfaces (negative outside), or null where nothing is. */
+  /** How deep a point is behind each of the four surfaces (negative outside), null where one has nothing. */
   const depths = (p: V3) => {
     const [x, y] = p, z = Math.abs(p[2]);
     const s = side(x, y), f = front(y, z), r = rear(y, z), t = top(x, z);
-    return s == null || f == null || r == null || t == null ? null : [s - z, x - f, r - x, t - y];
+    return [s == null ? null : s - z, f == null ? null : x - f, r == null ? null : r - x, t == null ? null : t - y];
   };
   const norm = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   const slope = (fn: (d: number) => number | null) => {
@@ -70,15 +70,21 @@ export function skinOf(e: Look): Skin {
   };
   const skin: Skin = {
     side, front, rear, top,
-    inside(p) { const d = depths(p); return !!d && d.every((v) => v > 0); },
+    inside: (p) => depths(p).every((v) => v != null && v > 0),
     normal(p) {
       const [x, y] = p, z = Math.abs(p[2]), out = p[2] < 0 ? -1 : 1;
-      const d = depths([x, y, p[2]]) || [0, 9, 9, 9];
-      const k = d.indexOf(Math.min(...d));
-      if (k === 0) return norm([-slope((h) => side(x + h, y)), -slope((h) => side(x, y + h)), out]);
-      if (k === 1) return norm([-1, slope((h) => front(y + h, z)), out * slope((h) => front(y, z + h))]);
-      if (k === 2) return norm([1, -slope((h) => rear(y + h, z)), -out * slope((h) => rear(y, z + h))]);
-      return norm([-slope((h) => top(x + h, z)), 1, -out * slope((h) => top(x, z + h))]);
+      const facing: (() => V3)[] = [
+        () => norm([-slope((h) => side(x + h, y)), -slope((h) => side(x, y + h)), out]),
+        () => norm([-1, slope((h) => front(y + h, z)), out * slope((h) => front(y, z + h))]),
+        () => norm([1, -slope((h) => rear(y + h, z)), -out * slope((h) => rear(y, z + h))]),
+        () => norm([-slope((h) => top(x + h, z)), 1, -out * slope((h) => top(x, z + h))]),
+      ];
+      // The surface it is on. Where two meet, or one is so steep that both have it, the one that sees it most squarely;
+      // at an edge that stands out (a step, a bumper) only some of the four know the place.
+      const d = depths(p).map((v) => v ?? 9), least = Math.min(...d);
+      let best: V3 = [0, 0, out], most = 0;
+      facing.forEach((n, k) => { if (d[k] > least + 0.03 || d[k] === 9) return; const q = n(), square = Math.abs(q[[2, 0, 0, 1][k]]); if (square > most) { most = square; best = q; } });
+      return best;
     },
   };
   made.set(e, skin);

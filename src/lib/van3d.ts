@@ -69,9 +69,10 @@ function onSide(sp: Spec, pts: P2[], x: number, y: number, left: boolean): Pos {
 function onEnd(sp: Spec, pts: P2[], front: boolean, y: number, z: number): Pos {
   const top = Math.max(...pts.map((p) => p[1]));
   const yy = clamp(y, sp.b.sill * 0.6, top - 0.04);
-  const span = spanAt(pts, yy) || [0, sp.L];
+  // (Where the shape has nothing at this height at this end, it's at the end all the same: a truck's rear bumper, under its box.)
+  const span = spanAt(pts, yy) || [0, sp.L], x = front ? (span[0] < sp.L / 2 ? span[0] : 0) : span[1] > sp.L / 2 ? span[1] : sp.L;
   const hw = halfWidth(sp, yy) - 0.03;
-  return { p: [front ? span[0] : span[1], yy, clamp(z, -hw, hw)], n: [front ? -1 : 1, 0, 0], approx: false };
+  return { p: [x, yy, clamp(z, -hw, hw)], n: [front ? -1 : 1, 0, 0], approx: false };
 }
 
 /**
@@ -120,7 +121,8 @@ function locateSeen(sp: Spec, f: Frame, u: number, v: number): Pos {
     if (!inside(S, p, 0) && !wheel(p)) continue;
     let lo = t - 0.02, hi = t;
     for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2, q = at(m); if (inside(S, q, 0) || wheel(q)) hi = m; else lo = m; }
-    const q = at(hi);
+    const q = at(hi), under = atEdge(sp, pts, c.eye, d, hi);
+    if (under) return under;
     if (wheel(q) || S.hw(q[1]) - Math.abs(q[2]) < 0.03) return onSide(sp, pts, q[0], q[1], q[2] > 0);
     return { p: q, n: surfaceNormal(pts, q[0], q[1]), approx: false };
   }
@@ -147,6 +149,18 @@ function onMirror(sp: Spec, f: Frame, eye: V3, d: V3): Pos | null {
   if (y < m.y0 - edge || y > m.y1 + edge || z < m.z0 - edge || z > m.z1 + edge) return null;
   return { p: [x, clamp(y, m.y0, m.y1), s * clamp(z, m.z0, m.z1)], n: [f.part === 'cover' ? -1 : 1, 0, 0], approx: false, mirror: f.side! };
 }
+/**
+ * A ray that comes in under the van, or through the gap over a wheel, and only meets something far behind (the
+ * underside, the wheel on the other side): what the photo shows there is at the edge where it came in, a sill or a
+ * bumper's lower lip. `t`: where it met the van.
+ */
+function atEdge(sp: Spec, pts: P2[], eye: V3, d: V3, t: number): Pos | null {
+  const into = (axis: 0 | 2, lo: number, hi: number) => (Math.abs(d[axis]) < 1e-6 ? -Infinity : Math.min((lo - eye[axis]) / d[axis], (hi - eye[axis]) / d[axis]));
+  const end = into(0, 0, sp.L), side = into(2, -sp.W / 2, sp.W / 2), first = Math.max(end, side), [x, y, z] = add(eye, mul(d, first));
+  if (first <= 0 || t - first < 0.5 || y > 2 * sp.b.r + 0.15) return null;
+  const low = Math.max(y, sp.b.sill + 0.05);
+  return side > end ? onSide(sp, pts, x, low, z > 0) : onEnd(sp, pts, x < sp.L / 2, low, z);
+}
 /** A measured vehicle (Spec.exact): where the ray first meets the measured surface. */
 function locateExact(sp: Spec, f: Frame, eye: V3, d: V3): Pos {
   const K = skinOf(sp.exact!), at = (t: number): V3 => add(eye, mul(d, t));
@@ -155,7 +169,7 @@ function locateExact(sp: Spec, f: Frame, eye: V3, d: V3): Pos {
     let lo = t - 0.02, hi = t;
     for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (K.inside(at(m))) hi = m; else lo = m; }
     const p = at(hi);
-    return { p, n: K.normal(p), approx: false };
+    return atEdge(sp, profile(sp), eye, d, hi) || { p, n: K.normal(p), approx: false };
   }
   // Beside the vehicle: the place on it nearest to the ray.
   let best: V3 = [sp.exact!.L / 2, sp.exact!.H / 2, 0], bestD = Infinity;
@@ -198,9 +212,10 @@ export function locateByPanel(sp: Spec, panel: string): Pos {
   return { ...pos, p };
 }
 function byPanel(sp: Spec, panel: string): Pos {
-  const t = ` ${panel.toLowerCase()} `;
+  const t = ` ${panel.toLowerCase().replace(/[^a-z]+/g, ' ').trim()} `, bare = t.replace(/ (left|right)(?= )/g, '');
   const pts = profile(sp), b = sp.b, f = b.face;
-  const has = (...w: string[]) => w.some((x) => t.includes(x));
+  // "Rear left door" is a rear door too.
+  const has = (...w: string[]) => w.some((x) => t.includes(x) || bare.includes(x));
   const side = has(' left') ? 1 : has(' right') ? -1 : 0;
   // A mirror (ver 5): its glass faces back, its cover forward.
   const box = sp.ver >= 5 && has('mirror') ? mirrorBox(sp) : null;
@@ -208,11 +223,17 @@ function byPanel(sp: Spec, panel: string): Pos {
     const glass = has('glass'), s = side || 1;
     return { p: [glass ? box.x1 : box.x0, (box.y0 + box.y1) / 2, (s * (box.z0 + box.z1)) / 2], n: [glass ? 1 : -1, 0, 0], approx: true, mirror: s > 0 ? 'left' : 'right' };
   }
-  const frontWord = has('front', 'bonnet', 'hood', 'windscreen', 'windshield', 'grille', 'headlight', 'head light');
-  const rearWord = has('rear', 'back', 'tailgate', 'shutter', 'roller', 'barn', 'tail light', 'taillight', 'boot');
-  const low = has('bumper', 'sill', 'step', 'wheel', 'tyre', 'tire', 'arch', 'skirt', 'lower');
-  const y = has('roof') ? sp.H : low ? b.sill + 0.18 : has('mirror') ? f.belt + 0.18 : has('window', 'glass', 'windscreen', 'windshield') ? (f.belt + f.glassTop) / 2
-    : has('upper', 'top') ? sp.H - 0.25 : (b.sill + f.belt) / 2 + 0.1;
+  const lamp = /\b(head|tail|front|rear|back|fog) ?(light|lamp)/.test(bare);
+  const rearWord = has('rear', 'back', 'tailgate', 'shutter', 'roller', 'barn', 'boot') || (lamp && has('tail'));
+  const frontWord = has('front', 'bonnet', 'hood', 'windscreen', 'windshield', 'grille') || ((lamp || has('number plate')) && !rearWord);
+  // A car, an SUV and a pickup have their rear doors at the sides, a van at its end (blind test, 28 Dec 2026).
+  const seats = sp.body === 'car' || sp.body === 'suv' || sp.body === 'pickup', truck = sp.body === 'box', cab = has('cab', 'front', 'wing', 'fender', 'driver', 'passenger', 'pillar', 'headl', 'grille');
+  const low = has('bumper', 'sill', 'step', 'wheel', 'tyre', 'tire', 'arch', 'skirt', 'lower'), pane = has('window', 'glass', 'windscreen', 'windshield');
+  const y = has('roof') ? sp.H : low ? b.sill + (has('door') ? 0.32 : rearWord && !seats && has('bumper') ? 0.08 : 0.18) : has('mirror') ? f.belt + 0.18 : pane ? (f.belt + f.glassTop) / 2
+    : has('upper', 'top') ? sp.H - 0.25
+      : lamp ? (frontWord ? (seats ? f.belt - 0.12 : Math.min(f.belt - 0.17, 1.02)) : seats ? f.belt : truck ? 0.6 : b.sill + 0.6)
+        : has('number plate') ? (rearWord ? b.sill + 0.3 : b.sill + 0.18)
+          : truck && !cab ? 1.7 : (b.sill + f.belt) / 2 + 0.1;
   if (has('roof')) {
     const x = sp.L * (frontWord ? 0.25 : rearWord ? 0.85 : 0.55);
     return { p: [x, topAt(pts, x), side * sp.W * 0.25], n: [0, 1, 0], approx: true };
@@ -221,24 +242,30 @@ function byPanel(sp: Spec, panel: string): Pos {
     const x = Math.max(0.15, b.hood * 0.5), yy = topAt(pts, x);
     return { p: [x, yy, side * sp.W * 0.25], n: norm([-0.35, 1, 0]), approx: true };
   }
+  const aside = seats && !!side && has('rear door', 'back door', 'rear window', 'back window', 'rear passenger');
   // An end face: bumper ends, rear doors, windscreen, grille, lights, or anything front/rear without a side.
-  const endFace = has('windscreen', 'windshield', 'grille', 'headlight', 'tailgate', 'shutter', 'roller', 'rear door', 'back door', 'barn', 'number plate')
-    || (has('bumper') && (frontWord || rearWord)) || ((frontWord || rearWord) && !side);
+  const endFace = !aside && (lamp || has('windscreen', 'windshield', 'grille', 'tailgate', 'shutter', 'roller', 'rear door', 'back door', 'rear window', 'back window', 'barn', 'number plate')
+    || (has('bumper') && (frontWord || rearWord)) || ((frontWord || rearWord) && !side));
   if (endFace && (frontWord || rearWord)) {
-    const corner = has('corner', 'edge');
-    const z = side * (corner ? sp.W / 2 - 0.15 : sp.W * 0.25);
+    const z = side * (lamp ? sp.W / 2 - 0.22 : has('corner', 'edge') ? sp.W / 2 - 0.15 : sp.W * 0.25);
     return { ...onEnd(sp, pts, frontWord && !rearWord, y, z), approx: true };
   }
-  // A side.
-  const wheels = b.wheels;
+  // A side. The joints of its doors: before and behind the front door, and behind the rear one (a walk-in van's is behind the wheel).
+  const [d0, d1, d2] = b.doors.map((d) => d[0]), wheels = b.wheels;
+  const front = sp.body === 'step' ? wheels[0] + 0.2 * (wheels[1] - wheels[0]) : d1 ? (d0 + d1) / 2 : Math.max(0.3, (d0 ?? 1) - 0.4);
+  const bed = sp.body === 'pickup' && has(' bed ', 'cargo', 'load');
+  if (bed && !side) { const x = sp.L * 0.79; return { p: [x, topAt(pts, x), 0], n: [0, 1, 0], approx: true }; }
   const x = has('mirror') ? Math.max(0.3, (b.glass[0]?.[0] ?? 1) - 0.1)
     : has('front wheel', 'front tyre', 'front tire', 'front arch') ? wheels[0]
       : has('rear wheel', 'rear tyre', 'rear tire', 'rear arch') ? wheels[wheels.length - 1]
         : has('sliding door') && b.slide ? b.slide.x + b.slide.w / 2
-          : has('wing', 'cab door', 'front door', 'driver door', 'a-pillar') ? Math.min(sp.L * 0.25, (b.doors[0]?.[0] ?? 1) - 0.05)
-            : has('rear quarter', 'rear corner', 'quarter') ? sp.L - 0.45
-              : frontWord ? sp.L * 0.15 : rearWord ? sp.L * 0.85 : sp.L * 0.55;
-  const pos = onSide(sp, pts, x, y, side >= 0);
+          : bed ? sp.L * 0.79
+            : aside ? (d2 ? d1 + 0.45 * (d2 - d1) : (d1 ?? sp.L * 0.45) + 0.5)
+              : has('rear quarter', 'rear corner', 'quarter', 'rear wing', 'rear fender') ? sp.L - 0.45
+                : has('wing', 'fender', 'a pillar') ? Math.min(sp.L * 0.25, (d0 ?? 1) - 0.05)
+                  : has('cab door', 'front door', 'driver door', 'passenger door') || (pane && !rearWord) ? front
+                    : frontWord ? sp.L * 0.15 : rearWord ? sp.L * 0.85 : sp.L * 0.55;
+  const pos = onSide(sp, pts, x, bed ? f.belt - 0.1 : y, side >= 0);
   if (has('mirror')) pos.p[2] += (side >= 0 ? 1 : -1) * 0.12;
   return { ...pos, approx: true };
 }
@@ -276,10 +303,16 @@ export function onLook(sp: Spec, pos: Pos): Pos {
     out = free;
   }
   if (far > 0.1) { const near = nearest(e, q); if (!hit || far > 1.4 * Math.hypot(...sub(near, q)) + 0.04) hit = near; }
-  const p = hit!, f = K.normal(p);
+  const p = hit!, f = outward(e, p, K.normal(p));
   // At the body's lower edges it faces down, where nobody looks from: as if it faced ahead there, so its dot shows.
   if (f[1] < -0.3) { const ahead = Math.hypot(f[0], f[2]) > 0.2 ? f : n; return { ...pos, p, n: norm([ahead[0], -0.3 * Math.hypot(ahead[0], ahead[2]), ahead[2]]) }; }
   return { ...pos, p, n: f };
+}
+/** A direction that points away from the vehicle: in a wheel's arch or at the end of a bumper the grid can say otherwise. */
+function outward(e: Look, p: V3, n: V3): V3 {
+  const end = p[0] < e.L * 0.1 ? -1 : p[0] > e.L * 0.9 ? 1 : 0, side = p[2] < 0 ? -1 : 1, a = n[0] * end < 0 ? 0 : n[0], c = n[2] * side < -0.05 ? 0 : n[2];
+  if (a === n[0] && c === n[2]) return n;
+  return Math.hypot(a, c) > 0.2 ? norm([a, n[1], c]) : end ? [end, 0, 0] : [0, 0, side];
 }
 /** Where the surface is between a point inside the body and one outside. */
 function edge(K: Skin, within: V3, without: V3): V3 {
@@ -365,24 +398,53 @@ export function camera(sp: Spec, yaw: number, pitch: number, w: number, h: numbe
   };
 }
 
-/** Whether the body stands between the eye and a point beside it: a mirror on the far side, or behind the cab. */
-export function behindBody(sp: Spec, p: V3, eye: V3): boolean {
-  const d = norm(sub(eye, p)), K = skinOf(sp.look);
-  for (let t = 0.06; t < sp.look.L + 1; t += 0.06) if (K.inside(add(p, mul(d, t)))) return true;
+/**
+ * Whether the body stands between the eye and a point: more than `least` metres of it (0: any, for a mirror beside the
+ * body, on the far side or behind the cab); with `mirrors`, also one of its mirrors.
+ */
+export function behindBody(sp: Spec, p: V3, eye: V3, least = 0, mirrors = false): boolean {
+  const e = sp.look, d = norm(sub(eye, p)), K = skinOf(e), m = e.mirror, r = 0.04, step = 0.06;
+  // Only as long as the line is in the box round the vehicle: a few steps for most places (this runs while it turns).
+  let from = step, to = e.L + 1, through = 0;
+  for (const [i, lo, hi] of [[0, 0, e.L], [1, 0, e.H], [2, -m.z1, m.z1]]) {
+    if (Math.abs(d[i]) < 1e-9) { if (p[i] < lo || p[i] > hi) return false; continue; }
+    const a = (lo - p[i]) / d[i], b = (hi - p[i]) / d[i];
+    from = Math.max(from, Math.min(a, b)); to = Math.min(to, Math.max(a, b));
+  }
+  for (let t = from; t < to; t += step) {
+    const q = add(p, mul(d, t)), z = Math.abs(q[2]);
+    if (mirrors && q[0] > m.x0 + r && q[0] < m.x1 - r && q[1] > m.y0 + r && q[1] < m.y1 - r && z > m.z0 + r && z < m.z1 - r) return true;
+    if (K.inside(q) && (through += step) > least) return true;
+  }
   return false;
 }
 /**
  * Whether a place shows from where the camera is. A mirror stands out beside the vehicle, so what's on its cover also
  * shows straight from its own side, and what's on its glass too: only from the other end, or behind the body, it doesn't
- * (blind test, 23 Dec 2026: a scratched cover had no dot in the side view, with the mirror in plain sight).
+ * (blind test, 23 Dec 2026: a scratched cover had no dot in the side view, with the mirror in plain sight). A place on
+ * the body can face the camera and still be hidden: a front wheel's arch, seen from the rear, is behind the doors (blind
+ * test, 28 Dec 2026), a door seen from above can be under its mirror. Half a metre of body has to be in between: the
+ * surface is known every 10 cm only, and what is just behind an edge (in a wheel's arch) shows with it.
  */
 export function shows(sp: Spec, pos: Pos, cam: { eye: V3; facing(p: V3, n: V3): number }): boolean {
   const f = cam.facing(pos.p, pos.n);
-  return pos.mirror ? f > -0.35 && !behindBody(sp, pos.p, cam.eye) : f >= 0.08;
+  return pos.mirror ? f > -0.35 && !behindBody(sp, pos.p, cam.eye) : f >= 0.08 && !behindBody(sp, add(pos.p, mul(pos.n, 0.06)), cam.eye, 0.5, f < 0.5);
 }
 /** The yaw that shows a place best: a mirror from its own side (straight from the front or rear the van hides it), anything else straight on. */
 export function yawTo(pos: Pos) {
   return pos.mirror ? Math.atan2(pos.mirror === 'left' ? 0.66 : -0.66, 0.75 * pos.n[0]) : yawFacing(pos.n);
+}
+/**
+ * How to turn the vehicle so that a place shows ("Show on the van"): straight on, a roof or a bonnet from above without
+ * turning; where something is in the way, the direction from which it shows best.
+ */
+export function viewOf(sp: Spec, pos: Pos, yaw: number): { yaw: number; pitch: number } {
+  const up = pos.n[1] > 0.7, first = up ? { yaw, pitch: 1.1 } : { yaw: yawTo(pos), pitch: 0.22 };
+  const seen = (v: { yaw: number; pitch: number }) => { const cam = camera(sp, v.yaw, v.pitch, 1000, 1000); return shows(sp, pos, cam) ? cam.facing(pos.p, pos.n) : -1; };
+  if (seen(first) > -1) return first;
+  let best = first, most = -1;
+  for (const pitch of [0.22, 0.6, 1.1]) for (let k = 0; k < 8; k++) { const v = { yaw: (k * Math.PI) / 4, pitch }, f = seen(v); if (f > most) { most = f; best = v; } }
+  return best;
 }
 /** The yaw that looks straight at a surface with normal n (from the front-left when it faces up). */
 export function yawFacing(n: V3) {

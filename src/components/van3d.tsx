@@ -9,7 +9,7 @@ import type { Look, StillView } from '@/lib/exact/types';
 import type { Spec } from '@/lib/frames';
 import { t } from '@/lib/i18n';
 import { PICTURES } from '@/lib/looks/pictures';
-import { HOME_VIEW, STILLS, VIEWS, WHOLE, camera, onLook, pinch, plateOn, shows, stillNear, yawTo, type Pos, type V3, type Zoom } from '@/lib/van3d';
+import { HOME_VIEW, STILLS, VIEWS, WHOLE, camera, onLook, pinch, plateOn, shows, stillNear, viewOf, type Pos, type V3, type Zoom } from '@/lib/van3d';
 
 export interface Dot { key: string; label: string; pos: Pos }
 
@@ -96,8 +96,8 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
     if (!focus) return;
     const d = placed.find((x) => x.key === focus.key);
     if (!d) return;
-    const up = d.pos.n[1] > 0.7;
-    animateTo(up ? live.current.yaw : yawTo(d.pos), up ? 1.1 : 0.22);
+    const to = viewOf(sp, d.pos, live.current.yaw);
+    animateTo(to.yaw, to.pitch);
   }, [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The picture is inside the 2 px border.

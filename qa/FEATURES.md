@@ -330,7 +330,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
   ID. Buzz Cargo, Caddy, Amarok and Golf; Fiat Ducato; Renault Master, Trafic and Kangoo; Peugeot Expert; Citroën
   Berlingo; Iveco Daily as a van and with a box; Rivian EDV; Audi Q3 Sportback; Suzuki Ignis.
 - MUST 6.12 (27 Dec 2026, product owner) Turning, zooming and the numbered damage dots work on every vehicle as 6.7 says,
-  and each dot sits on the model where the damage is.
+  and each dot sits on the model where the damage is. A dot shows only from where its place can be seen, never through the
+  vehicle; "Show on the van" turns the vehicle so that it shows.
 - MUST 6.13 (27 Dec 2026, product owner) While the model loads, or when it can't (no connection, an old phone), Front,
   Left, Rear, Right and Top still show each side of the vehicle, as a picture, with its dots and its number plate. The
   line under the vehicle says so: "Loading the 3D model…" or "Pictures only: use the buttons to turn the van." With the
@@ -347,6 +348,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
   and have a plain disc where the maker's badge is, whatever the real vehicle looks like. That's meant so.
 - LIMIT 6.19 (28 Dec 2026) Make and model come from the scan, a photographed document or a fleet list. A van added by hand
   has neither (the form has no field for them), so it shows the similar model for its type.
+- LIMIT 6.20 (28 Dec 2026) Damage added by hand is placed from the words typed under "Where", so its place is rough (a
+  dashed dot). Only English names of parts are understood: in another language the dot sits in the middle of the left side.
 
 ## 7. Refuel, wash and parts
 

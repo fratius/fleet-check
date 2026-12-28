@@ -17,7 +17,7 @@ import { buildDamages } from '../src/lib/damage.ts';
 import { buildFrames, makeSpec } from '../src/lib/frames.ts';
 import { LOOKS } from '../src/lib/looks/registry.ts';
 import { PLATE, plateArt, plateDrawing } from '../src/lib/plate.ts';
-import { HOME_VIEW, STILLS, VIEWS, WHOLE, camera, locateByPanel, locateInFrame, onLook, pinch, plateOn, shows, yawTo } from '../src/lib/van3d.ts';
+import { HOME_VIEW, STILLS, VIEWS, WHOLE, camera, locateByPanel, locateInFrame, onLook, pinch, plateOn, shows, viewOf, yawTo } from '../src/lib/van3d.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 /** A vehicle that has each of the models. */
@@ -309,6 +309,69 @@ test('A3: each dot sits on the new model, in the same place: three places of eve
       }
       assert.ok(Math.abs(p[1] / e.H - was.p[1] / sp.H) < 0.16, `${name}: ${(p[1] / e.H).toFixed(2)} of its height, ${(was.p[1] / sp.H).toFixed(2)} in the photo`);
       if (Math.abs(was.p[2]) > 0.3) assert.equal(Math.sign(p[2]), Math.sign(was.p[2]), `${name}: on the other side`);
+    }
+  }
+});
+
+test('A3: a dot shows only where its place can be seen, never through the van', async () => {
+  const PARTS = ['Left front wheel', 'Right front wheel', 'Left rear wheel', 'Right rear wheel', 'Left front door', 'Right rear quarter', 'Left headlight', 'Right tail light'];
+  for (const [id, sp] of Object.entries(ALL)) {
+    const t = await modelOf(sp.look);
+    for (const part of PARTS) {
+      const pos = onLook(sp, locateByPanel(sp, part)), seen = [];
+      for (const [k, v] of Object.entries(STILLS)) {
+        const cam = camera(sp, v.yaw, v.pitch, W, H);
+        if (!shows(sp, pos, cam)) continue;
+        seen.push(k);
+        // From just off the place to the eye: how much of the van is in between?
+        const from = pos.p.map((x, i) => x + pos.n[i] * 0.05), way = cam.eye.map((x, i) => x - from[i]), far = Math.hypot(...way);
+        const hit = along(t, from, way.map((x) => x / far)).filter((x) => x > 0.1 && x < far);
+        assert.ok(!hit.length || Math.max(...hit) - Math.min(...hit) < 0.6, `${id}, ${part}, from ${k}: ${(Math.max(...hit) - Math.min(...hit)).toFixed(1)} m of van in front of it`);
+      }
+      // (Blind test, 28 Dec 2026: an Audi's front wheels had their dots at its tail lights.)
+      assert.ok(seen.includes(part.startsWith('Left') ? 'left' : 'right') || /light/.test(part), `${id}, ${part}: shows from ${seen}`);
+      assert.ok(!seen.includes(/front|head/.test(part) ? 'rear' : 'front'), `${id}, ${part}: shows from ${seen}`);
+    }
+  }
+});
+
+test('A3: damage added by hand sits on the part that is named, and shows from its side: rear doors, load bed, lights, bumpers, a truck\'s box', () => {
+  for (const [id, sp] of Object.entries(ALL)) {
+    const e = sp.look, [front, rear] = e.axles || sp.b.wheels;
+    const is = (part, view, ok) => {
+      const pos = onLook(sp, locateByPanel(sp, part)), { p: [x, y, z], n } = pos, says = `${id}, ${part}: ${[x, y, z].map((v) => v.toFixed(2))}, facing ${n.map((v) => v.toFixed(1))}`;
+      assert.ok(ok({ x, y, z, n }), says);
+      assert.ok(shows(sp, pos, camera(sp, VIEWS[view].yaw, VIEWS[view].pitch, W, H)), `${says}: not to be seen from ${view}`);
+    };
+    is('Left front door', 'left', (q) => q.x > front && q.x < e.L / 2 && q.n[2] > 0.6);
+    is('Right front wheel', 'right', (q) => Math.abs(q.x - front) < 0.3 && q.n[2] < -0.6);
+    is('Left headlight', 'front', (q) => q.x < front && q.z > 0.4 && q.y > 0.5);
+    is('Right tail light', 'rear', (q) => q.x > rear && q.z < -0.4);
+    is('Rear bumper', 'rear', (q) => q.x > e.L - 0.5 && q.y < 0.75);
+    is('Front bumper, right corner', 'front', (q) => q.x < front && q.z < -0.3 && q.y < 0.8);
+    is('Windscreen', 'front', (q) => q.y > e.H * 0.4 && q.x < e.L * 0.45);
+    is('Roof', 'top', (q) => q.y > e.H * 0.85);
+    for (const part of ['Left rear door', 'Rear left door']) {
+      // A car, an SUV and a pickup: behind the front door. A van: at its end (blind test, 28 Dec 2026: at a car's tailgate).
+      if (['car', 'suv', 'pickup'].includes(sp.body)) is(part, 'left', (q) => q.n[2] > 0.6 && q.x > (front + rear) / 2 && q.x < rear);
+      else is(part, 'rear', (q) => q.n[0] > 0.6 && q.z > 0);
+    }
+    if (sp.body === 'pickup') {
+      // (It was on the cab's rear door.)
+      for (const part of ['Load bed, left side', 'Left load bed side']) is(part, 'left', (q) => q.n[2] > 0.6 && q.x > e.L * 0.65);
+      is('Load bed', 'top', (q) => q.n[1] > 0.6 && q.x > e.L * 0.6);
+    }
+    if (sp.body === 'box') { is('Left box side', 'left', (q) => q.n[2] > 0.6 && q.y > 1.2 && q.x > e.L * 0.4); is('Rear shutter', 'rear', (q) => q.n[0] > 0.6 && q.y > 1.2); }
+  }
+});
+
+test('A3: "Show on the van" turns the vehicle so that the damage shows, wherever it is', () => {
+  for (const [id, sp] of Object.entries(ALL)) {
+    const places = ['Left front wheel', 'Rear bumper, right corner', 'Bonnet', 'Roof', 'Left sill', 'Right rear quarter', 'Left mirror', 'Right mirror glass'].map((part) => [part, locateByPanel(sp, part)]);
+    for (const f of buildFrames(sp)) for (const u of [0.2, 0.5, 0.8]) for (const v of [0.3, 0.5, 0.65]) places.push([`${f.label} ${u} ${v}`, locateInFrame(sp, f, u, v)]);
+    for (const [name, raw] of places) {
+      const pos = onLook(sp, raw), to = viewOf(sp, pos, HOME_VIEW.yaw);
+      assert.ok(shows(sp, pos, camera(sp, to.yaw, to.pitch, W, H)), `${id}, ${name}: ${pos.p.map((x) => x.toFixed(2))}, facing ${pos.n.map((x) => x.toFixed(1))}`);
     }
   }
 });
