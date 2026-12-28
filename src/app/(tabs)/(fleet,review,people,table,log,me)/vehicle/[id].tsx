@@ -20,7 +20,7 @@ import { HandoverWaiting, PendingChanges, useWaitingFor, Waiting } from '@/compo
 import { VIDEO_HOW, VideoHandover, VideoRow } from '@/components/video';
 import { ScanChoice } from '@/components/scanchoice';
 import { Opening, Unavailable, useOffline } from '@/components/unavailable';
-import { buildDamages } from '@/lib/damage';
+import { buildDamages, uncheckedSpots } from '@/lib/damage';
 import { CLASSES, CLS, REAR_PILL, SLIDE_BODIES, attrPills, buildFrames, makeSpec, type RearKind } from '@/lib/frames';
 import { watchDamageNotes } from '@/lib/people';
 import { useFlash } from '@/lib/flash';
@@ -327,7 +327,7 @@ export default function VehicleScreen() {
                     : tp(k.spots.length, '{n} spot, {dmg} damage by the AI', '{n} spots, {dmg} damage by the AI', { dmg })}</T>
                 <Pill v={k.status === 'reviewed' ? 'solid' : k.status === 'submitted' ? 'amber' : 'muted'} text={k.status === 'reviewed' ? t('Reviewed') : k.status === 'submitted' ? t('Waiting for review') : t('Close-ups pending')} />
               </Row>
-              <T v="hint">{capital([(k.auto ? whoDid(k.walkBy) : whoDid(k.createdBy, k.createdByName)) || '', tp(k.photos, '{n} photo', '{n} photos'), s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma()))}</T>
+              <T v="hint">{capital([(k.auto ? whoDid(k.walkBy) : whoDid(k.createdBy, k.createdByName)) || '', tp(k.photos, '{n} photo', '{n} photos'), uncheckedSpots(k) ? tp(uncheckedSpots(k), '{n} spot not checked', '{n} spots not checked') : '', s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma()))}</T>
             </Pressable>
           );
         })}

@@ -939,6 +939,7 @@
  "Identify the type": "Tunnista tyyppi",
  "Identifying": "Tunnistetaan",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Tunnistus kuvista vaatii Firebase-taustapalvelun. Valitse siihen asti tyyppi alta.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Jos sitä ei lähetetä viimeistään {time}, se menee automaattisesti kalustopäällikölle.",
  "If something happens": "Jos jotain sattuu",
  "If they show damage, mark them to keep them until {date}.": "Jos niissä näkyy vaurio, merkitse ne, niin ne säilytetään {date} asti.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Virta päällä, koko näyttö kuvassa: matkamittari, akku ja mahdolliset varoitusvalot. Ei salamaa.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Pakettiauto ei ole kenenkään käytössä.",
  "Nobody is waiting for approval.": "Kukaan ei odota hyväksyntää.",
  "Nobody matches {q}.": "Kukaan ei vastaa hakua {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Kukaan ei lähettänyt tätä tarkistusta 30 minuutin kuluessa, joten se lähetettiin automaattisesti.",
  "Nobody to call is on record for this station. Call the office.": "Tälle asemalle ei ole tallennettu ketään, jolle soittaa. Soita toimistoon.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Kukaan ei ottanut lähikuvia 30 minuutin kuluessa, joten tekoälyn löytämät kohdat menivät kalustopäällikölle ilman niitä.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Kukaan ei ottanut lähikuvia 30 minuutin kuluessa, joten kohdat menivät kalustopäällikölle ilman niitä.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} kohdasta ei ole vielä lähikuvaa. Voit silti lähettää tarkastuksen; kalustopäällikkö päättää kuvien perusteella.",
   "other": "{n} kohdasta ei ole vielä lähikuvaa. Voit silti lähettää tarkastuksen; kalustopäällikkö päättää kuvien perusteella."
+ },
+ "{n} spots not checked": {
+  "one": "{n} kohta tarkistamatta",
+  "other": "{n} kohtaa tarkistamatta"
  },
  "{n} spots to check": {
   "one": "{n} tarkistettava kohta",

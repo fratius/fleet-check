@@ -261,7 +261,7 @@ same part of the earlier photo (`beforePath`), which walk-around that was (`befo
 (`beforeAt`), and who took the new photos by account id only (`walkBy`). At a pick-up or drop-off it also keeps
 the comparison's own answer per spot (`cmp`) apart from the close-ups' (`verdict`), the deadline for the close-ups
 (`closeupBy`), who sent it on (`submittedBy`, null when it went by itself) and whether it went by itself (`sentLate`)
-without any close-up (`noCloseups`). `closeupDue/{org}__{checkId}` (server only, deleted when the check is sent)
+without any close-up (`noCloseups`). A check started by hand keeps the same four. `closeupDue/{org}__{checkId}` (server only, deleted when the check is sent)
 holds the time it goes to the managers by itself. The app writes `forHandover` on photos taken for a pick-up or
 drop-off, so the comparison waits for the server's `handover` mark. What the AI answered for every frame, with
 time and cost, is in `orgs/{org}/compares/{walkId}`, read only by the app creator. Nothing about the person is in

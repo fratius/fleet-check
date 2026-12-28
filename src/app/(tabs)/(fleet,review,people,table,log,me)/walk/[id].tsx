@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { CompareCard, DriverCompareCard } from '@/components/compare';
 import { KeepCard, useMediaGone } from '@/components/keep';
 import { Button, Card, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
+import { uncheckedSpots } from '@/lib/damage';
 import { comma, t, tp } from '@/lib/i18n';
 import { usePageWidth } from '@/lib/layout';
 import { useWhoDid } from '@/lib/names';
@@ -69,7 +70,7 @@ export default function WalkScreen() {
           <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
             <T v="h3">{k.auto ? tp(k.spots.length, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review')
               : tp(k.spots.length, 'Check: {n} spot, {dmg} damage', 'Check: {n} spots, {dmg} damage', { dmg })}</T>
-            <T v="hint">{[s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? t('{cost} est.', { cost: usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) }) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma())}</T>
+            <T v="hint">{[s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? t('{cost} est.', { cost: usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) }) : '', uncheckedSpots(k) ? tp(uncheckedSpots(k), '{n} spot not checked', '{n} spots not checked') : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma())}</T>
           </Pressable>
         );
       })}

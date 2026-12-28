@@ -939,6 +939,7 @@
  "Identify the type": "Type herkennen",
  "Identifying": "Herkennen",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Herkennen vanaf foto's heeft de Firebase-backend nodig. Kies hieronder het type totdat die is verbonden.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Wordt de controle niet vóór {time} verstuurd, dan gaat die automatisch naar de fleetmanager.",
  "If something happens": "Als er iets gebeurt",
  "If they show damage, mark them to keep them until {date}.": "Is er schade op te zien, markeer ze dan om ze tot {date} te bewaren.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Contact aan, het hele display in beeld: kilometerstand, accu en eventuele waarschuwingslampjes. Geen flitser.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Niemand heeft deze bestelbus.",
  "Nobody is waiting for approval.": "Niemand wacht op goedkeuring.",
  "Nobody matches {q}.": "Niemand past bij {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Niemand verstuurde deze controle binnen 30 minuten, dus is die automatisch verstuurd.",
  "Nobody to call is on record for this station. Call the office.": "Voor dit station is niemand bekend om te bellen. Bel het kantoor.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Niemand maakte binnen 30 minuten close-ups, dus de plekken die de AI vond gingen zonder naar je fleetmanager.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Niemand maakte binnen 30 minuten close-ups, dus de plekken gingen zonder naar je fleetmanager.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} plek heeft nog geen close-up. Je kunt toch versturen; de manager beslist op basis van de foto's.",
   "other": "{n} plekken hebben nog geen close-up. Je kunt toch versturen; de manager beslist op basis van de foto's."
+ },
+ "{n} spots not checked": {
+  "one": "{n} plek niet gecontroleerd",
+  "other": "{n} plekken niet gecontroleerd"
  },
  "{n} spots to check": {
   "one": "{n} plek te controleren",

@@ -983,6 +983,7 @@
  "Identify the type": "Визначити тип",
  "Identifying": "Визначаємо",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Для визначення за фото потрібен бекенд Firebase. Поки його не підключено, виберіть тип нижче.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Якщо не надіслати до {time}, перевірка піде менеджеру автопарку автоматично.",
  "If something happens": "Якщо щось трапиться",
  "If they show damage, mark them to keep them until {date}.": "Якщо видно пошкодження, позначте це, щоб зберігати до {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Запалювання ввімкнено, увесь дисплей у кадрі: одометр, заряд батареї та всі контрольні лампи. Без спалаху.",
@@ -1366,6 +1367,7 @@
  "Nobody has this van.": "Цей фургон зараз ні в кого.",
  "Nobody is waiting for approval.": "Ніхто не чекає схвалення.",
  "Nobody matches {q}.": "Ніхто не підходить під {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "За 30 хвилин перевірку ніхто не надіслав, тож її надіслано автоматично.",
  "Nobody to call is on record for this station. Call the office.": "Для цієї станції не вказано, кому телефонувати. Зателефонуйте в офіс.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Ніхто не зробив фото зблизька за 30 хвилин, тож місця, знайдені ШІ, пішли менеджеру автопарку без них.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Ніхто не зробив фото зблизька за 30 хвилин, тож місця пішли менеджеру автопарку без них.",
@@ -3557,6 +3559,12 @@
   "few": "{n} місця ще без фото зблизька. Ви все одно можете надіслати перевірку; менеджер вирішить за фотографіями.",
   "many": "{n} місць ще без фото зблизька. Ви все одно можете надіслати перевірку; менеджер вирішить за фотографіями.",
   "other": "{n} місця ще без фото зблизька. Ви все одно можете надіслати перевірку; менеджер вирішить за фотографіями."
+ },
+ "{n} spots not checked": {
+  "one": "{n} місце не перевірено",
+  "few": "{n} місця не перевірено",
+  "many": "{n} місць не перевірено",
+  "other": "{n} місця не перевірено"
  },
  "{n} spots to check": {
   "one": "{n} місце для перевірки",

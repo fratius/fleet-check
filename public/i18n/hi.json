@@ -939,6 +939,7 @@
  "Identify the type": "प्रकार पहचानें",
  "Identifying": "पहचान हो रही है",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "फ़ोटो से पहचान के लिए Firebase बैकएंड चाहिए। जब तक यह जुड़ा नहीं है, नीचे से प्रकार चुनें।",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "अगर {time} तक नहीं भेजी गई, तो यह जाँच अपने-आप फ़्लीट मैनेजर के पास चली जाएगी।",
  "If something happens": "कुछ हो जाए तो",
  "If they show damage, mark them to keep them until {date}.": "अगर इनमें नुकसान दिखे, तो इन्हें {date} तक रखने के लिए चिह्नित करें।",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "इग्निशन चालू, पूरा डिस्प्ले फ़ोटो में: ओडोमीटर, बैटरी और कोई भी वॉर्निंग लाइट। फ़्लैश नहीं।",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "यह वैन किसी के पास नहीं है।",
  "Nobody is waiting for approval.": "कोई मंज़ूरी का इंतज़ार नहीं कर रहा।",
  "Nobody matches {q}.": "{q} से कोई मेल नहीं खाता।",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "30 मिनट में किसी ने यह जाँच नहीं भेजी, इसलिए यह अपने-आप भेज दी गई।",
  "Nobody to call is on record for this station. Call the office.": "इस स्टेशन के लिए कॉल करने लायक कोई नंबर दर्ज नहीं है। ऑफ़िस को कॉल करें।",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "30 मिनट में किसी ने क्लोज़-अप नहीं लिए, इसलिए AI को मिली जगहें उनके बिना फ़्लीट मैनेजर के पास गईं।",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "30 मिनट में किसी ने क्लोज़-अप नहीं लिए, इसलिए जगहें उनके बिना फ़्लीट मैनेजर के पास गईं।",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} स्पॉट का अभी क्लोज़-अप नहीं है। आप फिर भी भेज सकते हैं; मैनेजर फ़ोटो देखकर तय करते हैं।",
   "other": "{n} स्पॉट के अभी क्लोज़-अप नहीं हैं। आप फिर भी भेज सकते हैं; मैनेजर फ़ोटो देखकर तय करते हैं।"
+ },
+ "{n} spots not checked": {
+  "one": "{n} स्पॉट नहीं जाँचा गया",
+  "other": "{n} स्पॉट नहीं जाँचे गए"
  },
  "{n} spots to check": {
   "one": "जाँचने के लिए {n} स्पॉट",

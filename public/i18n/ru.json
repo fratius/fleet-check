@@ -983,6 +983,7 @@
  "Identify the type": "Определить тип",
  "Identifying": "Определяем",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Для определения по фото нужен бэкенд Firebase. Пока он не подключён, выберите тип ниже.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Если не отправить до {time}, проверка уйдёт менеджеру автопарка автоматически.",
  "If something happens": "На случай происшествия",
  "If they show damage, mark them to keep them until {date}.": "Если видны повреждения, отметьте это, чтобы хранить до {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Зажигание включено, весь дисплей в кадре: одометр, батарея и все контрольные лампы. Без вспышки.",
@@ -1366,6 +1367,7 @@
  "Nobody has this van.": "Этот фургон сейчас ни у кого.",
  "Nobody is waiting for approval.": "Никто не ждёт подтверждения.",
  "Nobody matches {q}.": "Никто не подходит под {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Проверку никто не отправил за 30 минут, поэтому она ушла автоматически.",
  "Nobody to call is on record for this station. Call the office.": "Для этой станции не указан контакт для звонка. Позвоните в офис.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Никто не сделал крупные планы за 30 минут, поэтому места, найденные ИИ, ушли менеджеру автопарка без них.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Никто не сделал крупные планы за 30 минут, поэтому места ушли менеджеру автопарка без них.",
@@ -3557,6 +3559,12 @@
   "few": "У {n} мест ещё нет крупного плана. Отправить всё равно можно: менеджер решит по фото.",
   "many": "У {n} мест ещё нет крупного плана. Отправить всё равно можно: менеджер решит по фото.",
   "other": "У {n} места ещё нет крупного плана. Отправить всё равно можно: менеджер решит по фото."
+ },
+ "{n} spots not checked": {
+  "one": "{n} место не проверено",
+  "few": "{n} места не проверены",
+  "many": "{n} мест не проверено",
+  "other": "{n} места не проверено"
  },
  "{n} spots to check": {
   "one": "{n} место для проверки",

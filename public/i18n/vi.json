@@ -917,6 +917,7 @@
  "Identify the type": "Nhận diện loại xe",
  "Identifying": "Đang nhận diện",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Nhận diện từ ảnh cần backend Firebase. Cho đến khi kết nối, hãy chọn loại xe bên dưới.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Nếu không được gửi trước {time}, lượt kiểm tra sẽ tự động được gửi đến quản lý đội xe.",
  "If something happens": "Khi có sự cố",
  "If they show damage, mark them to keep them until {date}.": "Nếu có hư hỏng, hãy đánh dấu để lưu đến {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Bật khóa điện, toàn bộ màn hình hiển thị nằm trong ảnh: số odo, pin và mọi đèn cảnh báo. Không dùng đèn flash.",
@@ -1276,6 +1277,7 @@
  "Nobody has this van.": "Không ai đang giữ xe van này.",
  "Nobody is waiting for approval.": "Không ai đang chờ duyệt.",
  "Nobody matches {q}.": "Không ai khớp {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Không ai gửi lượt kiểm tra này trong 30 phút, nên nó đã được gửi tự động.",
  "Nobody to call is on record for this station. Call the office.": "Trạm này chưa có ai để gọi. Hãy gọi văn phòng.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Không ai chụp cận cảnh trong 30 phút, nên các chỗ AI tìm thấy đã được gửi đến quản lý đội xe mà không có chúng.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Không ai chụp cận cảnh trong 30 phút, nên các chỗ đã được gửi đến quản lý đội xe mà không có chúng.",
@@ -3149,6 +3151,9 @@
  },
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "other": "{n} điểm chưa có ảnh cận cảnh. Bạn vẫn có thể gửi; quản lý sẽ quyết định dựa trên ảnh."
+ },
+ "{n} spots not checked": {
+  "other": "{n} điểm chưa kiểm tra"
  },
  "{n} spots to check": {
   "other": "{n} điểm cần kiểm tra"

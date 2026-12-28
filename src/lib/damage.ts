@@ -14,6 +14,13 @@ import { frameOfPhoto, locateByPanel, locateInFrame, type Pos } from './van3d';
 
 export const damageKey = (checkId: string, spot: number | null, manual: number | null) => (spot != null ? `${checkId}:${spot}` : `${checkId}:m${manual}`);
 
+/**
+ * The spots of a check sent to the fleet manager that nobody checked with close-ups: the AI hasn't said "no damage"
+ * about them. Only for checks started with "Check for damage" (the comparison's have their before and after photos).
+ */
+export const uncheckedSpots = (k: Pick<Check, 'auto' | 'status' | 'spots'>) => (k.auto === 'compare' || k.status !== 'submitted'
+  ? 0 : k.spots.filter((p) => !p.verdict || p.verdict.verdict === 'skipped').length);
+
 export interface Sighting { key: string; check: Check; spot: number | null; manual: number | null }
 export interface Damage {
   key: string;

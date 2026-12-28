@@ -8,7 +8,7 @@ import { KnownChooser, useVanRecords } from '@/components/damage';
 import { useMediaGone } from '@/components/keep';
 import { BackBar } from '@/components/nav';
 import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Row, Screen, T, ZoomPhoto, cap, fmtWhen, secs, usd, useColors, type PillV, hs, frame } from '@/components/ui';
-import { buildDamages, likelySame, manualPos, spotPos } from '@/lib/damage';
+import { buildDamages, likelySame, manualPos, spotPos, uncheckedSpots } from '@/lib/damage';
 import { comma, fmtTime, loc, N_, t, tp } from '@/lib/i18n';
 import { newId, prepare, upload } from '@/lib/images';
 import { dropTemp } from '@/lib/keep';
@@ -304,6 +304,7 @@ function CheckView({ id }: { id: string }) {
       : t('The 30 minutes for close-ups were up, so the spots went to your fleet manager with the close-ups taken.')) : '',
     cst === 'damage' ? t('Your fleet manager is reviewing the possible damage.') : cst === 'clean' ? t('Your close-ups show no damage. Your fleet manager confirms it.') : '',
   ].filter(Boolean).join(' ');
+  const blind = uncheckedSpots(k);
   const what = k.walkKind === 'pickup' ? t('Pick-up photos') : k.walkKind === 'dropoff' ? t('Drop-off photos') : t('Walk-around');
   const sub = status === 'reviewed' ? (k.review?.at
     ? t('Reviewed by {name}, {when}. This is the final word on this van\'s damage.', { name: reviewerName, when: fmtWhen(k.review.at) })
@@ -329,10 +330,14 @@ function CheckView({ id }: { id: string }) {
         {auto && status === 'checking' && k.closeupBy && shoots ? <T v="small" color={Date.now() > k.closeupBy ? c.alert : undefined}>{Date.now() > k.closeupBy
           ? t('The 30 minutes for close-ups are up: the spots go to your fleet manager now.')
           : t('Take them by {time}. After that the spots go to your fleet manager without close-ups.', { time: fmtTime(k.closeupBy) })}</T> : null}
+        {!auto && status === 'checking' && k.closeupBy ? <T v="small" color={Date.now() > k.closeupBy ? c.alert : undefined}>{Date.now() > k.closeupBy
+          ? t('The 30 minutes for close-ups are up: the spots go to your fleet manager now.')
+          : t('If it isn\'t sent by {time}, it goes to the fleet manager automatically.', { time: fmtTime(k.closeupBy) })}</T> : null}
         {status === 'checking' && !shoots ? <T v="hint">{t('The driver who took these photos takes the close-ups. Then the check comes to the fleet manager.')}</T> : null}
         {(k.reopens || []).map((r, x) => <T key={x} v="small">{t('Review reopened by {name}, {when}.', { name: whoDid(r.by, r.byName) || t('the fleet manager'), when: fmtWhen(r.at) })}</T>)}
         <Row>
           <Pill v={status === 'reviewed' ? 'solid' : status === 'submitted' ? 'amber' : 'muted'} text={status === 'reviewed' ? t('Reviewed') : status === 'submitted' ? t('Waiting for review') : t('Close-ups pending')} />
+          {blind ? <Pill v="muted" text={tp(blind, '{n} spot not checked', '{n} spots not checked')} /> : null}
           {s.stations.length > 1 ? <Pill text={s.stationName(k.stationId)} /> : null}
         </Row>
       </View>
@@ -341,6 +346,7 @@ function CheckView({ id }: { id: string }) {
         : <T v="small">{k.keepUntil ? t('Damage was approved: the photos are kept until {date}.', { date: day(deleteFrom(k.createdAt, k.keepUntil)) })
           : t('Photos and videos of a month are deleted on the 15th of the month after, never while the van is still with the driver who had it: these on {date} at the earliest.', { date: day(deleteFrom(k.createdAt, k.keepUntil)) })}</T>) : null}
       {driverSays ? <Notice text={driverSays} /> : null}
+      {!auto && k.sentLate && status !== 'checking' ? <Notice text={t('Nobody sent this within 30 minutes, so it was sent automatically.')} /> : null}
       {auto && k.sentLate && !mine && status !== 'checking' ? <Notice tone="bad" text={k.noCloseups
         ? t('Nobody took close-ups within 30 minutes, so this check came without them. Decide from the before and after photos.')
         : t('The 30 minutes for close-ups were up, so this check came with only the close-ups taken.')} /> : null}

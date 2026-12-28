@@ -939,6 +939,7 @@
  "Identify the type": "Finn typen",
  "Identifying": "Identifiserer",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Identifisering fra bilder trenger Firebase-backenden. Til den er koblet til, velger du typen nedenfor.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Hvis den ikke er sendt innen {time}, går den automatisk til flåtesjefen.",
  "If something happens": "Hvis noe skjer",
  "If they show damage, mark them to keep them until {date}.": "Hvis de viser skade, kan du markere dem, så lagres de til {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Tenningen på, hele displayet i bildet: kilometerteller, batteri og eventuelle varsellamper. Uten blits.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Ingen har denne varebilen.",
  "Nobody is waiting for approval.": "Ingen venter på godkjenning.",
  "Nobody matches {q}.": "Ingen passer til {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Ingen sendte denne sjekken innen 30 minutter, så den ble sendt automatisk.",
  "Nobody to call is on record for this station. Call the office.": "Ingen kontaktperson er registrert for denne stasjonen. Ring kontoret.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Ingen tok nærbilder innen 30 minutter, så stedene AI-en fant gikk til flåtesjefen din uten dem.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Ingen tok nærbilder innen 30 minutter, så stedene gikk til flåtesjefen din uten dem.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} punkt har ikke nærbilde ennå. Du kan likevel sende inn; flåtesjefen avgjør ut fra bildene.",
   "other": "{n} punkter har ikke nærbilde ennå. Du kan likevel sende inn; flåtesjefen avgjør ut fra bildene."
+ },
+ "{n} spots not checked": {
+  "one": "{n} punkt ikke sjekket",
+  "other": "{n} punkter ikke sjekket"
  },
  "{n} spots to check": {
   "one": "{n} punkt å sjekke",

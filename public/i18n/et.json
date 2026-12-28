@@ -939,6 +939,7 @@
  "Identify the type": "Tuvasta tüüp",
  "Identifying": "Tuvastamine",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Fotodelt tuvastamine vajab Firebase'i taustasüsteemi. Kuni see pole ühendatud, vali tüüp allpool.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Kui seda ei saadeta enne {time}, läheb see automaatselt autopargi haldurile.",
  "If something happens": "Kui midagi juhtub",
  "If they show damage, mark them to keep them until {date}.": "Kui neil on kahjustus näha, märgi need, et neid säilitataks kuni {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Süüde sees, kogu näidikupaneel pildil: odomeeter, aku ja kõik hoiatustuled. Ilma välguta.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Seda kaubikut ei kasuta keegi.",
  "Nobody is waiting for approval.": "Keegi ei oota kinnitust.",
  "Nobody matches {q}.": "Keegi ei sobi päringuga {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Keegi ei saatnud seda kontrolli 30 minuti jooksul, seega saadeti see automaatselt.",
  "Nobody to call is on record for this station. Call the office.": "Selle jaama jaoks pole kirjas kedagi, kellele helistada. Helista kontorisse.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Keegi ei teinud 30 minuti jooksul lähivõtteid, seega läksid AI leitud kohad autopargi juhile ilma nendeta.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Keegi ei teinud 30 minuti jooksul lähivõtteid, seega läksid kohad autopargi juhile ilma nendeta.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} kohal pole veel lähivõtet. Saad selle siiski saata; haldur otsustab fotode põhjal.",
   "other": "{n} kohal pole veel lähivõtet. Saad selle siiski saata; haldur otsustab fotode põhjal."
+ },
+ "{n} spots not checked": {
+  "one": "{n} koht kontrollimata",
+  "other": "{n} kohta kontrollimata"
  },
  "{n} spots to check": {
   "one": "{n} koht kontrollida",

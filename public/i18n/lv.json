@@ -961,6 +961,7 @@
  "Identify the type": "Noteikt tipu",
  "Identifying": "Nosaka",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Noteikšanai pēc foto vajag Firebase serveri. Kamēr tas nav pievienots, izvēlieties tipu zemāk.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Ja līdz {time} tā netiks nosūtīta, tā automātiski nonāks pie autoparka pārvaldnieka.",
  "If something happens": "Ja kaut kas notiek",
  "If they show damage, mark them to keep them until {date}.": "Ja tajos redzams bojājums, atzīmējiet tos, lai tie tiktu glabāti līdz {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Aizdedze ieslēgta, viss displejs kadrā: odometrs, akumulators un brīdinājuma lampiņas, ja tādas ir. Bez zibspuldzes.",
@@ -1336,6 +1337,7 @@
  "Nobody has this van.": "Šo furgonu neviens neizmanto.",
  "Nobody is waiting for approval.": "Neviens negaida apstiprinājumu.",
  "Nobody matches {q}.": "Neviens neatbilst {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "30 minūšu laikā neviens šo pārbaudi nenosūtīja, tāpēc tā tika nosūtīta automātiski.",
  "Nobody to call is on record for this station. Call the office.": "Šai stacijai nav norādīts, kam zvanīt. Zvaniet uz biroju.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "30 minūšu laikā neviens neuzņēma tuvplānus, tāpēc AI atrastās vietas nonāca pie autoparka vadītāja bez tiem.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "30 minūšu laikā neviens neuzņēma tuvplānus, tāpēc vietas nonāca pie autoparka vadītāja bez tiem.",
@@ -3421,6 +3423,11 @@
   "zero": "{n} vietām vēl nav tuvplāna. Pārbaudi tomēr varat nosūtīt; pārvaldnieks lems pēc foto.",
   "one": "{n} vietai vēl nav tuvplāna. Pārbaudi tomēr varat nosūtīt; pārvaldnieks lems pēc foto.",
   "other": "{n} vietām vēl nav tuvplāna. Pārbaudi tomēr varat nosūtīt; pārvaldnieks lems pēc foto."
+ },
+ "{n} spots not checked": {
+  "zero": "{n} vietas nav pārbaudītas",
+  "one": "{n} vieta nav pārbaudīta",
+  "other": "{n} vietas nav pārbaudītas"
  },
  "{n} spots to check": {
   "zero": "{n} vietas jāpārbauda",

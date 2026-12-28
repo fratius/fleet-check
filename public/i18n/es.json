@@ -947,6 +947,7 @@
  "Identify the type": "Identificar el tipo",
  "Identifying": "Identificando",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Para identificar con fotos hace falta el backend de Firebase. Hasta que esté conectado, elige el tipo abajo.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Si no se envía antes de las {time}, irá automáticamente al gestor de flota.",
  "If something happens": "Si pasa algo",
  "If they show damage, mark them to keep them until {date}.": "Si se ven daños, marca como daño para que se conserven hasta el {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Contacto puesto y toda la pantalla en la foto: cuentakilómetros, batería y testigos encendidos. Sin flash.",
@@ -1317,6 +1318,7 @@
  "Nobody has this van.": "Nadie tiene esta furgoneta.",
  "Nobody is waiting for approval.": "Nadie está pendiente de aprobación.",
  "Nobody matches {q}.": "Nadie coincide con {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Nadie envió esta revisión en 30 minutos, así que se envió automáticamente.",
  "Nobody to call is on record for this station. Call the office.": "No hay ningún contacto registrado para esta estación. Llama a la oficina.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Nadie hizo primeros planos en 30 minutos, así que los puntos que encontró la IA fueron a tu gestor de flota sin ellos.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Nadie hizo primeros planos en 30 minutos, así que los puntos fueron a tu gestor de flota sin ellos.",
@@ -3329,6 +3331,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} punto aún no tiene primer plano. Puedes enviarlo igualmente; el gestor decide con las fotos.",
   "other": "{n} puntos aún no tienen primer plano. Puedes enviarlo igualmente; el gestor decide con las fotos."
+ },
+ "{n} spots not checked": {
+  "one": "{n} punto sin comprobar",
+  "other": "{n} puntos sin comprobar"
  },
  "{n} spots to check": {
   "one": "{n} punto por revisar",
