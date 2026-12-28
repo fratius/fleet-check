@@ -186,6 +186,20 @@ test('A1: every vehicle with its own 3D model gets outlines drawn from it, in ev
   for (const v of [vito, ['midsize_van', 'Mercedes-Benz', 'V-Klasse'], q3]) assert.deepEqual(shown(spec(v)), shown(spec(v, {}, 5)), v.join(' '));
 });
 
+test('A1: the vans of a demo company get their own outlines too, all twelve (blind test, 28 Dec 2026: the walk-in van and the box van had the old ones, their length on record was another van\'s)', () => {
+  const src = readFileSync(ROOT + 'functions/src/demo.ts', 'utf8'), length = Object.fromEntries([...src.match(/const LENGTH[^=]*= \{([^}]*)\}/)[1].matchAll(/'?([\w. ]+?)'?: ([\d.]+)/g)].map((m) => [m[1].trim(), +m[2]]));
+  const vans = [...src.matchAll(/^ {2}\['[^']+', '([^']+)', '(\w+)', \d, '([^']+)', '([^']+)', \{ roof: '(\w+)', slideL: '(\w+)', slideR: '(\w+)', rear: '(\w+)' \}\]/gm)];
+  assert.equal(vans.length, 12);
+  assert.match(src, /modelYear: 2022 \+ \(n % 3\)/);
+  vans.forEach(([, plate, cls, make, model, roof, slideL, slideR, rear], i) => {
+    const at = `${plate}, ${make} ${model}, ${length[model]} m`;
+    assert.ok(length[model], at);
+    assert.ok(makeSpec(cls, { make, model, roof, slideL, slideR, rear, modelYear: 2022 + (i % 3), lengthM: length[model] }).exact, at);
+  });
+  // A demo company from before, or a wrong number typed in: an EDV 700 is as long as its name says.
+  assert.equal(spec(VEHICLES['edv-long'], { lengthM: 5.93 }).exact?.id, 'edv-long');
+});
+
 test('A2: the line sits within 3 cm of the van in 9 of 10 photos, measured on the models', async () => {
   // (A photo's line counts as within 3 cm when 95% of it is.)
   const rows = [...await photos()].sort((a, b) => b.cm - a.cm), over = rows.filter((r) => r.cm > 3), worst = rows.slice(0, 15).map((r) => `${r.at} ${r.cm.toFixed(1)} cm`).join(', ');

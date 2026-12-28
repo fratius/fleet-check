@@ -31,6 +31,8 @@ test('A2: the vehicles in the app today get their own model, long versions too',
     ['large_van', 'MERCEDES', 'SPRINTER 317 CDI', 'sprinter-rwd'], ['compact_van', 'Citroen', 'berlingo', 'berlingo'], ['compact_van', 'CITROËN', 'ë-Berlingo', 'berlingo'], ['large_van', 'Ford', 'E-Transit 350', 'transit'],
     // Its length on record goes first, then what the name says.
     ['large_van', 'Mercedes-Benz', 'Sprinter', 'sprinter-long', { lengthM: 6.97 }], ['large_van', 'Fiat', 'Ducato', 'ducato-l2', { lengthM: 5.41 }], ['large_van', 'Fiat', 'Ducato L4H2', 'ducato-long'],
+    // … unless no such van was ever built that long: then the number is wrong, and the name (or the type) says it.
+    ['step_van', 'Rivian', 'EDV 700', 'edv-long', { lengthM: 5.93 }], ['large_van', 'Fiat', 'Ducato L2H2', 'ducato-l2', { lengthM: 7.1 }], ['large_van', 'Mercedes-Benz', 'Sprinter', 'sprinter-rwd', { lengthM: 3.2 }], ['large_van', 'Iveco', 'Daily', 'daily', { lengthM: 5.96 }],
     ['midsize_van', 'Renault', 'Trafic L2H1', 'trafic-long'], ['midsize_van', 'Peugeot', 'Expert XL', 'expert-long'], ['compact_van', 'VW', 'Caddy Maxi', 'caddy-long'], ['step_van', 'Rivian', 'EDV 500', 'edv'],
   ]) assert.equal(shown(cls, make, model, extra), `${id} =`, `${cls} ${make} ${model} ${JSON.stringify(extra || {})}`);
 });
