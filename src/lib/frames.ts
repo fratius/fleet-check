@@ -11,6 +11,8 @@
  */
 import { N_, t, tp } from '@/lib/i18n';
 import { exactFor, type Exact } from '@/lib/exact/registry';
+import type { Look } from '@/lib/exact/types';
+import { lookFor, type LookOf } from '@/lib/looks/registry';
 import { frameCam, frameLand, mirrorBox, outlinePaths, OVERLAY_PAINT, THUMB_PAINT } from '@/lib/outline';
 import { shapeFamily, type Fam, type LampStyle } from '@/lib/shape';
 
@@ -160,13 +162,15 @@ export interface Spec {
   fam: { id: string; name: string } | null;
   /** The measured vehicle (ver 5): its frames come from its 3D model (lib/exact). */
   exact?: Exact | null;
+  /** Its 3D model on the van's page (lib/looks); `like`: it has none of its own, this is a similar one, by this name. */
+  look: Look; like: string | null;
 }
 /** The outlines' version, stored with each walk-around (`overlay`). */
 export type Ver = 1 | 2 | 3 | 4 | 5;
 export const VER: Ver = 5;
 
 /** What the shape is made from: the class and body details, and the make and model when known. */
-export type ShapeAttrs = Partial<VehicleAttrs> & { make?: string | null; model?: string | null };
+export type ShapeAttrs = Partial<VehicleAttrs> & LookOf;
 
 export function makeSpec(cls: string, attrs?: ShapeAttrs | null, ver: Ver = VER): Spec {
   const c = CLS[cls] || CLS.large_van;
@@ -175,11 +179,12 @@ export function makeSpec(cls: string, attrs?: ShapeAttrs | null, ver: Ver = VER)
   const slide = { left: a.slideL || 'unknown', right: a.slideR || 'unknown' };
   const fam = ver >= 2 ? shapeFamily(c, a.make, a.model) : null;
   const exact = ver >= 5 ? exactFor(c.id, a.make, a.model, fam ? fam.id : null, a.roof) : null;
+  const shown = lookFor(c.id, a), look = shown.look, like = shown.own ? null : [look.name, shown.years].filter(Boolean).join(' ');
   if (fam) {
     const [L, f0, f1] = (c.id === 'large_van_long' && fam.long) || fam.std;
     const H = a.roof === 'high' ? fam.roofHigh : a.roof === 'low' ? fam.roofLow : fam.roofDef === 'high' ? fam.roofHigh : fam.roofLow;
     return { id: c.id, name: c.name, body: c.body, L, W: fam.W, H, rear, slide, b: famBody(fam, L, [f0, f1], H, ver),
-      ver, fam: fam.name ? { id: fam.id, name: fam.name } : null, exact };
+      ver, fam: fam.name ? { id: fam.id, name: fam.name } : null, exact, look, like };
   }
   // The class's own shape; a measured vehicle's in its real size.
   const { L, W } = exact || c;
@@ -187,7 +192,7 @@ export function makeSpec(cls: string, attrs?: ShapeAttrs | null, ver: Ver = VER)
   if (c.body === 'large' && a.roof === 'low') H = 2.35;
   if (c.body === 'mid' && a.roof === 'high') H = 2.3;
   const b = BODY[c.body](L, H);
-  return { id: c.id, name: c.name, body: c.body, L, W, H, rear, slide, b: ver >= 2 ? withDetails(b, c.body, W, H) : b, ver, fam: null, exact };
+  return { id: c.id, name: c.name, body: c.body, L, W, H, rear, slide, b: ver >= 2 ? withDetails(b, c.body, W, H) : b, ver, fam: null, exact, look, like };
 }
 
 /* ---------- shapes for the second outlines ---------- */
@@ -462,7 +467,6 @@ export const PAINT = {
   thumb: { line: '#E2FF1C', fill: 'rgba(226,255,28,0.09)', wheelFill: '#16181C', hub: '#E2FF1C', stub: '#E2FF1C', body: 1.6, detail: 1, detailOpacity: 0.7 } as Paint,
   overlay: { line: '#E2FF1C', fill: 'none', wheelFill: 'none', hub: '#E2FF1C', stub: '#E2FF1C', body: 2.5, detail: 1.5, detailOpacity: 0.85 } as Paint,
   halo: { line: '#000000', fill: 'none', wheelFill: 'none', hub: '#000000', stub: '#000000', body: 5.5, detail: 4, detailOpacity: 0.4 } as Paint,
-  silhouette: { line: '#000000', fill: '#E2FF1C', wheelFill: '#000000', hub: '#E2FF1C', stub: '#000000', body: 1.4, detail: 0.9, detailOpacity: 0.55 } as Paint,
 };
 
 /** Builds attribute strings for a paint at a given units-per-pixel scale. */
@@ -668,13 +672,6 @@ export function overlaySVG(sp: Spec, f: Frame, aspect: number, pxW: number, turn
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map(r1).join(' ')}" preserveAspectRatio="none">`
     + `<path d="M${r1(vb[0])} 0 H${r1(vb[0] + vb[2])}" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="${r3(1.5 * u)}" stroke-dasharray="${r3(6 * u)} ${r3(6 * u)}"/>`
     + halo.inner + line.inner + `</svg>`;
-}
-
-/** Side profile at one fixed scale (fit = false) so a car looks smaller than a Sprinter. */
-export function silhouetteSVG(sp: Spec, px: number, fit = false, ground = '#565C66'): string {
-  const vb = fit ? [-20, -(sp.H * 100 + 16), sp.L * 100 + 40, sp.H * 100 + 26] : [-20, -335, 760, 355];
-  const u = vb[2] / px;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map(r1).join(' ')}"><path d="M${vb[0]} 0 H${r1(vb[0] + vb[2])}" stroke="${ground}" stroke-width="${r3(u)}"/>${profileInner(sp, 'left', styler(PAINT.silhouette, u))}</svg>`;
 }
 
 /** How far the map's ring is from the vehicle (more room since ver 5: the mirrors' close-ups stand inside it). */

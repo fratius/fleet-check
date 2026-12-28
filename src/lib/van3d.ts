@@ -1,15 +1,16 @@
 /**
- * A low-poly 3D model of a vehicle, built from the same body spec as the frame outlines, and the maths to place
- * a damage on it.
+ * Where a damage is on a vehicle, from the photo it was found in or the name of its panel, and the camera of the 3D
+ * model on the van's page (components/van3d.tsx).
  *
  * World coordinates are metres: x along the length (0 = front bumper, L = rear), y up from the ground, z across
- * (+ = the vehicle's left side, the driver's side in Europe). The model is drawn as SVG (see van3d.tsx), so it
- * runs the same in Expo Go and on the web.
+ * (+ = the vehicle's left side, the driver's side in Europe).
  */
 import { CA, CK, OVERLAY_FILL, buildFrames, fitBox, frameBox, type Frame, type Spec } from './frames';
-import { skinOf } from './exact/skin';
+import { skinOf, type Skin } from './exact/skin';
+import type { Look, StillView } from './exact/types';
 import { frameCam, inside, mirrorBox, ray, solid } from './outline';
 import { N_ } from './i18n';
+import { PLATE, plateDrawing } from './plate';
 
 export type V3 = [number, number, number];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -68,9 +69,10 @@ function onSide(sp: Spec, pts: P2[], x: number, y: number, left: boolean): Pos {
 function onEnd(sp: Spec, pts: P2[], front: boolean, y: number, z: number): Pos {
   const top = Math.max(...pts.map((p) => p[1]));
   const yy = clamp(y, sp.b.sill * 0.6, top - 0.04);
-  const span = spanAt(pts, yy) || [0, sp.L];
+  // (Where the shape has nothing at this height at this end, it's at the end all the same: a truck's rear bumper, under its box.)
+  const span = spanAt(pts, yy) || [0, sp.L], x = front ? (span[0] < sp.L / 2 ? span[0] : 0) : span[1] > sp.L / 2 ? span[1] : sp.L;
   const hw = halfWidth(sp, yy) - 0.03;
-  return { p: [front ? span[0] : span[1], yy, clamp(z, -hw, hw)], n: [front ? -1 : 1, 0, 0], approx: false };
+  return { p: [x, yy, clamp(z, -hw, hw)], n: [front ? -1 : 1, 0, 0], approx: false };
 }
 
 /**
@@ -119,7 +121,8 @@ function locateSeen(sp: Spec, f: Frame, u: number, v: number): Pos {
     if (!inside(S, p, 0) && !wheel(p)) continue;
     let lo = t - 0.02, hi = t;
     for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2, q = at(m); if (inside(S, q, 0) || wheel(q)) hi = m; else lo = m; }
-    const q = at(hi);
+    const q = at(hi), under = atEdge(sp, pts, c.eye, d, hi);
+    if (under) return under;
     if (wheel(q) || S.hw(q[1]) - Math.abs(q[2]) < 0.03) return onSide(sp, pts, q[0], q[1], q[2] > 0);
     return { p: q, n: surfaceNormal(pts, q[0], q[1]), approx: false };
   }
@@ -146,6 +149,18 @@ function onMirror(sp: Spec, f: Frame, eye: V3, d: V3): Pos | null {
   if (y < m.y0 - edge || y > m.y1 + edge || z < m.z0 - edge || z > m.z1 + edge) return null;
   return { p: [x, clamp(y, m.y0, m.y1), s * clamp(z, m.z0, m.z1)], n: [f.part === 'cover' ? -1 : 1, 0, 0], approx: false, mirror: f.side! };
 }
+/**
+ * A ray that comes in under the van, or through the gap over a wheel, and only meets something far behind (the
+ * underside, the wheel on the other side): what the photo shows there is at the edge where it came in, a sill or a
+ * bumper's lower lip. `t`: where it met the van.
+ */
+function atEdge(sp: Spec, pts: P2[], eye: V3, d: V3, t: number): Pos | null {
+  const into = (axis: 0 | 2, lo: number, hi: number) => (Math.abs(d[axis]) < 1e-6 ? -Infinity : Math.min((lo - eye[axis]) / d[axis], (hi - eye[axis]) / d[axis]));
+  const end = into(0, 0, sp.L), side = into(2, -sp.W / 2, sp.W / 2), first = Math.max(end, side), [x, y, z] = add(eye, mul(d, first));
+  if (first <= 0 || t - first < 0.5 || y > 2 * sp.b.r + 0.15) return null;
+  const low = Math.max(y, sp.b.sill + 0.05);
+  return side > end ? onSide(sp, pts, x, low, z > 0) : onEnd(sp, pts, x < sp.L / 2, low, z);
+}
 /** A measured vehicle (Spec.exact): where the ray first meets the measured surface. */
 function locateExact(sp: Spec, f: Frame, eye: V3, d: V3): Pos {
   const K = skinOf(sp.exact!), at = (t: number): V3 => add(eye, mul(d, t));
@@ -154,7 +169,7 @@ function locateExact(sp: Spec, f: Frame, eye: V3, d: V3): Pos {
     let lo = t - 0.02, hi = t;
     for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (K.inside(at(m))) hi = m; else lo = m; }
     const p = at(hi);
-    return { p, n: K.normal(p), approx: false };
+    return atEdge(sp, profile(sp), eye, d, hi) || { p, n: K.normal(p), approx: false };
   }
   // Beside the vehicle: the place on it nearest to the ray.
   let best: V3 = [sp.exact!.L / 2, sp.exact!.H / 2, 0], bestD = Infinity;
@@ -197,9 +212,10 @@ export function locateByPanel(sp: Spec, panel: string): Pos {
   return { ...pos, p };
 }
 function byPanel(sp: Spec, panel: string): Pos {
-  const t = ` ${panel.toLowerCase()} `;
+  const t = ` ${panel.toLowerCase().replace(/[^a-z]+/g, ' ').trim()} `, bare = t.replace(/ (left|right)(?= )/g, '');
   const pts = profile(sp), b = sp.b, f = b.face;
-  const has = (...w: string[]) => w.some((x) => t.includes(x));
+  // "Rear left door" is a rear door too.
+  const has = (...w: string[]) => w.some((x) => t.includes(x) || bare.includes(x));
   const side = has(' left') ? 1 : has(' right') ? -1 : 0;
   // A mirror (ver 5): its glass faces back, its cover forward.
   const box = sp.ver >= 5 && has('mirror') ? mirrorBox(sp) : null;
@@ -207,11 +223,17 @@ function byPanel(sp: Spec, panel: string): Pos {
     const glass = has('glass'), s = side || 1;
     return { p: [glass ? box.x1 : box.x0, (box.y0 + box.y1) / 2, (s * (box.z0 + box.z1)) / 2], n: [glass ? 1 : -1, 0, 0], approx: true, mirror: s > 0 ? 'left' : 'right' };
   }
-  const frontWord = has('front', 'bonnet', 'hood', 'windscreen', 'windshield', 'grille', 'headlight', 'head light');
-  const rearWord = has('rear', 'back', 'tailgate', 'shutter', 'roller', 'barn', 'tail light', 'taillight', 'boot');
-  const low = has('bumper', 'sill', 'step', 'wheel', 'tyre', 'tire', 'arch', 'skirt', 'lower');
-  const y = has('roof') ? sp.H : low ? b.sill + 0.18 : has('mirror') ? f.belt + 0.18 : has('window', 'glass', 'windscreen', 'windshield') ? (f.belt + f.glassTop) / 2
-    : has('upper', 'top') ? sp.H - 0.25 : (b.sill + f.belt) / 2 + 0.1;
+  const lamp = /\b(head|tail|front|rear|back|fog) ?(light|lamp)/.test(bare);
+  const rearWord = has('rear', 'back', 'tailgate', 'shutter', 'roller', 'barn', 'boot') || (lamp && has('tail'));
+  const frontWord = has('front', 'bonnet', 'hood', 'windscreen', 'windshield', 'grille') || ((lamp || has('number plate')) && !rearWord);
+  // A car, an SUV and a pickup have their rear doors at the sides, a van at its end (blind test, 28 Dec 2026).
+  const seats = sp.body === 'car' || sp.body === 'suv' || sp.body === 'pickup', truck = sp.body === 'box', cab = has('cab', 'front', 'wing', 'fender', 'driver', 'passenger', 'pillar', 'headl', 'grille');
+  const low = has('bumper', 'sill', 'step', 'wheel', 'tyre', 'tire', 'arch', 'skirt', 'lower'), pane = has('window', 'glass', 'windscreen', 'windshield');
+  const y = has('roof') ? sp.H : low ? b.sill + (has('door') ? 0.32 : rearWord && !seats && has('bumper') ? 0.08 : 0.18) : has('mirror') ? f.belt + 0.18 : pane ? (f.belt + f.glassTop) / 2
+    : has('upper', 'top') ? sp.H - 0.25
+      : lamp ? (frontWord ? (seats ? f.belt - 0.12 : Math.min(f.belt - 0.17, 1.02)) : seats ? f.belt : truck ? 0.6 : b.sill + 0.6)
+        : has('number plate') ? (rearWord ? b.sill + 0.3 : b.sill + 0.18)
+          : truck && !cab ? 1.7 : (b.sill + f.belt) / 2 + 0.1;
   if (has('roof')) {
     const x = sp.L * (frontWord ? 0.25 : rearWord ? 0.85 : 0.55);
     return { p: [x, topAt(pts, x), side * sp.W * 0.25], n: [0, 1, 0], approx: true };
@@ -220,24 +242,30 @@ function byPanel(sp: Spec, panel: string): Pos {
     const x = Math.max(0.15, b.hood * 0.5), yy = topAt(pts, x);
     return { p: [x, yy, side * sp.W * 0.25], n: norm([-0.35, 1, 0]), approx: true };
   }
+  const aside = seats && !!side && has('rear door', 'back door', 'rear window', 'back window', 'rear passenger');
   // An end face: bumper ends, rear doors, windscreen, grille, lights, or anything front/rear without a side.
-  const endFace = has('windscreen', 'windshield', 'grille', 'headlight', 'tailgate', 'shutter', 'roller', 'rear door', 'back door', 'barn', 'number plate')
-    || (has('bumper') && (frontWord || rearWord)) || ((frontWord || rearWord) && !side);
+  const endFace = !aside && (lamp || has('windscreen', 'windshield', 'grille', 'tailgate', 'shutter', 'roller', 'rear door', 'back door', 'rear window', 'back window', 'barn', 'number plate')
+    || (has('bumper') && (frontWord || rearWord)) || ((frontWord || rearWord) && !side));
   if (endFace && (frontWord || rearWord)) {
-    const corner = has('corner', 'edge');
-    const z = side * (corner ? sp.W / 2 - 0.15 : sp.W * 0.25);
+    const z = side * (lamp ? sp.W / 2 - 0.22 : has('corner', 'edge') ? sp.W / 2 - 0.15 : sp.W * 0.25);
     return { ...onEnd(sp, pts, frontWord && !rearWord, y, z), approx: true };
   }
-  // A side.
-  const wheels = b.wheels;
+  // A side. The joints of its doors: before and behind the front door, and behind the rear one (a walk-in van's is behind the wheel).
+  const [d0, d1, d2] = b.doors.map((d) => d[0]), wheels = b.wheels;
+  const front = sp.body === 'step' ? wheels[0] + 0.2 * (wheels[1] - wheels[0]) : d1 ? (d0 + d1) / 2 : Math.max(0.3, (d0 ?? 1) - 0.4);
+  const bed = sp.body === 'pickup' && has(' bed ', 'cargo', 'load');
+  if (bed && !side) { const x = sp.L * 0.79; return { p: [x, topAt(pts, x), 0], n: [0, 1, 0], approx: true }; }
   const x = has('mirror') ? Math.max(0.3, (b.glass[0]?.[0] ?? 1) - 0.1)
     : has('front wheel', 'front tyre', 'front tire', 'front arch') ? wheels[0]
       : has('rear wheel', 'rear tyre', 'rear tire', 'rear arch') ? wheels[wheels.length - 1]
         : has('sliding door') && b.slide ? b.slide.x + b.slide.w / 2
-          : has('wing', 'cab door', 'front door', 'driver door', 'a-pillar') ? Math.min(sp.L * 0.25, (b.doors[0]?.[0] ?? 1) - 0.05)
-            : has('rear quarter', 'rear corner', 'quarter') ? sp.L - 0.45
-              : frontWord ? sp.L * 0.15 : rearWord ? sp.L * 0.85 : sp.L * 0.55;
-  const pos = onSide(sp, pts, x, y, side >= 0);
+          : bed ? sp.L * 0.79
+            : aside ? (d2 ? d1 + 0.45 * (d2 - d1) : (d1 ?? sp.L * 0.45) + 0.5)
+              : has('rear quarter', 'rear corner', 'quarter', 'rear wing', 'rear fender') ? sp.L - 0.45
+                : has('wing', 'fender', 'a pillar') ? Math.min(sp.L * 0.25, (d0 ?? 1) - 0.05)
+                  : has('cab door', 'front door', 'driver door', 'passenger door') || (pane && !rearWord) ? front
+                    : frontWord ? sp.L * 0.15 : rearWord ? sp.L * 0.85 : sp.L * 0.55;
+  const pos = onSide(sp, pts, x, bed ? f.belt - 0.1 : y, side >= 0);
   if (has('mirror')) pos.p[2] += (side >= 0 ? 1 : -1) * 0.12;
   return { ...pos, approx: true };
 }
@@ -249,131 +277,81 @@ export function frameOfPhoto(sp: Spec, photo: { n: number; label: string } | und
   return frames.find((f) => f.label === photo.label) || (framesInWalk === frames.length ? frames[photo.n - 1] || null : null);
 }
 
-/* ---------- the model ---------- */
+/* ---------- on the 3D model ---------- */
 
-export type FaceKind = 'body' | 'glass' | 'wheel' | 'light' | 'dark';
-export interface Line3 { pts: V3[]; closed?: boolean; dashed?: boolean; faint?: boolean }
-export interface Face3 { key: string; pts: V3[]; n: V3; kind: FaceKind; details: (Line3 | Face3)[] }
-
-/** Points around a circle in a plane parallel to the side (z fixed). */
-const ring = (cx: number, cy: number, z: number, r: number, k = 18): V3[] =>
-  Array.from({ length: k }, (_, i) => [cx + r * Math.cos((i / k) * Math.PI * 2), cy + r * Math.sin((i / k) * Math.PI * 2), z] as V3);
-
-/** Builds the faces of the model: two side panels, a strip for each edge of the profile, glass, wheels, lights. */
-export function vanMesh(sp: Spec): Face3[] {
-  const b = sp.b, f = b.face, pts = profile(sp), n = pts.length;
-  const hw = (y: number) => halfWidth(sp, y);
-  // Outward normal of each profile edge, from the polygon's winding (works for the notched box and pickup shapes).
-  const area = pts.reduce((s, p, i) => { const q = pts[(i + 1) % n]; return s + (p[0] * q[1] - q[0] * p[1]); }, 0);
-  const sign = area > 0 ? 1 : -1;
-  const faces: Face3[] = [];
-  const sideDetails = (left: boolean): (Line3 | Face3)[] => {
-    const z = (y: number, out = 0.004) => (left ? 1 : -1) * (hw(y) + out);
-    const d: (Line3 | Face3)[] = [];
-    d.push({ key: `glass-${left}`, kind: 'glass', n: [0, 0, left ? 1 : -1], details: [], pts: b.glass.map(([x, y]) => [x, y, z(y)] as V3) });
-    b.doors.forEach(([x, y]) => d.push({ pts: [[x, b.sill + 0.04, z(b.sill)], [x, y, z(y)]] }));
-    if (b.slide && sp.slide[left ? 'left' : 'right'] !== 'no' && (sp.body === 'compact' || sp.body === 'mid' || sp.body === 'large')) {
-      const s = b.slide, y0 = b.sill + 0.06;
-      d.push({ closed: true, dashed: sp.slide[left ? 'left' : 'right'] === 'unknown',
-        pts: [[s.x, y0, z(y0)], [s.x + s.w, y0, z(y0)], [s.x + s.w, s.top, z(s.top)], [s.x, s.top, z(s.top)]] });
+/**
+ * A place on the van as its photos were read (the shape its walk-around frames are drawn from), moved on to the 3D
+ * model that shows it (Spec.look): the same place in proportion, then on to the model's own surface.
+ */
+export function onLook(sp: Spec, pos: Pos): Pos {
+  const e = sp.look, K = skinOf(e), n = pos.n;
+  if (pos.mirror) {
+    const from = mirrorBox(sp), to = e.mirror, s = pos.mirror === 'left' ? 1 : -1;
+    if (!from || sp.exact) return pos;
+    const part = (v: number, a: number, b: number, c: number, d: number) => c + clamp((v - a) / Math.max(0.01, b - a), 0, 1) * (d - c);
+    return { ...pos, p: [n[0] < 0 ? to.x0 + (to.x1 - to.x0) * 0.3 : to.x1, part(pos.p[1], from.y0, from.y1, to.y0, to.y1), s * part(Math.abs(pos.p[2]), from.z0, from.z1, to.z0, to.z1)] };
+  }
+  // Along the van the wheels lead: what was between them stays between them, whatever the overhangs.
+  const a = [0, ...sp.b.wheels, sp.L], b = e.axles ? [0, ...e.axles, e.L] : a.map((x) => (x * e.L) / sp.L), i = pos.p[0] < a[1] ? 0 : pos.p[0] < a[2] ? 1 : 2;
+  const q: V3 = [b[i] + ((pos.p[0] - a[i]) * (b[i + 1] - b[i])) / (a[i + 1] - a[i]), (pos.p[1] * e.H) / sp.H, (pos.p[2] * e.W) / sp.W], at = (t: number): V3 => add(q, mul(n, t));
+  // Onto the surface: straight ahead, the way the place faces, or, where that passes the body by (at its corners), to
+  // the nearest place on it.
+  let hit: V3 | null = null, far = Infinity, out = !K.inside(at(0.8));
+  for (let t = 0.78; t > -0.8; t -= 0.02) {
+    const free = !K.inside(at(t));
+    if (out && !free && Math.abs(t) < far) { far = Math.abs(t); hit = edge(K, at(t), at(t + 0.02)); }
+    out = free;
+  }
+  if (far > 0.1) { const near = nearest(e, q); if (!hit || far > 1.4 * Math.hypot(...sub(near, q)) + 0.04) hit = near; }
+  const p = hit!, f = outward(e, p, K.normal(p));
+  // At the body's lower edges it faces down, where nobody looks from: as if it faced ahead there, so its dot shows.
+  if (f[1] < -0.3) { const ahead = Math.hypot(f[0], f[2]) > 0.2 ? f : n; return { ...pos, p, n: norm([ahead[0], -0.3 * Math.hypot(ahead[0], ahead[2]), ahead[2]]) }; }
+  return { ...pos, p, n: f };
+}
+/** A direction that points away from the vehicle: in a wheel's arch or at the end of a bumper the grid can say otherwise. */
+function outward(e: Look, p: V3, n: V3): V3 {
+  const end = p[0] < e.L * 0.1 ? -1 : p[0] > e.L * 0.9 ? 1 : 0, side = p[2] < 0 ? -1 : 1, a = n[0] * end < 0 ? 0 : n[0], c = n[2] * side < -0.05 ? 0 : n[2];
+  if (a === n[0] && c === n[2]) return n;
+  return Math.hypot(a, c) > 0.2 ? norm([a, n[1], c]) : end ? [end, 0, 0] : [0, 0, side];
+}
+/** Where the surface is between a point inside the body and one outside. */
+function edge(K: Skin, within: V3, without: V3): V3 {
+  let a = within, b = without;
+  for (let k = 0; k < 10; k++) { const m = mul(add(a, b), 0.5); if (K.inside(m)) a = m; else b = m; }
+  return a;
+}
+/** The place on a look's surface that is nearest to a point beside it: first from the grid, then closer round it. */
+function nearest(e: Look, q: V3): V3 {
+  const K = skinOf(e), s = q[2] < 0 ? -1 : 1;
+  let best: V3 = [e.L / 2, e.H / 2, 0], far = Infinity;
+  const near = (p: V3) => { const l = Math.hypot(...sub(p, q)); if (l < far && K.inside(add(p, mul(sub([e.L / 2, e.H * 0.45, 0], p), 0.02)))) { far = l; best = p; } };
+  const look = (h: number, [x0, y0, z0]: V3, [x1, y1, z1]: V3) => {
+    for (let y = y0; y <= y1; y += h) {
+      for (let x = x0; x <= x1; x += h) { const z = K.side(x, y); if (z != null) near([x, y, s * z]); }
+      for (let z = z0; z <= z1; z += h) {
+        const f = K.front(y, z), r = K.rear(y, z);
+        if (f != null) near([f, y, s * z]);
+        if (r != null) near([r, y, s * z]);
+      }
     }
-    b.wheels.forEach((x, i) => {
-      const zz = (left ? 1 : -1) * (sp.W / 2 + 0.02);
-      d.push({ key: `wheel-${left}-${i}`, kind: 'wheel', n: [0, 0, left ? 1 : -1], pts: ring(x, b.r, zz, b.r), details: [{ pts: ring(x, b.r, zz, b.r * 0.45, 12), closed: true, faint: true }] });
-    });
-    return d;
+    for (let x = x0; x <= x1; x += h) for (let z = z0; z <= z1; z += h) { const y = K.top(x, z); if (y != null) near([x, y, s * z]); }
   };
-  for (const left of [true, false]) {
-    const z = (y: number) => (left ? 1 : -1) * hw(y);
-    faces.push({ key: left ? 'left' : 'right', kind: 'body', n: [0, 0, left ? 1 : -1], pts: pts.map(([x, y]) => [x, y, z(y)] as V3), details: sideDetails(left) });
-  }
-  // The windscreen: the front edge that covers most of the band between the belt line and the top of the glass.
-  const overlap = (i: number, a: number, c: number) => {
-    const p = pts[i], q = pts[(i + 1) % n];
-    return Math.max(0, Math.min(c, Math.max(p[1], q[1])) - Math.max(a, Math.min(p[1], q[1])));
-  };
-  const pick = (front: boolean) => {
-    let best = -1, bestV = 0.15;
-    for (let i = 0; i < n; i++) {
-      const mx = (pts[i][0] + pts[(i + 1) % n][0]) / 2;
-      if (front ? mx > sp.L * 0.4 : mx < sp.L * 0.6) continue;
-      const v = overlap(i, f.belt, f.glassTop);
-      if (v > bestV) { bestV = v; best = i; }
-    }
-    return best;
-  };
-  const screen = pick(true), rearGlass = f.rearKind === 'greenhouse' ? pick(false) : -1;
-  for (let i = 0; i < n; i++) {
-    const p = pts[i], q = pts[(i + 1) % n];
-    const e: P2 = [q[0] - p[0], q[1] - p[1]];
-    const nn = norm([sign * e[1], -sign * e[0], 0]);
-    const quad: V3[] = [[p[0], p[1], hw(p[1])], [q[0], q[1], hw(q[1])], [q[0], q[1], -hw(q[1])], [p[0], p[1], -hw(p[1])]];
-    const details: (Line3 | Face3)[] = [];
-    if (i === screen || i === rearGlass) {
-      const at = (t: number, s: number): V3 => { const y = p[1] + e[1] * t; const lift = mul(nn, 0.004); return add([p[0] + e[0] * t, y, s * (hw(y) - 0.1)], lift); };
-      details.push({ key: `glass-${i}`, kind: 'glass', n: nn, details: [], pts: [at(0.08, 1), at(0.92, 1), at(0.92, -1), at(0.08, -1)] });
-    }
-    faces.push({ key: `edge-${i}`, kind: nn[1] < -0.7 ? 'dark' : 'body', n: nn, pts: quad, details });
-  }
-  // Lights, bumper line and rear doors, drawn on the end strips they sit on.
-  const endAt = (front: boolean, y: number) => {
-    let idx = -1;
-    for (let i = 0; i < n; i++) {
-      const p = pts[i], q = pts[(i + 1) % n];
-      if ((p[1] - y) * (q[1] - y) > 0 || p[1] === q[1]) continue;
-      const x = p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0]);
-      const span = spanAt(pts, y);
-      if (span && Math.abs(x - (front ? span[0] : span[1])) < 1e-6) idx = i;
-    }
-    return idx;
-  };
-  const attach = (front: boolean, y: number, item: Line3 | Face3) => {
-    const i = endAt(front, y);
-    const face = faces.find((x) => x.key === `edge-${i}`);
-    if (face) face.details.push(item);
-  };
-  const endPoint = (front: boolean, y: number, z: number): V3 => {
-    const span = spanAt(pts, y) || [0, sp.L];
-    return [front ? span[0] - 0.006 : span[1] + 0.006, y, z];
-  };
-  const lightY = f.belt - 0.2, lw = Math.min(0.32, sp.W * 0.17);
-  for (const s of [1, -1]) {
-    const z0 = s * (hw(lightY) - 0.06), z1 = s * (hw(lightY) - 0.06 - lw);
-    attach(true, lightY, { key: `hl${s}`, kind: 'light', n: [-1, 0, 0], details: [],
-      pts: [endPoint(true, lightY - 0.07, z0), endPoint(true, lightY - 0.07, z1), endPoint(true, lightY + 0.07, z1), endPoint(true, lightY + 0.07, z0)] });
-    const ty = f.rearKind === 'greenhouse' ? f.belt - 0.18 : b.sill + 0.55;
-    const tz0 = s * (hw(ty) - 0.04), tz1 = s * (hw(ty) - 0.04 - 0.12);
-    attach(false, ty, { key: `tl${s}`, kind: 'light', n: [1, 0, 0], details: [],
-      pts: [endPoint(false, ty - 0.14, tz0), endPoint(false, ty - 0.14, tz1), endPoint(false, ty + 0.14, tz1), endPoint(false, ty + 0.14, tz0)] });
-  }
-  // The mirrors (their damage has a place to sit since ver 5): the cover ahead, the glass behind, the outer edge.
-  const box = sp.ver >= 5 ? mirrorBox(sp) : null;
-  if (box) for (const s of [1, -1]) {
-    const { x0, x1, y0, y1, z0, z1 } = box, id = s > 0 ? 'left' : 'right', q = (x: number, y: number, z: number): V3 => [x, y, s * z], i = 0.025;
-    faces.push({ key: `mirror-${id}-cover`, kind: 'dark', n: [-1, 0, 0], pts: [q(x0, y0, z0), q(x0, y0, z1), q(x0, y1, z1), q(x0, y1, z0)], details: [] });
-    faces.push({ key: `mirror-${id}-edge`, kind: 'dark', n: [0, 0, s], pts: [q(x0, y0, z1), q(x1, y0, z1), q(x1, y1, z1), q(x0, y1, z1)], details: [] });
-    faces.push({ key: `mirror-${id}-top`, kind: 'dark', n: [0, 1, 0], pts: [q(x0, y1, z0), q(x1, y1, z0), q(x1, y1, z1), q(x0, y1, z1)], details: [] });
-    faces.push({ key: `mirror-${id}-glass`, kind: 'dark', n: [1, 0, 0], pts: [q(x1, y0, z0), q(x1, y0, z1), q(x1, y1, z1), q(x1, y1, z0)],
-      details: [{ key: `mirror-${id}-pane`, kind: 'light', n: [1, 0, 0], details: [], pts: [q(x1 + 0.004, y0 + i, z0 + i), q(x1 + 0.004, y0 + i, z1 - i), q(x1 + 0.004, y1 - i, z1 - i), q(x1 + 0.004, y1 - i, z0 + i)] }] });
-  }
-  const bumperY = b.sill + 0.24;
-  for (const front of [true, false]) {
-    attach(front, bumperY, { pts: [endPoint(front, bumperY, hw(bumperY) - 0.02), endPoint(front, bumperY, -hw(bumperY) + 0.02)], faint: true });
-  }
-  if (sp.rear === 'barn') {
-    const y0 = b.sill + 0.3, y1 = Math.min(sp.H - 0.12, f.rearKind === 'greenhouse' ? f.belt : sp.H - 0.12), ym = (y0 + y1) / 2;
-    attach(false, ym, { pts: [endPoint(false, y0, 0), endPoint(false, Math.min(y1, ym + 0.6), 0)] });
-  } else if (sp.rear === 'roller') {
-    for (let y = b.sill + 0.5; y < sp.H - 0.2; y += 0.3) attach(false, y, { pts: [endPoint(false, y, hw(y) - 0.1), endPoint(false, y, -hw(y) + 0.1)], faint: true });
-  }
-  return faces;
+  const g = e.skin.step;
+  look(g, [g / 2, g / 2, 0], [e.L, e.H, e.W / 2]);
+  const [x, y, z] = best, w = Math.abs(z);
+  look(g / 8, [Math.max(0, x - g), Math.max(0, y - g), Math.max(0, w - g)], [Math.min(e.L, x + g), Math.min(e.H, y + g), Math.min(e.W / 2, w + g)]);
+  return best;
 }
 
 /* ---------- camera ---------- */
 
-/** The same camera for the 3D model (components/model3d): where it is and looks, its field of view up and down (degrees), and the window of its whole picture that shows: the picture's size and the window's corner in it. */
+/** The camera as the 3D model needs it (components/model3d): where it is and looks, its field of view up and down (degrees), and the window of its whole picture that shows: the picture's size and the window's corner in it. */
 export interface Shot { eye: V3; at: V3; fov: number; full: [number, number]; off: [number, number] }
-export interface Cam { project(p: V3): [number, number, number]; eye: V3; facing(p: V3, n: V3): number; shot: Shot }
+export interface Cam {
+  project(p: V3): [number, number, number]; eye: V3; facing(p: V3, n: V3): number; shot: Shot;
+  /** Where a point of its view is in the picture: across and up from the middle of the view (Look.still). */
+  place(across: number, up: number): [number, number];
+}
 /** How far the picture is zoomed in: `k` times as big, and moved by (x, y) pixels. */
 export interface Zoom { k: number; x: number; y: number }
 export const WHOLE: Zoom = { k: 1, x: 0, y: 0 };
@@ -389,35 +367,22 @@ export function pinch(from: Zoom, was: { gap: number; mid: [number, number] }, n
 }
 
 /**
- * A perspective camera looking at the middle of the vehicle from `yaw` around it and `pitch` above it, sized so
- * the whole vehicle fits a w x h box at any angle. A measured vehicle (with its 3D model) is seen from nearer, and
- * fills the box from every side.
+ * A perspective camera looking at the middle of the vehicle's 3D model from `yaw` around it and `pitch` above it, so near
+ * that the whole vehicle, with its mirrors, fills a w x h box from every side, below the view buttons.
  */
 export function camera(sp: Spec, yaw: number, pitch: number, w: number, h: number, zoom = WHOLE): Cam {
-  const e = sp.exact;
-  const center: V3 = [sp.L / 2, e ? e.model.mid : sp.H * 0.45, 0];
-  const R = Math.max(sp.L, 3.5) * (e ? 2 : 2.8);
+  const e = sp.look, center: V3 = [e.L / 2, e.model.mid, 0];
   const dir: V3 = [Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), Math.cos(pitch) * Math.sin(yaw)];
-  const eye = add(center, mul(dir, R));
-  const fwd = norm(sub(center, eye));
-  const right = norm(cross(fwd, [0, 1, 0]));
-  const up = cross(right, fwd);
-  // Fit the widest the vehicle can look at this tilt, so its size doesn't change while it turns.
-  const D = Math.hypot(sp.L, sp.W);
-  const tall = sp.H * Math.cos(pitch) + D * Math.sin(pitch);
-  let focal = Math.min((0.86 * w * R) / D, (0.78 * h * R) / tall), mx = w / 2, my = h * 0.52;
-  if (e) {
-    // As big as the box round it (with its mirrors) looks from here, in the middle of the room below the view buttons.
-    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-    for (const px of [0, sp.L]) for (const py of [0, sp.H]) for (const pz of [e.mirror.z1, -e.mirror.z1]) {
-      const d = sub([px, py, pz], eye), z = dot(d, fwd), u = dot(d, right) / z, v = dot(d, up) / z;
-      u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
-    }
-    const top = 40, room = h - top - 28;
-    focal = Math.min((0.97 * w) / (u1 - u0), room / (v1 - v0));
-    mx = w / 2 - (focal * (u0 + u1)) / 2;
-    my = top + room / 2 + (focal * (v0 + v1)) / 2;
+  const eye = add(center, mul(dir, Math.max(e.L, 3.5) * 2));
+  const fwd = norm(sub(center, eye)), right = norm(cross(fwd, [0, 1, 0])), up = cross(right, fwd);
+  // As big as the box round it looks from here, in the middle of the room between the view buttons and the line below.
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (const px of [0, e.L]) for (const py of [0, e.H]) for (const pz of [e.mirror.z1, -e.mirror.z1]) {
+    const d = sub([px, py, pz], eye), z = dot(d, fwd), u = dot(d, right) / z, v = dot(d, up) / z;
+    u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
   }
+  const top = 40, room = h - top - (sp.like ? 40 : 28), focal = Math.min((0.97 * w) / (u1 - u0), room / (v1 - v0));
+  const mx = w / 2 - (focal * (u0 + u1)) / 2, my = top + room / 2 + (focal * (v0 + v1)) / 2;
   const { k, x, y } = zoom;
   return {
     eye,
@@ -429,30 +394,57 @@ export function camera(sp: Spec, yaw: number, pitch: number, w: number, h: numbe
     },
     /** > 0 when the surface at p with normal n faces the camera. */
     facing(p, n) { return dot(n, norm(sub(eye, p))); },
+    place: (across, high) => [k * (mx + focal * across) + x, k * (my - focal * high) + y],
   };
 }
 
-/** Whether the body stands between the eye and a point beside it: a mirror on the far side, or behind the cab. */
-export function behindBody(sp: Spec, p: V3, eye: V3): boolean {
-  const d = norm(sub(eye, p)), K = sp.exact ? skinOf(sp.exact) : null, S = solid(sp);
-  for (let t = 0.06; t < sp.L + 1; t += 0.06) {
-    const q = add(p, mul(d, t));
-    if (K ? K.inside(q) : inside(S, q, 0)) return true;
+/**
+ * Whether the body stands between the eye and a point: more than `least` metres of it (0: any, for a mirror beside the
+ * body, on the far side or behind the cab); with `mirrors`, also one of its mirrors.
+ */
+export function behindBody(sp: Spec, p: V3, eye: V3, least = 0, mirrors = false): boolean {
+  const e = sp.look, d = norm(sub(eye, p)), K = skinOf(e), m = e.mirror, r = 0.04, step = 0.06;
+  // Only as long as the line is in the box round the vehicle: a few steps for most places (this runs while it turns).
+  let from = step, to = e.L + 1, through = 0;
+  for (const [i, lo, hi] of [[0, 0, e.L], [1, 0, e.H], [2, -m.z1, m.z1]]) {
+    if (Math.abs(d[i]) < 1e-9) { if (p[i] < lo || p[i] > hi) return false; continue; }
+    const a = (lo - p[i]) / d[i], b = (hi - p[i]) / d[i];
+    from = Math.max(from, Math.min(a, b)); to = Math.min(to, Math.max(a, b));
+  }
+  for (let t = from; t < to; t += step) {
+    const q = add(p, mul(d, t)), z = Math.abs(q[2]);
+    if (mirrors && q[0] > m.x0 + r && q[0] < m.x1 - r && q[1] > m.y0 + r && q[1] < m.y1 - r && z > m.z0 + r && z < m.z1 - r) return true;
+    if (K.inside(q) && (through += step) > least) return true;
   }
   return false;
 }
 /**
  * Whether a place shows from where the camera is. A mirror stands out beside the vehicle, so what's on its cover also
  * shows straight from its own side, and what's on its glass too: only from the other end, or behind the body, it doesn't
- * (blind test, 23 Dec 2026: a scratched cover had no dot in the side view, with the mirror in plain sight).
+ * (blind test, 23 Dec 2026: a scratched cover had no dot in the side view, with the mirror in plain sight). A place on
+ * the body can face the camera and still be hidden: a front wheel's arch, seen from the rear, is behind the doors (blind
+ * test, 28 Dec 2026), a door seen from above can be under its mirror. Half a metre of body has to be in between: the
+ * surface is known every 10 cm only, and what is just behind an edge (in a wheel's arch) shows with it.
  */
 export function shows(sp: Spec, pos: Pos, cam: { eye: V3; facing(p: V3, n: V3): number }): boolean {
   const f = cam.facing(pos.p, pos.n);
-  return pos.mirror ? f > -0.35 && !behindBody(sp, pos.p, cam.eye) : f >= 0.08;
+  return pos.mirror ? f > -0.35 && !behindBody(sp, pos.p, cam.eye) : f >= 0.08 && !behindBody(sp, add(pos.p, mul(pos.n, 0.06)), cam.eye, 0.5, f < 0.5);
 }
 /** The yaw that shows a place best: a mirror from its own side (straight from the front or rear the van hides it), anything else straight on. */
 export function yawTo(pos: Pos) {
   return pos.mirror ? Math.atan2(pos.mirror === 'left' ? 0.66 : -0.66, 0.75 * pos.n[0]) : yawFacing(pos.n);
+}
+/**
+ * How to turn the vehicle so that a place shows ("Show on the van"): straight on, a roof or a bonnet from above without
+ * turning; where something is in the way, the direction from which it shows best.
+ */
+export function viewOf(sp: Spec, pos: Pos, yaw: number): { yaw: number; pitch: number } {
+  const up = pos.n[1] > 0.7, first = up ? { yaw, pitch: 1.1 } : { yaw: yawTo(pos), pitch: 0.22 };
+  const seen = (v: { yaw: number; pitch: number }) => { const cam = camera(sp, v.yaw, v.pitch, 1000, 1000); return shows(sp, pos, cam) ? cam.facing(pos.p, pos.n) : -1; };
+  if (seen(first) > -1) return first;
+  let best = first, most = -1;
+  for (const pitch of [0.22, 0.6, 1.1]) for (let k = 0; k < 8; k++) { const v = { yaw: (k * Math.PI) / 4, pitch }, f = seen(v); if (f > most) { most = f; best = v; } }
+  return best;
 }
 /** The yaw that looks straight at a surface with normal n (from the front-left when it faces up). */
 export function yawFacing(n: V3) {
@@ -468,3 +460,38 @@ export const VIEWS = {
   top: { yaw: (3 * Math.PI) / 4, pitch: 1.2, label: N_('Top') },
 } as const;
 export const HOME_VIEW = { yaw: (3 * Math.PI) / 4, pitch: 0.36 };
+/** The views there are pictures of (Look.still), and the one nearest to where the van is turned to. */
+export const STILLS: Record<StillView, { yaw: number; pitch: number }> = { home: HOME_VIEW, ...VIEWS };
+export function stillNear(yaw: number, pitch: number): StillView {
+  const way = (a: number, b: number): V3 => [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)], d = way(yaw, pitch);
+  let best: StillView = 'home', most = -2;
+  for (const k of Object.keys(STILLS) as StillView[]) { const q = dot(d, way(STILLS[k].yaw, STILLS[k].pitch)); if (q > most) { most = q; best = k; } }
+  return best;
+}
+
+/** A number plate for one of the pictures: its drawing (an SVG), and what it covers, as the camera sees it (Look.still). */
+export interface PlateOn { xml: string; box: number[] }
+/**
+ * The van's own plate for the picture of a view, where the model has it (components/model3d/plates.ts), so nothing
+ * appears when the model takes over: the front one at the start and from the front, the rear one from the rear. None
+ * from the sides and above, or without a number. From as far away as the camera is, both ends of a plate look the same
+ * size, so a flat drawing set at an angle is right to a fraction of a pixel.
+ */
+export function plateOn(sp: Spec, view: StillView, number: string | null | undefined): PlateOn | null {
+  const cam = camera(sp, STILLS[view].yaw, STILLS[view].pitch, 1000, 1000), [mx, my] = cam.place(0, 0), focal = cam.place(1, 0)[0] - mx, { w, h } = PLATE;
+  const p = sp.look.model.plates.find((q) => cam.facing(q.at as V3, norm(q.n as V3)) > 0.3);
+  const art = p ? plateDrawing(number, p.n[0] < 0 ? 0.84 : 0.8, p.rim * 1000) : null;
+  if (!p || !art) return null;
+  const n = norm(p.n as V3), along = norm(cross([0, 1, 0], n)), up = cross(n, along);
+  /** A point of the plate, in millimetres from its top left corner: how far across and up from the middle of the view. */
+  const seen = (x: number, y: number): [number, number] => {
+    const [u, v] = cam.project(add(p.at as V3, add(mul(along, (x - w / 2) / 1000), mul(up, (h / 2 - y) / 1000))));
+    return [(u - mx) / focal, (my - v) / focal];
+  };
+  const mid = seen(w / 2, h / 2), [l, r, t, b] = [seen(0, h / 2), seen(w, h / 2), seen(w / 2, 0), seen(w / 2, h)];
+  const [a, c, d, e] = [(r[0] - l[0]) / w, (r[1] - l[1]) / w, (b[0] - t[0]) / h, (b[1] - t[1]) / h];
+  const at = (x: number, y: number) => [mid[0] + (x - w / 2) * a + (y - h / 2) * d, mid[1] + (x - w / 2) * c + (y - h / 2) * e];
+  const m = Math.max(0, p.rim * 1000) + 3, ends = [at(-m, -m), at(w + m, -m), at(-m, h + m), at(w + m, h + m)], [us, vs] = [ends.map((q) => q[0]), ends.map((q) => q[1])];
+  const box = [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], o = at(0, 0), k = 1e4, f = (v: number) => Math.round(v * k * 1e4) / 1e4;
+  return { box, xml: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(box[2] - box[0])} ${f(box[3] - box[1])}"><g transform="matrix(${f(a)},${f(-c)},${f(d)},${f(-e)},${f(o[0] - box[0])},${f(box[3] - o[1])})">${art}</g></svg>` };
+}

@@ -1,7 +1,8 @@
 /**
  * The number plate on a vehicle's 3D model (components/model3d/stage.tsx): the one-line European plate, 520 x 110 mm,
  * with the van's own number as it's saved in the app. This file says what is where on it, in millimetres from the top
- * left corner; the stage paints it.
+ * left corner; the stage paints it (components/model3d/plates.ts), and `plateDrawing` is the same for the pictures that
+ * show until the model is there.
  *
  * The characters are lines of one width drawn here, like the ones pressed into a real plate: no font to load, the same
  * on every phone. Each has its width and its lines (an SVG path, 75 mm high); what runs over its edges is cut off there,
@@ -16,6 +17,9 @@ export const PLATE = {
   /** The seal between the two parts of a German number: its size, and its middle from the top. */
   seal: 42, sealY: 70,
 } as const;
+
+/** Its colours. */
+export const PLATE_PAINT = { white: '#FFFFFF', black: '#15171A', blue: '#1F4FB4', stars: '#FFD200', seal: '#C9CED4', edge: '#8F969E', holder: '#0E0F11' } as const;
 
 const GLYPHS: Record<string, [number, string]> = {
   A: [43, 'M3.5 80L16.5 5H26.5L39.5 80M10 54H33'],
@@ -99,4 +103,37 @@ export function plateArt(number: string | null | undefined): PlateArt | null {
   } else put(text);
   const long = at - PLATE.gap, room = PLATE.w - PLATE.band - 2 * PLATE.free, squeeze = Math.min(1, room / long);
   return { country: de ? 'D' : null, chars, seal, squeeze, x: PLATE.band + PLATE.free + (room - long * squeeze) / 2 };
+}
+
+/**
+ * The plate drawn as the inside of an SVG, in millimetres from its top left corner; null without a number. For the
+ * pictures of the model (plateOn in lib/van3d.ts), where a plate is a few millimetres small: `light` makes it as bright
+ * as the model's (1 = its own colours), `rim` is how far its holder shows round it.
+ */
+export function plateDrawing(number: string | null | undefined, light = 1, rim = 0): string | null {
+  const a = plateArt(number);
+  if (!a) return null;
+  const { w, h, round, band, top, tall, line, seal, sealY } = PLATE, edge = 3.5, r = round - edge;
+  const paint = (c: keyof typeof PLATE_PAINT) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(PLATE_PAINT[c].slice(i, i + 2), 16) * light)).join()})`;
+  const n = (v: number) => Math.round(v * 1000) / 1000;
+  const box = (x: number, y: number, wide: number, high: number, corner: number, more: string) => `<rect x="${n(x)}" y="${n(y)}" width="${n(wide)}" height="${n(high)}" rx="${n(corner)}" ${more}/>`;
+  const ring = (x: number, y: number, size: number, more: string) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(size)}" ${more}/>`;
+  const write = (chars: PlateChar[], x: number, y: number, sx: number, sy: number, color: string) => `<g transform="translate(${n(x)},${n(y)}) scale(${n(sx)},${n(sy)})" fill="none" stroke="${color}" stroke-width="${line}">${chars.map((q) => (q.d
+    ? `<path transform="translate(${n(q.x)},0)" d="${q.d}"/>`
+    : `<text x="${n(q.x + q.w / 2)}" y="${tall}" font-size="${tall * 1.36}" font-weight="700" text-anchor="middle" fill="${color}" stroke="none">${q.ch.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}</text>`)).join('')}</g>`;
+  const white = `fill="${paint('white')}"`, mid = (band + 4) / 2, high = a.country ? 36 : h / 2, out: string[] = [];
+  if (rim > 0) out.push(box(-rim, -rim, w + 2 * rim, h + 2 * rim, round + rim, `fill="${PLATE_PAINT.holder}"`));
+  out.push(box(0, 0, w, h, round, white),
+    `<path d="M${band} ${edge}H${round}A${r} ${r} 0 0 0 ${edge} ${round}V${h - round}A${r} ${r} 0 0 0 ${round} ${h - edge}H${band}Z" fill="${paint('blue')}"/>`,
+    box(edge, edge, w - 2 * edge, h - 2 * edge, r, `fill="none" stroke="${paint('black')}" stroke-width="2.6"`));
+  for (let i = 0; i < 12; i++) out.push(ring(mid + 13.5 * Math.sin((i * Math.PI) / 6), high - 13.5 * Math.cos((i * Math.PI) / 6), 2, `fill="${paint('stars')}"`));
+  if (a.country) { const d = plateArt(a.country)!.chars; out.push(write(d, mid - d[0].w * 0.15, 72, 0.3, 0.3, paint('white'))); }
+  if (a.seal !== null) {
+    const x = a.x + a.seal * a.squeeze, q = Math.min(1, a.squeeze * 1.1), thin = `stroke="${paint('edge')}" stroke-width="1.2"`;
+    out.push(ring(x, sealY, (seal / 2) * q, `fill="${paint('seal')}" ${thin}`), ring(x, sealY, (seal / 2 - 6) * q, `fill="none" ${thin}`));
+  }
+  // The writing, and white again above and below it: slanted lines run over and are cut off there.
+  out.push(write(a.chars, a.x, top, a.squeeze, 1, paint('black')));
+  for (const y of [top - 8, top + tall]) out.push(box(band + 3, y, w - band - 11, 8, 0, white));
+  return out.join('');
 }

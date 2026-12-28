@@ -1,5 +1,6 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Button, Card, Chip, Notice, PageHead, Pill, Plate, Row, Screen, SearchBox, Svg, T, fmtWhen, useColors, frame } from '@/components/ui';
@@ -11,7 +12,9 @@ import { MyHandoverCompare } from '@/components/compare';
 import { ScanChoice } from '@/components/scanchoice';
 import { DueChecks, dueOn } from '@/components/routines';
 import { isOpen } from '@/lib/stats';
-import { CLS, makeSpec, silhouetteSVG } from '@/lib/frames';
+import { CLS, makeSpec } from '@/lib/frames';
+import { SIDES } from '@/lib/looks/pictures';
+import { keepPictures } from '@/components/van3d';
 import { useHolder, useWhoDid } from '@/lib/names';
 import { deadlines } from '@/lib/fleet';
 import { comma, fwd, t, tp } from '@/lib/i18n';
@@ -63,6 +66,10 @@ export default function Fleet() {
   // Latest check per van, for the status line.
   const lastCheck = new Map<string, Check>();
   s.checks.forEach((k) => { if (!lastCheck.has(k.vehicleId)) lastCheck.set(k.vehicleId, k); });
+
+  // The sides of these vans, kept ahead for when there's no connection (components/van3d.tsx).
+  const looks = s.vehicles.filter((v) => CLS[v.cls] && !v.retired).map((v) => makeSpec(v.cls, v).look);
+  useEffect(() => { keepPictures(looks); }, [[...new Set(looks.map((l) => l.id))].sort().join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // On a computer the vans stand two to a row, where there's room and more than one van.
   const two = rail && pageWidth >= TWO_FROM && here.length > 1;
@@ -182,7 +189,7 @@ export default function Fleet() {
           <Pressable key={v.id} accessibilityRole="button" accessibilityLabel={`${vanName(v)}${comma()}${t(CLS[v.cls].name)}`} onPress={() => router.push(`/vehicle/${v.id}`)}
             style={({ pressed }) => ({ gap: 8, backgroundColor: c.paper, ...frame(c), padding: 12, opacity: pressed ? 0.8 : 1 })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Svg xml={silhouetteSVG(sp, 104, false, c.ink2)} width={104} height={49} />
+              <Image source={SIDES[sp.look.id]} style={{ width: 104, height: 49 }} contentFit="contain" loading="eager" />
               <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
                 {v.plate ? <Plate text={v.plate} /> : <T v="h3" numberOfLines={2}>{vanName(v)}</T>}
                 {vanAlias(v) || v.make || v.model ? <T v="small" numberOfLines={1}>{[vanAlias(v), [v.make, v.model].filter(Boolean).join(' ')].filter(Boolean).join(comma())}</T> : null}
