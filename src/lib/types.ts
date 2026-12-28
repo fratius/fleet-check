@@ -360,6 +360,37 @@ export interface Tour {
  * (orgs/{org}/damageLog/{checkId}). Written by the server from the review, for the driver numbers.
  */
 /** Refuelling, washing, or parts bought for a van (written by the server; every attempt is kept). */
+/** What can be marked done under "Follow up" in Review (product owner, 28 Dec 2026; lib/followups.ts). */
+export type FollowKind = 'missing' | 'warn' | 'km' | 'problem' | 'buy';
+
+/**
+ * What a follow-up says, without a language, so a cleared one can still be shown when its record has moved on (a later
+ * dashboard photo, a corrected km).
+ */
+export interface FollowAbout {
+  /** The driver: by account, and by the name the record kept. */
+  driver?: string | null; name?: string | null;
+  /** missing */
+  what?: 'no-pickup' | 'no-dropoff' | 'still-out'; since?: number;
+  /** warn: the lights on the dashboard photo. */
+  lights?: string[];
+  /** km */
+  typed?: number; kept?: number;
+  /** problem */
+  routine?: string; key?: string | null; note?: string | null;
+  /** buy */
+  buyKind?: BuyKind; flags?: Purchase['flags']; litres?: number | null;
+}
+
+/**
+ * A follow-up marked done in Review (done: false once undone), orgs/{org}/reviewDone/{id}: owners and the station's
+ * fleet managers only. The record it is about isn't changed, and nothing is deleted.
+ */
+export interface ReviewDone {
+  id: string; vehicleId: string; stationId: string | null; kind: FollowKind; done: boolean;
+  by: string; byName: string; at: number; createdAt: number; about: FollowAbout;
+}
+
 export type BuyKind = 'fuel' | 'wash' | 'parts';
 export type BuyStatus = 'open' | 'waiting' | 'refused' | 'done' | 'cancelled';
 export interface ReceiptItem { product: string; description: string; quantity: number | null; unit: 'l' | 'kWh' | 'pcs' | null; unitPrice: number | null; total: number | null }

@@ -70,7 +70,8 @@ allowance and what the monthly rate comes to per kilometre.
   - "Soon" is amber: within 30 days, tyres 21, insurance 45, contract end 90.
   - The service by distance turns amber 2,000 km before.
 - **Fleet list**: the most pressing deadline on each van.
-- **Review tab**: a "Due soon" category. Its badge counts what is overdue or due within a week.
+- **Review tab**: "Due soon" under "To do": what is overdue or due within a week (counted); what comes later is
+  under "Later".
 - **Mileage against the allowance**: from the contract start, the odometer at the start and the latest reading,
   the yearly pace and how far over or under the allowance it is (the estimated extra cost for owners).
 - The page header shows fuel and height at a glance.
@@ -221,8 +222,8 @@ the history says someone else had it.
 - The van's latest dashboard photo (a tour's, or the one at a refuel, wash or parts purchase) is on the van for
   everyone at its station: km, fuel or battery (after a refuel, worked out for the full tank from the litres and
   the tank size), range, warning lights, when and by whom. The fleet list shows the km and, for a week, the warning
-  lights. Warning lights from tours also show in Review ("Warning lights"). Tours without their start or end photo
-  show in Review ("Missing proof").
+  lights. Warning lights from tours also show in Review ("Follow up"). Tours without their start or end photo
+  show in Review ("Dashboard photos").
 - Each driver's time with a van shows the km from and to (on the van's and the person's history): the start is the
   van's last reading if it's from the 24 hours before the handover, else the driver's first; the end is the latest
   while they had it. Only dashboard photos count, so a driver without any has no km, and the end is their last
@@ -285,6 +286,13 @@ during a tour fills in the tour's "did you refuel" answer with the receipt's lit
 
 Who sees them: owners all, managers their station's (they see the amounts: they allow or refuse them), drivers
 their own. Money on receipts is a running cost; the van's fixed costs stay in `vehicleCosts`, owners only.
+
+### Follow-ups cleared in Review (product owner, 28 Dec 2026)
+
+`orgs/{org}/reviewDone/{id}`: when an owner or the station's fleet manager taps "Done" on a follow-up (or "Undo"),
+who did it and when, the van, and what the item said (the driver, the warning light, the km typed, the problem or
+the refuel's flags). Only they read it; drivers never do. It only hides the item in Review; nothing is deleted. The
+first "Done" stays: the one tapped first, also when it arrives later (a phone without a connection).
 
 ### The Data tab (owners and managers)
 

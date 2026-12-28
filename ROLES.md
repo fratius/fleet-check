@@ -396,6 +396,11 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
   driver after an hour, the station's managers (or the owners) after three; a problem goes to them at once.
 - Deadlines (vans and drivers), the Review list of warning lights and tours without their photos show to owners
   and managers only: on the van or person, in the fleet list, and in Review.
+- **Follow-ups in Review** (missing photos or video, warning lights, problems drivers reported, refuels, washes and
+  parts with something to check, km typed lower): owners and the station's fleet managers clear them with "Done", or
+  take that back with "Undo" (`orgs/{org}/reviewDone`: who and when; product owner, 28 Dec 2026). The first "Done"
+  stays: the one tapped first, also when it arrives later. That only hides
+  the item: nothing on the van or driver changes and nothing is deleted. Drivers never see it.
 
 ## The automatic damage comparison (product owner, 2026-11-20)
 

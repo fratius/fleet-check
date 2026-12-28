@@ -518,3 +518,15 @@ test('a drop-off that went through ends that handover, whatever the list still s
   const again = [van('v1', 'a3')];
   assert.equal(withoutEnded(again, ob.ended, 'u1'), again);
 });
+
+// Blind test, 28 Dec 2026: a "Done" in Review made without a connection replaced who had cleared the item first. The
+// rules keep the first one now, so the later one is refused: it counts as through, since the item is cleared.
+test('a "Done" in Review refused because someone cleared the item already counts as through; an "Undo" doesn\'t', () => {
+  const done = (data) => ({ kind: 'write', op: 'set', path: ['orgs', 'o1', 'reviewDone', 'v1~warn~t1~5'], data });
+  const first = { done: true, by: 'olga', byName: 'Olga', at: 5 };
+  const later = { done: true, by: 'mia', byName: 'Mia', at: 9 };
+  assert.equal(alreadyThere(done(later), first), true);
+  assert.equal(alreadyThere(done(later), { ...first, done: false }), false, 'it was undone: that refusal is something else');
+  assert.equal(alreadyThere(done(later), null), false);
+  assert.equal(alreadyThere(done({ ...later, done: false }), first), false, 'an Undo is not "cleared already"');
+});

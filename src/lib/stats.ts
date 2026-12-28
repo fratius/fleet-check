@@ -305,14 +305,14 @@ export function tourGaps(tours: Tour[], assignments: Assignment[], since: number
   return out.sort((x, y) => y.at - x.at);
 }
 
-/** Vans whose latest dashboard photo (in the last 3 days) shows a warning light. */
-export function vanWarnings(tours: Tour[], now = Date.now()) {
+/** Vans whose latest dashboard photo (in the last 3 days) shows a warning light. Review asks further back (lib/followups.ts). */
+export function vanWarnings(tours: Tour[], now = Date.now(), days = 3) {
   const seen = new Set<string>();
   const out: Tour[] = [];
   for (const t of [...tours].sort((a, b) => (b.end?.at || b.startAt) - (a.end?.at || a.startAt))) {
     if (seen.has(t.vehicleId)) continue;
     seen.add(t.vehicleId);
-    if (t.warnings?.length && now - (t.end?.at || t.startAt) < 3 * 86_400_000) out.push(t);
+    if (t.warnings?.length && now - (t.end?.at || t.startAt) < days * 86_400_000) out.push(t);
   }
   return out;
 }

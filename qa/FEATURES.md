@@ -350,6 +350,26 @@ a decision about what the app must do, so it goes in a pull request of its own t
   has neither (the form has no field for them), so it shows the similar model for its type.
 - LIMIT 6.20 (28 Dec 2026) Damage added by hand is placed from the words typed under "Where", so its place is rough (a
   dashed dot). Only English names of parts are understood: in another language the dot sits in the middle of the left side.
+- MUST 6.21 (28 Dec 2026, product owner) **Review** has two tabs, "To do" and "Done". "To do" lists what is open under
+  "Decide" (drivers stopped at the pump, damage checks, sign-ups), "Follow up" (missing pick-up or drop-off photos or
+  video, warning lights, problems drivers reported, refuels with something to check, km typed lower than the van's) and
+  "Due soon", with their number. "Done" lists what was cleared and the damage reviewed.
+- MUST 6.22 (28 Dec 2026, product owner) Every item under "Follow up" has "Done", and "Undo" brings it back. Items under
+  "Decide" and "Due soon" have none: they go when they're decided or the new date is recorded.
+- MUST 6.23 (28 Dec 2026, product owner) "Done" only hides the alert: nothing on the van, the driver or the record it came
+  from changes.
+- MUST 6.24 (28 Dec 2026, product owner) A cleared item is cleared for the owner and that station's fleet managers, and
+  listed under "Done" with who cleared it and when. Drivers never see it. Nothing is deleted.
+- MUST 6.25 (28 Dec 2026, product owner) If the same problem happens again, it shows up again.
+- MUST 6.26 (28 Dec 2026, product owner) "Done" works without signal and reaches the server later.
+- MUST 6.27 (28 Dec 2026, product owner) Drivers' unfinished checks ("Waiting on drivers"), later due dates ("Later") and
+  tours without a dashboard photo ("Dashboard photos") are folded away and not counted.
+- MUST 6.28 (28 Dec 2026, product owner) A follow-up from 28 Dec 2026 or later stays until "Done", 30 days at most. An
+  older one goes as before: a warning light after 3 days, the others after 7.
+- MUST 6.29 (28 Dec 2026, blind test) Two people clearing the same item, one of them without a connection: the first
+  one's name and time stay.
+- MUST 6.30 (28 Dec 2026, blind test) "Undo" is there only while it brings the item back: not once a newer dashboard
+  photo or typed km has replaced it, the missing photos or video have been added, or it's more than 30 days old.
 
 ## 7. Refuel, wash and parts
 

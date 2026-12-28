@@ -116,6 +116,7 @@ export const WRITES = {
   walkarounds: 'member of the station, as themselves',
   checks: 'staff of the station: the review only, locked once finished except to reopen it',
   damageNotes: 'staff of the station',
+  reviewDone: 'staff of the station: a follow-up in Review marked done or undone, never deleted',
   scans: 'staff',
 };
 
