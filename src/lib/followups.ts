@@ -2,6 +2,7 @@
 // open until an owner or the station's fleet manager marks it Done (reviewDone). Its id names the van, the kind and the
 // occurrence, so the same thing happening again is a new item. Marking one done changes nothing else.
 import { vanWarnings } from './stats';
+import { vanName } from './vans';
 import { missingHandovers } from './videos';
 import type { Assignment, FollowAbout, FollowKind, Purchase, ReviewDone, RoutineDone, Station, Tour, Vehicle, Video, Walkaround } from './types';
 
@@ -73,7 +74,7 @@ export function followUps(x: FollowSources, now = Date.now()): FollowUp[] {
   for (const v of [...x.vehicles].sort((a, b) => (b.kmLower?.at || 0) - (a.kmLower?.at || 0))) {
     const k = v.kmLower;
     if (!k || v.retired) continue;
-    add({ id: `${v.id}~km~${k.at}`, vehicleId: v.id, stationId: v.stationId ?? null, kind: 'km', at: k.at, vehicleName: v.name, plate: v.plate,
+    add({ id: `${v.id}~km~${k.at}`, vehicleId: v.id, stationId: v.stationId ?? null, kind: 'km', at: k.at, vehicleName: vanName(v), plate: v.plate,
       about: { typed: k.typed, kept: k.kept, driver: k.by } }, { at: k.at, days: 7 });
   }
   return out;
