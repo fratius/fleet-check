@@ -33,6 +33,13 @@ service firebase.storage {
         && request.resource.size < 15 * 1024 * 1024;
     }
 
+    // The AI test's pairs of photos (functions/src/aitest.ts): the app creator as themselves only. Deleted by the server.
+    match /lab/{pair}/{file} {
+      allow read: if creator();
+      allow create: if creator() && file in ['before.jpg', 'now.jpg']
+        && request.resource.contentType.matches('image/.*') && request.resource.size < 15 * 1024 * 1024;
+    }
+
     // Videos, in a folder per uploader: people upload only their own, as the original recording (the server
     // makes the playback copy). Owners and managers watch them; drivers watch their own.
     match /orgs/{orgId}/videos/{uid}/{videoId}/{file} {

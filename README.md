@@ -153,6 +153,8 @@ Prices per million tokens, input and output: Haiku 5.5 $0.10 and $0.50, Sonnet 5
 | Balanced (Sonnet 5.5) | $0.011 | $0.15 | $0.27 |
 | Best (Opus 5.5) | $0.022 | $0.31 | $0.54 |
 
+**Trying other AI agents (app creator only):** the Test log has an **AI test**: pairs of photos (pick-up and drop-off) with the new damage marked by hand, looked at by every agent that's switched on, with the damage found, false alarms, time and cost of each. Claude's agents use the key the app has. For the GPT and Gemini agents add the GitHub secrets `OPENAI_API_KEY` (platform.openai.com) and `GEMINI_API_KEY` (aistudio.google.com, with billing on) and run Deploy; set a spending limit in each account. A new model of the three companies is added in the app with its model ID and prices, nothing to deploy. Photos of a real company only with its permission, and never in this repository.
+
 Fast is the default model since 2026-10-25; the fleet owner can pick another in **Account**. The fuel card check always reads the card with Haiku first and, when it isn't a clear match, again with Sonnet (Opus on Best) before a driver is stopped. These are estimates. Every run stores the token counts the API reported and the cost, and the **Test log** tab (app creator only) adds them up per model.
 
 ## How it works

@@ -18,7 +18,7 @@ the last one.
 
 | Option | What it does |
 | --- | --- |
-| `--as owner\|manager\|driver` | Who is signed in (default `manager`; `marta`, `jonas`, `priya` are other drivers) |
+| `--as owner\|manager\|driver\|creator` | Who is signed in (default `manager`; `marta`, `jonas`, `priya` are other drivers, `creator` is the app creator) |
 | `--tap "text"` | Tap this text before the picture (repeatable) |
 | `--from "text"`, `--to "text"` | Cut the picture to the part between these texts |
 | `--lang de-DE` | Another language |

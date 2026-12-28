@@ -393,6 +393,8 @@ export const ai = {
   changePlan: call<{ orgId: string; plan?: string; interval?: 'month' | 'year'; addon?: boolean }, { billing: Org['billing'] | null; next: { kind: 'payment'; clientSecret: string; amount: number } | null }>('changePlan', 70000),
   setLaunchOffer: call<{ on?: boolean; yearly?: boolean }, { launchOffer: boolean; yearly: boolean }>('setLaunchOffer', 20000),
   saveOffer: call<Partial<OfferInput> & { code?: string; ended?: boolean }, { code: string; url: string }>('saveOffer', 20000),
+  /** The AI test, app creator only (lib/aitestdata.ts has each action's input and answer). */
+  aiTest: call<{ action: string } & Record<string, unknown>, unknown>('aiTest', 190000),
   assignVan: call<{ orgId: string; vehicleId: string; driverId: string | null }, { assignmentId: string | null; unchanged?: boolean; notified?: number }>('assignVan', 30000),
   retireVan: call<{ orgId: string; vehicleId: string; restore?: boolean }, { ok: boolean }>('retireVan', 30000),
   moveVan: call<{ orgId: string; vehicleId: string; stationId: string }, { ok: boolean }>('moveVan', 30000),

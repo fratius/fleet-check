@@ -110,6 +110,16 @@ service cloud.firestore {
       return exists(p) && get(p).data.get('mode', null) == 'live';
     }
 
+    // The AI test (functions/src/aitest.ts): the agents, the pairs of photos with the marked damage, each test and what
+    // every agent answered. Read by the app creator as themselves only; written by the server only.
+    match /lab/{doc} { allow read: if creator(); }
+    match /labAgents/{id} { allow read: if creator(); }
+    match /labTests/{id} { allow read: if creator(); }
+    match /labRuns/{id} {
+      allow read: if creator();
+      match /{part}/{x} { allow read: if creator(); }
+    }
+
     // Sign-up links the app creator makes for one DSP (saveOffer): trial days, a discount, a fixed plan. Server only;
     // the creator lists them in the Account tab. payments/{org} (Stripe's ids), stripeEvents and fakeStripe (the
     // tests' Stripe) have no rules: nobody reads or writes them from the app.

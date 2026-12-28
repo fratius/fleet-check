@@ -569,6 +569,25 @@ describe('AI speed and cost: only the app creator', () => {
   test('the check itself stays readable to the driver who has the van', () => assertSucceeds(getDoc(doc(as('drv1'), `orgs/${O}/checks/c1`))));
 });
 
+// The AI test (product owner, 28 Dec 2026): "This will only be available for me."
+describe('A1: the AI test: only the app creator, as themselves', () => {
+  const PATHS = ['lab/state', 'labAgents/a1', 'labTests/t1', 'labRuns/r1', 'labRuns/r1/lanes/a1', 'labRuns/r1/answers/x1'];
+  beforeEach(() => env.withSecurityRulesDisabled(async (ctx) => { for (const p of PATHS) await setDoc(doc(ctx.firestore(), p), { testId: 't1', createdAt: 1 }); }));
+  test('the app creator reads the agents, the photos\' marks, the tests and the answers', async () => {
+    for (const p of PATHS) await assertSucceeds(getDoc(doc(as('boss', { creator: true }), p)));
+    await assertSucceeds(getDocs(query(collection(as('boss', { creator: true }), 'labRuns/r1/answers'), where('testId', '==', 't1'))));
+  });
+  for (const [who, uid, claims] of [['a fleet owner', 'own'], ['a fleet manager', 'mgr1'], ['a driver', 'drv1'], ['someone from outside', 'nobody'], ['the app creator viewing as an owner', 'vown', { creator: true }], ['…as a driver', 'vdrv', { creator: true }]]) {
+    test(`not ${who}`, async () => {
+      for (const p of PATHS) await assertFails(getDoc(doc(as(uid, claims), p)));
+      await assertFails(getDocs(collection(as(uid, claims), 'labAgents')));
+    });
+  }
+  test('nobody writes them from the app, not even the app creator', async () => {
+    for (const p of PATHS) { await assertFails(setDoc(doc(as('boss', { creator: true }), p), { on: true })); await assertFails(deleteDoc(doc(as('boss', { creator: true }), p))); }
+  });
+});
+
 // Blind test, 26 Nov 2026, cause 2b (B3, B6): numbers that can't be right are refused (functions/src/numbers.ts and
 // src/lib/numbers.ts hold the same rule), and the van's km never go down from the app.
 describe('numbers that can\'t be right, and km that go down', () => {

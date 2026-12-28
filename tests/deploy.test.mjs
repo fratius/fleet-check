@@ -165,3 +165,12 @@ test('Deploy notes how the vans out from before were picked up, once', () => {
   assert.match(script, /notePickupWays/);
   assert.match(script, /pickupWaysNoted/);
 });
+
+test('the AI test\'s keys: one secret from two optional GitHub secrets, before the functions are deployed', () => {
+  const deploy = read('../.github/workflows/deploy.yml');
+  assert.match(deploy, /OPENAI: \$\{\{ secrets\.OPENAI_API_KEY \}\}/);
+  assert.match(deploy, /GEMINI: \$\{\{ secrets\.GEMINI_API_KEY \}\}/);
+  const at = deploy.indexOf('functions:secrets:set AI_TEST_KEYS');
+  assert.ok(at > 0 && at < deploy.indexOf('deploy --only firestore,storage,functions'));
+  assert.match(read('../functions/src/index.ts'), /defineSecret\('AI_TEST_KEYS'\)/);
+});
