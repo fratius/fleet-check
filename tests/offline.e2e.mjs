@@ -1624,8 +1624,9 @@ test('A4: a van taken over is a missed drop-off: Review lists it under "Follow u
     await page.goto(`${URL0}/data`);
     await until(async () => (await dataCell(page, 'Nils Nodrop', 'Handovers without video')) === '1' || null, 60_000, 'Data to count it against Nils');
     // The history says so too, and offers no drop-off video to add: the end has the next driver's photos.
-    await page.goto(`${URL0}/person/camNils`);
+    await page.goto(`${URL0}/person/camNils?tab=vans`);
     await visible(page, 'No drop-off video or photos: Nils Nodrop didn\'t drop it off').first().waitFor({ timeout: 60_000 });
+    assert.equal(await visible(page, 'Add the drop-off video').count(), 0);
     // "Done" takes it off Review.
     await page.goto(`${URL0}/review`);
     await row.locator('[role=button] >> text="Done"').click({ timeout: 60_000 });
