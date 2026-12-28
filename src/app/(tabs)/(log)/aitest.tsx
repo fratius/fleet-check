@@ -8,7 +8,7 @@ import { Button, Card, Chip, ConfirmButton, F, Field, Notice, Photo, Pill, Row, 
 import { NotYet } from '@/components/unavailable';
 import { UploadRow, Waiting } from '@/components/uploads';
 import { KEY_NAME, PROVIDER_NAME, byName, estimate, price, stuck, type Keys, type LabAgent, type LabPair, type LabResults, type LabRun, type LabScore, type Provider } from '@/lib/aitest';
-import { lab, useAgents, useLabOpen, useLanes, usePairs, useRuns } from '@/lib/aitestdata';
+import { lab, useAgents, useLabChanges, useLabOpen, useLanes, usePairs, useRuns } from '@/lib/aitestdata';
 import { comma, t, tp } from '@/lib/i18n';
 import { newId, shrinkPicked, type Prepared } from '@/lib/images';
 import { dropPicked } from '@/lib/keep';
@@ -313,11 +313,14 @@ function RunView({ run, pairs }: { run: LabRun; pairs: LabPair[] }) {
   // The numbers again after every tenth of the test, at its end, and when a pair was marked differently.
   const step = Math.floor((done / Math.max(1, total * run.agents.length)) * 10);
   const marked = pairs.filter((p) => run.tests.includes(p.id)).map((p) => `${p.id}${JSON.stringify(p.marks)}`).join();
+  // Marks show here before the server has them: asked for once more when they're through (blind test, round 3, F02: the
+  // numbers stayed the old ones).
+  const onTheWay = useLabChanges().filter((x) => x.data.action === 'mark' && x.j.status === 'queued').map((x) => x.j.id).join();
   useEffect(() => {
     let live = true;
     lab.results(run.id).then((r) => { if (live) { setRes(r); setErr(null); } }, (e) => { if (live) setErr(failText(e, 'The AI test results')); });
     return () => { live = false; };
-  }, [run.id, run.status, step, marked]);
+  }, [run.id, run.status, step, marked, onTheWay]);
   const act = async (fn: () => Promise<unknown>, what: string) => { setBusy(true); setErr(null); try { await fn(); } catch (e) { setErr(failText(e, what)); } finally { setBusy(false); } };
   const quiet = (lanes || []).some((l) => stuck(l, now));
   const open = (lanes || []).some((l) => l.failed || l.done < total);

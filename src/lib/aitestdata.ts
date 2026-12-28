@@ -71,10 +71,13 @@ export function useLabChanges(): { j: Job; data: Record<string, unknown>; later:
     ? [{ j, data: j.change.data, later: j.status === 'queued' && (!!s.offlineAt || !looksOnline() || !!ob.live.get(j.id)?.waiting || longAgo(j)) }] : []));
 }
 const longAgo = (j: Job) => Date.now() - j.createdAt > 5000;
-/** The agents as last tapped here: switched, or removed, also while that waits for a connection. */
+/** The agents as last tapped here: switched, changed or removed, also while that waits for a connection. */
 export function useAgents(): LabAgent[] | null {
   const all = useLab<LabAgent>('labAgents', 'createdAt'), mine = useLabChanges();
-  return all && all.filter((a) => !mine.some((x) => x.later && x.data.action === 'removeAgent' && x.data.id === a.id)).map((a) => {
+  return all && all.filter((a) => !mine.some((x) => x.later && x.data.action === 'removeAgent' && x.data.id === a.id)).map((was) => {
+    const e = [...mine].reverse().find((y) => y.later && y.data.action === 'saveAgent' && y.data.id === was.id)?.data as Pick<LabAgent, 'name' | 'provider' | 'model' | 'inPerM' | 'outPerM'> | undefined;
+    // (Not tried yet with what was changed.)
+    const a: LabAgent = e ? { ...was, name: e.name.trim() || e.model.trim(), provider: e.provider, model: e.model.trim(), inPerM: e.inPerM, outPerM: e.outPerM, check: null } : was;
     const x = [...mine].reverse().find((y) => y.j.status === 'queued' && y.data.action === 'switchAgent' && y.data.id === a.id);
     return x ? { ...a, on: x.data.on === true } : a;
   });

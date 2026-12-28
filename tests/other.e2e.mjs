@@ -402,6 +402,13 @@ test('A2 to A10: the app creator adds pairs of photos, marks the new damage, tes
     await visible(page, 'What the agents marked').first().waitFor({ timeout: 30_000 });
     await btn(page, 'GPT-6 Luna').click();
     assert.match(await bodyText(page), /GPT-6 Luna\s+1 of 1 found\s+1 false alarm/);
+    // (Blind test, 28 Dec 2026, round 3, F02: the results were asked for before a slow mark had arrived, and stayed so.)
+    await page.route(/\/aiTest$/, async (route) => { if (/"action":"mark"/.test(route.request().postData() || '')) await new Promise((r) => setTimeout(r, 4000)); await route.continue(); });
+    await btn(page, 'Remove mark 1').click();
+    await btn(page, 'No new damage').click();
+    await page.goBack();
+    await page.waitForFunction(() => /Claude Haiku 5\.5\s+–\s+2\s/.test(document.body.innerText), null, { timeout: 30_000 });
+    await page.unroute(/\/aiTest$/);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
@@ -488,6 +495,12 @@ test('16.14 (blind test, 28 Dec 2026, round 2, F02, F03): without a connection a
     await ctx.setOffline(true);
     // The agent: no card with a switch any more, a line that says it waits.
     await page.getByRole('radio', { name: /^Agents/ }).filter({ visible: true }).click();
+    // (Round 3, F01: an agent changed without a connection shows as changed.)
+    await btn(page, 'Edit').click();
+    await page.getByLabel('Name', { exact: true }).filter({ visible: true }).fill('Haiku Offline');
+    await btn(page, 'Save').click();
+    await page.getByRole('switch', { name: 'Haiku Offline' }).waitFor({ timeout: 30_000 });
+    assert.equal(await page.getByRole('switch', { name: 'Claude Haiku 5.5' }).count(), 0);
     const sw = page.getByRole('switch', { name: 'gpt-9-missing' });
     await sw.waitFor({ timeout: 15_000 });
     await btn(page, 'Remove').waitFor();
@@ -505,8 +518,9 @@ test('16.14 (blind test, 28 Dec 2026, round 2, F02, F03): without a connection a
     assert.equal(await btn(page, 'No new damage').count() + await page.getByTestId('pair-now').filter({ visible: true }).count(), 0);
     // Loaded again: both still say what waits.
     await page.goto(`${URL0}/aitest`);
-    for (const x of ['gpt-9-missing: Remove', `${name}: Delete these photos`]) await visible(page, x).first().waitFor({ timeout: 60_000 });
+    for (const x of ['Haiku Offline', 'gpt-9-missing: Remove', `${name}: Delete these photos`]) await visible(page, x).first().waitFor({ timeout: 60_000 });
     await ctx.setOffline(false);
+    await tick(async () => (await db.collection('labAgents').where('name', '==', 'Haiku Offline').get()).size === 1, 'the changed agent goes through');
     await tick(async () => !(await agent.ref.get()).exists, 'the agent goes');
     await tick(async () => (await pair.ref.get()).data().gone === true, 'the photos go');
     await tick(async () => (await page.locator('text=/items? (waits?|stopped)/ >> visible=true').count()) === 0, 'nothing waits or stopped');

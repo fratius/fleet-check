@@ -762,3 +762,5 @@ Plus to be able to add new agents as they are released very often."
 - MUST 16.14 (28 Dec 2026, blind test) Without a connection a change to the AI test (an agent's switch, a new or changed
   agent, marks, photos, starting or stopping a test, deleting) waits like every other change: it shows as tapped and as
   waiting, survives a reload, and goes through once. "Try it" says at once that there's no connection.
+- LIMIT 16.15 The AI test's lists aren't kept on the phone: loaded again without a connection, the page says they come once
+  back online, and shows only what waits to be sent.
