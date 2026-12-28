@@ -638,6 +638,7 @@
  "Each kilometre over the allowance": "Mỗi km vượt hạn mức",
  "Each link works for one person, for 24 hours.": "Mỗi liên kết dùng cho một người, trong 24 giờ.",
  "Each run records its model, time and cost, so the test log can compare them.": "Mỗi lần chạy ghi lại mô hình, thời gian và chi phí, để nhật ký thử nghiệm có thể so sánh.",
+ "Each set is put in the order of its file names. The first pick-up photo goes with the first drop-off photo, so check that each row shows the same side.": "Mỗi bộ được xếp theo thứ tự tên tệp. Ảnh nhận xe đầu tiên đi với ảnh trả xe đầu tiên, nên hãy kiểm tra để mỗi hàng đều là cùng một phía.",
  "Each starts with a photo of the dashboard; a wash then checks the fuel card and takes the receipt.": "Mỗi lần đều bắt đầu bằng ảnh bảng đồng hồ; sau đó việc rửa xe sẽ kiểm tra thẻ nhiên liệu và chụp hóa đơn.",
  "Earlier appointments": "Lịch hẹn trước đây",
  "Early-bird price: {n} % off for sign-ups until {date}. It stays yours for as long as your plan runs.": "Giá ưu đãi sớm: giảm {n}% cho đăng ký đến hết {date}. Bạn giữ mức giá này chừng nào gói còn hiệu lực.",
@@ -1541,7 +1542,6 @@
  "Pick a station.": "Hãy chọn trạm.",
  "Pick a time: {field}": "Chọn giờ: {field}",
  "Pick a van.": "Hãy chọn xe van.",
- "Pick both sets in the same order. The first pick-up photo goes with the first drop-off photo.": "Chọn cả hai bộ theo cùng thứ tự. Ảnh nhận xe đầu tiên đi với ảnh trả xe đầu tiên.",
  "Pick the station": "Chọn trạm",
  "Pick the station of {n} vans above.": {
   "other": "Chọn trạm cho {n} xe van ở trên."
@@ -2850,8 +2850,8 @@
  "paid in cash": "trả tiền mặt",
  "parts purchase": "mua phụ tùng",
  "per 100 km": "mỗi 100 km",
- "per 12 photos": "trên 12 ảnh",
  "per photo": "mỗi ảnh",
+ "per walk-around of 16 photos": "mỗi lượt chụp quanh xe gồm 16 ảnh",
  "phone app": "ứng dụng điện thoại",
  "photo couldn't be opened": "không mở được ảnh",
  "photos": "ảnh",

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 
 import { Card, F, MARKER, Photo, Pill, T, useColors } from '@/components/ui';
+import { useWaitingFor } from '@/components/uploads';
 import { TROUBLE, hits, type LabCheck, type LabChange, type LabPair, type Mark } from '@/lib/aitest';
 import { t } from '@/lib/i18n';
 
@@ -9,6 +10,12 @@ import { t } from '@/lib/i18n';
 export function OnlyCreator() {
   return <Card dashed><T v="hint">{t('Only the app creator sees the AI test.')}</T></Card>;
 }
+
+/**
+ * A change to the AI test that waits on this phone or stopped, shown in place of the button that makes it. `id`: the
+ * agent, pair or test it's about; null for one about none (a new agent, new photos, a new test, deleting all photos).
+ */
+export const useLabWaiting = (actions: string[], id: string | null) => useWaitingFor('aiTest', (d) => actions.includes(String(d.action)) && (d.id ?? null) === id);
 
 /**
  * A photo of a pair in its own shape, with the marked new damage (numbered yellow rings) and an agent's spots (green on
@@ -23,7 +30,9 @@ export function PairPhoto({ pair, which, marks, boxes, onTap, onMark, label }: {
   const w = (which === 'now' ? pair.w : pair.bw) || 4, h = (which === 'now' ? pair.h : pair.bh) || 3;
   const tap = (e: GestureResponderEvent) => {
     // The phone apps say where in the box it was tapped; a browser calls it offsetX.
-    const n = e.nativeEvent as unknown as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number };
+    const n = e.nativeEvent as unknown as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number; detail?: number };
+    // Enter on the photo in a browser: a click without a place (it put a mark in the corner; blind test, 28 Dec 2026).
+    if (n.detail === 0) return;
     const x = n.locationX ?? n.offsetX, y = n.locationY ?? n.offsetY;
     if (!onTap || x == null || y == null || !size.w || !size.h) return;
     onTap({ x: Math.max(0, Math.min(1, x / size.w)), y: Math.max(0, Math.min(1, y / size.h)) });

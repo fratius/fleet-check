@@ -2,12 +2,14 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { MarkedPill, OnlyCreator, PairPhoto, Trouble } from '@/components/aitest';
+import { MarkedPill, OnlyCreator, PairPhoto, Trouble, useLabWaiting } from '@/components/aitest';
 import { Button, Card, ConfirmButton, Pill, Row, Screen, T, ZoomPhoto, frame, secs, usd, useColors } from '@/components/ui';
 import { NotYet } from '@/components/unavailable';
+import { Waiting } from '@/components/uploads';
 import { hits, type LabAnswer, type LabPair, type LabRun, type Mark } from '@/lib/aitest';
 import { lab, useAnswers, useLabOpen, usePairs, useRuns } from '@/lib/aitestdata';
 import { comma, t, tp } from '@/lib/i18n';
+import { QUEUED } from '@/lib/outbox';
 import { failText } from '@/lib/store';
 
 /** One pair of the AI test: the app creator marks the new damage on it, and sees what each agent marked. */
@@ -31,11 +33,14 @@ function Pair({ p, run, next }: { p: LabPair; run: LabRun | null; next: LabPair 
   const [err, setErr] = useState<string | null>(null);
   const [agent, setAgent] = useState<string | null>(null);
   const answers = useAnswers(run?.id || null, p.id);
+  // Marked or deleted without a connection: it waits, and isn't offered again meanwhile.
+  const marking = useLabWaiting(['mark'], p.id), deleting = useLabWaiting(['removePairs'], p.id);
+  const locked = !!marking || !!busy;
   const marks = draft ?? p.marks ?? [];
   const shown = (answers || []).filter((a) => a.agentId === agent).flatMap((a) => a.changes.map((x) => x.box));
   const save = async (m: Mark[]) => {
     setBusy('save'); setErr(null);
-    try { await lab.mark(p.id, m); setDraft(null); } catch (e) { setErr(failText(e, 'Marking a pair of the AI test')); } finally { setBusy(null); }
+    try { await lab.mark(p, m); setDraft(null); } catch (e) { setErr(failText(e, 'Marking a pair of the AI test')); } finally { setBusy(null); }
   };
   const full = <T v="hint" style={{ textDecorationLine: 'underline' }}>{t('Full size')}</T>;
   return (
@@ -48,12 +53,13 @@ function Pair({ p, run, next }: { p: LabPair; run: LabRun | null; next: LabPair 
       <View style={{ gap: 6 }}>
         <Row><T v="medium">{t('Drop-off')}</T><View style={{ flex: 1, alignItems: 'flex-start' }}><MarkedPill marks={draft ? null : p.marks} count={(n) => tp(n, '{n} new damage', '{n} new damages')} /></View><ZoomPhoto src={p.now} caption={t('Drop-off')} thumb={full} /></Row>
         <PairPhoto pair={p} which="now" label={t('Drop-off')} marks={marks} boxes={shown}
-          onTap={(m) => setDraft([...marks, m].slice(0, 20))} onMark={(i) => setDraft(marks.filter((_, k) => k !== i))} />
+          onTap={locked ? undefined : (m) => setDraft([...marks, m].slice(0, 20))} onMark={locked ? undefined : (i) => setDraft(marks.filter((_, k) => k !== i))} />
       </View>
       <Card>
         <T v="hint">{t('Tap the middle of each new damage on the drop-off photo. Tap a mark to remove it. Damage that\'s in both photos isn\'t new.')}</T>
         <Row>
-          {marks.length ? <Button v="primary" title={tp(marks.length, 'Save {n} mark', 'Save {n} marks')} disabled={!draft} loading={busy === 'save'} onPress={() => save(marks)} />
+          {marking && !busy ? <Waiting j={marking} />
+            : marks.length ? <Button v="primary" title={tp(marks.length, 'Save {n} mark', 'Save {n} marks')} disabled={!draft} loading={busy === 'save'} onPress={() => save(marks)} />
             : <Button v="primary" title={t('No new damage')} disabled={!draft && !!p.marks} loading={busy === 'save'} onPress={() => save([])} />}
           {!draft && p.marks && next ? <Button title={t('Next pair')} onPress={() => router.replace({ pathname: '/aipair/[id]', params: { id: next.id } })} /> : null}
         </Row>
@@ -69,10 +75,13 @@ function Pair({ p, run, next }: { p: LabPair; run: LabRun | null; next: LabPair 
           })}
         </View>
       ) : null}
-      <ConfirmButton small v="link" title={t('Delete these photos')} armedTitle={t('Tap again to delete')} loading={busy === 'delete'} onConfirm={async () => {
+      {deleting && !busy ? <Waiting j={deleting} /> : <ConfirmButton small v="link" title={t('Delete these photos')} armedTitle={t('Tap again to delete')} loading={busy === 'delete'} onConfirm={async () => {
         setBusy('delete'); setErr(null);
-        try { await lab.removePair(p.id); if (router.canGoBack()) router.back(); else router.replace('/aitest'); } catch (e) { setErr(failText(e, 'Deleting a pair of the AI test')); setBusy(null); }
-      }} />
+        try {
+          if (await lab.removePair(p) === QUEUED) { setBusy(null); return; }
+          if (router.canGoBack()) router.back(); else router.replace('/aitest');
+        } catch (e) { setErr(failText(e, 'Deleting a pair of the AI test')); setBusy(null); }
+      }} />}
     </Screen>
   );
 }
@@ -81,7 +90,7 @@ function Pair({ p, run, next }: { p: LabPair; run: LabRun | null; next: LabPair 
 function AgentAnswers({ name, rows, marks, on, onPress }: { name: string; rows: LabAnswer[]; marks: Mark[]; on: boolean; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ selected: on }} onPress={onPress} style={{ backgroundColor: c.paper, ...frame(c), ...(on ? { borderWidth: 2, borderColor: c.ink } : null), padding: 12, gap: 8 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={name} aria-pressed={on} accessibilityState={{ selected: on }} onPress={onPress} style={{ backgroundColor: c.paper, ...frame(c), ...(on ? { borderWidth: 2, borderColor: c.ink } : null), padding: 12, gap: 8 }}>
       <T v="h3">{name}</T>
       {rows.map((a) => {
         const found = marks.filter((m) => a.changes.some((x) => hits(x.box, m))).length;

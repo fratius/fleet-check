@@ -350,7 +350,7 @@ test('A2 to A10: the app creator adds pairs of photos, marks the new damage, tes
     await pick('Drop-off photos', [['d1.jpg', scratched], ['d2.jpg', plain], ['d3.jpg', plain]]);
     await visible(page, 'Both sides need the same number of photos.').first().waitFor({ timeout: 30_000 });
     assert.ok(await btn(page, 'Save').isDisabled());
-    await btn(page, 'Remove photo 3').click();
+    await btn(page, 'Drop-off photos, Remove photo 3').click();
     await btn(page, 'Save 2 pairs').click();
     await visible(page, '2 pairs aren\'t marked yet.').first().waitFor({ timeout: 60_000 });
 
@@ -374,7 +374,7 @@ test('A2 to A10: the app creator adds pairs of photos, marks the new damage, tes
 
     // A2, A3: nine agents (the emulators ask none of them); one switched off, a new one added.
     await page.getByRole('radio', { name: /^Agents/ }).filter({ visible: true }).click();
-    await page.getByRole('switch', { name: 'GPT-6.3 Astra' }).click();
+    await page.getByRole('switch', { name: 'GPT-6.3 Astra', checked: true }).click();
     await page.getByRole('switch', { name: 'GPT-6.3 Astra', checked: false }).waitFor({ timeout: 30_000 });
     await btn(page, 'Add an agent').click();
     await page.getByLabel('Model ID').fill('gpt-9-missing');
@@ -402,6 +402,72 @@ test('A2 to A10: the app creator adds pairs of photos, marks the new damage, tes
     await visible(page, 'What the agents marked').first().waitFor({ timeout: 30_000 });
     await btn(page, 'GPT-6 Luna').click();
     assert.match(await bodyText(page), /GPT-6 Luna\s+1 of 1 found\s+1 false alarm/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('16.14 (blind test, 28 Dec 2026, F01, F02): without a connection an agent\'s switch, a mark and "Start the test" wait visibly, survive a reload, and go through once', async () => {
+  const { ctx, page, errors } = await signIn(BOSS);
+  const tick = async (fn, what, ms = 60_000) => { for (const t0 = Date.now(); ; ) { if (await fn()) return; assert.ok(Date.now() - t0 < ms, what); await page.waitForTimeout(500); } };
+  const waits = () => visible(page, 'Waiting to be sent').first();
+  const seen = page.locator('text=/No connection\\. \\d+ items? waits? on this phone/ >> visible=true').first();
+  try {
+    const agent = (await db.collection('labAgents').where('model', '==', 'gpt-6-luna').get()).docs[0];
+    assert.equal(agent.data().on, true);
+    const runs = (await db.collection('labRuns').get()).size;
+    const pair = (await db.collection('labTests').where('gone', '==', false).orderBy('n').get()).docs.at(-1);
+    await page.goto(`${URL0}/aitest`);
+    await btn(page, `Pair ${pair.data().n}`).waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await ctx.setOffline(true);
+
+    // F01, F02: the switch moves as tapped, says that it waits, isn't offered again, and the strip counts it.
+    await page.getByRole('radio', { name: /^Agents/ }).filter({ visible: true }).click();
+    await page.getByRole('switch', { name: 'GPT-6 Luna', checked: true }).click();
+    await page.getByRole('switch', { name: 'GPT-6 Luna', checked: false }).waitFor({ timeout: 15_000 });
+    await waits().waitFor({ timeout: 30_000 });
+    assert.ok(await page.getByRole('switch', { name: 'GPT-6 Luna' }).isDisabled(), 'not offered again while it waits');
+    await seen.waitFor({ timeout: 15_000 });
+
+    // A question to an agent isn't kept for later: it says so at once.
+    await btn(page, 'Try it').click();
+    await visible(page, 'No connection. Try again when you have a signal.').first().waitFor({ timeout: 15_000 });
+
+    // A mark, on the pair's own page: shown as marked.
+    await page.getByRole('radio', { name: /^Photos/ }).filter({ visible: true }).click();
+    await btn(page, `Pair ${pair.data().n}`).click();
+    const now = page.getByTestId('pair-now').filter({ visible: true });
+    await now.waitFor({ timeout: 30_000 });
+    // (Enter on the photo marks nothing: it has no place.)
+    await now.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await btn(page, 'Remove mark 1').count(), 0);
+    const r = await now.boundingBox();
+    await now.click({ position: { x: r.width * 0.6, y: r.height * 0.5 } });
+    await btn(page, 'Save 1 mark').click();
+    await waits().waitFor({ timeout: 30_000 });
+    await visible(page, '1 new damage').first().waitFor({ timeout: 15_000 });
+    assert.equal(await btn(page, 'Save 1 mark').count(), 0);
+    await page.goBack();
+
+    // F02: "Start the test" gives way to what waits.
+    await page.getByRole('radio', { name: 'Results' }).filter({ visible: true }).click();
+    await btn(page, 'Start the test').click();
+    await tick(async () => (await btn(page, 'Start the test').count()) === 0, 'the button goes while it waits');
+    await visible(page, 'No connection. 3 items wait on this phone').first().waitFor({ timeout: 15_000 });
+
+    // F01: loaded again without a connection, all three still wait; nothing reached the server.
+    await page.reload();
+    await visible(page, 'No connection. 3 items wait on this phone').first().waitFor({ timeout: 60_000 });
+    assert.equal((await agent.ref.get()).data().on, true);
+    await ctx.setOffline(false);
+    await tick(async () => (await agent.ref.get()).data().on === false, 'the switch goes through');
+    await tick(async () => (await pair.ref.get()).data().marks?.length === 1, 'the mark goes through');
+    await tick(async () => (await db.collection('labRuns').get()).size === runs + 1, 'the test starts');
+    await page.waitForTimeout(6000);
+    const all = (await db.collection('labRuns').orderBy('n').get()).docs;
+    assert.equal(all.length, runs + 1, 'once');
+    assert.ok(!all.at(-1).data().agents.some((a) => a.id === agent.id), 'in their order: the agent was off when the test started');
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });

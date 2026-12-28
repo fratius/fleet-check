@@ -4936,6 +4936,8 @@ export const aiTest = onCallOnce('aiTest', { secrets: LAB_SECRETS, timeoutSecond
         await bucket().deleteFiles({ prefix: `lab/${t.id}/` });
         await t.ref.update({ gone: true });
       });
+      // All of them: also what was uploaded for pairs that were never saved.
+      if (d.all === true) await bucket().deleteFiles({ prefix: 'lab/' });
       return { ok: true };
     }
 

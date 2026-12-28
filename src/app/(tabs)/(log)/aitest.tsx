@@ -3,15 +3,17 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { MarkedPill, OnlyCreator, Trouble } from '@/components/aitest';
+import { MarkedPill, OnlyCreator, Trouble, useLabWaiting } from '@/components/aitest';
 import { Button, Card, Chip, ConfirmButton, F, Field, Notice, Photo, Pill, Row, Screen, Segmented, T, fmtWhen, frame, secs, usd, useColors } from '@/components/ui';
 import { NotYet } from '@/components/unavailable';
+import { UploadRow, Waiting } from '@/components/uploads';
 import { KEY_NAME, PROVIDER_NAME, byName, estimate, price, stuck, type Keys, type LabAgent, type LabPair, type LabResults, type LabRun, type LabScore, type Provider } from '@/lib/aitest';
 import { lab, useAgents, useLabOpen, useLanes, usePairs, useRuns } from '@/lib/aitestdata';
 import { comma, t, tp } from '@/lib/i18n';
-import { newId, sendPicked, shrinkPicked, type Prepared } from '@/lib/images';
+import { newId, shrinkPicked, type Prepared } from '@/lib/images';
 import { dropPicked } from '@/lib/keep';
 import { useNow } from '@/lib/now';
+import { QUEUED } from '@/lib/outbox';
 import { failDetail, failText } from '@/lib/store';
 
 type Part = 'photos' | 'agents' | 'results';
@@ -57,9 +59,11 @@ function Photos({ pairs }: { pairs: LabPair[] | null }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const left = pairs?.filter((p) => !p.marks).length || 0;
+  // Photos still on their way, or a delete that waits for a connection: not offered again meanwhile.
+  const sending = useLabWaiting(['addPairs'], null), deleting = useLabWaiting(['removePairs'], null);
   return (
     <>
-      {adding ? <AddPairs onDone={() => setAdding(false)} /> : (
+      {adding ? <AddPairs onDone={() => setAdding(false)} /> : sending ? <UploadRow j={sending} /> : (
         <Card>
           <T v="hint">{t('A pair is two photos of the same van from the same side: one from the pick-up, one from the drop-off. Mark the new damage yourself: that\'s what the agents are measured against.')}</T>
           <T v="hint">{t('Only add photos the company allowed you to use. They stay here until you delete them.')}</T>
@@ -78,7 +82,7 @@ function Photos({ pairs }: { pairs: LabPair[] | null }) {
           </View>
         </Pressable>
       ))}
-      {pairs?.length ? (
+      {deleting && !busy ? <Waiting j={deleting} /> : pairs?.length ? (
         <ConfirmButton small v="link" title={t('Delete all photos')} armedTitle={t('Tap again to delete')} loading={busy}
           onConfirm={async () => { setBusy(true); setErr(null); try { await lab.removeAllPairs(); } catch (e) { setErr(failText(e, 'Deleting the AI test photos')); } finally { setBusy(false); } }} />
       ) : null}
@@ -109,16 +113,15 @@ function AddPairs({ onDone }: { onDone: () => void }) {
   };
   const drop = (side: Side, i: number) => { dropPicked(sides[side][i]?.uri); setSides((x) => ({ ...x, [side]: x[side].filter((_, k) => k !== i) })); };
   const save = async () => {
-    setErr(null);
+    setErr(null); setStep(t('Sending…'));
     let done = 0;
     try {
-      for (; done < rows; done++) {
-        setStep(t('Uploading {done} of {total}', { done: done + 1, total: rows }));
-        const id = newId(), b = before[done], n = now[done];
-        await sendPicked([b.uri, n.uri], (i) => `lab/${id}/${i ? 'now' : 'before'}.jpg`);
-        // Pair by pair: what was sent stays when a later one fails.
-        await lab.addPairs([{ id, bw: b.w, bh: b.h, w: n.w, h: n.h }]);
-        dropPicked(b.uri); dropPicked(n.uri);
+      // Kept on the phone and sent from there, also when it takes longer than this page stays open. 50 pairs at a time:
+      // what was sent stays when a later part fails.
+      for (; done < rows; done += 50) {
+        const part = before.slice(done, done + 50).map((b, i) => ({ id: newId(), before: b, now: now[done + i] }));
+        await lab.addPairs(part);
+        part.forEach((p) => { dropPicked(p.before.uri); dropPicked(p.now.uri); });
       }
       onDone();
     } catch (e) {
@@ -133,7 +136,7 @@ function AddPairs({ onDone }: { onDone: () => void }) {
     return (
       <View style={{ flex: 1 }}>
         <Photo src={p.uri} style={{ width: '100%', aspectRatio: 4 / 3 }} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Remove photo {n}', { n: i + 1 })} onPress={() => drop(side, i)} disabled={!!step} hitSlop={6}
+        <Pressable accessibilityRole="button" accessibilityLabel={[side === 'before' ? t('Pick-up photos') : t('Drop-off photos'), t('Remove photo {n}', { n: i + 1 })].join(comma())} onPress={() => drop(side, i)} disabled={!!step} hitSlop={6}
           style={{ position: 'absolute', top: 4, right: 4, width: 32, height: 32, borderRadius: 16, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: '#fff', fontFamily: F.semi, fontSize: 15 }}>✕</Text>
         </Pressable>
@@ -143,7 +146,7 @@ function AddPairs({ onDone }: { onDone: () => void }) {
   return (
     <Card>
       <T v="h3">{t('Add photos')}</T>
-      <T v="hint">{t('Pick both sets in the same order. The first pick-up photo goes with the first drop-off photo.')}</T>
+      <T v="hint">{t('Each set is put in the order of its file names. The first pick-up photo goes with the first drop-off photo, so check that each row shows the same side.')}</T>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {([['before', t('Pick-up photos')], ['now', t('Drop-off photos')]] as [Side, string][]).map(([side, label]) => (
           <View key={side} style={{ flex: 1, gap: 6 }}>
@@ -170,6 +173,7 @@ const perM = (v: number) => `$${Number.isInteger(v) ? v : v.toFixed(Math.max(2, 
 
 function Agents({ agents, keys }: { agents: LabAgent[] | null; keys: Keys | null }) {
   const [adding, setAdding] = useState(false);
+  const saving = useLabWaiting(['saveAgent'], null);
   const missing = keys ? (Object.keys(PROVIDER_NAME) as Provider[]).filter((p) => !keys[p]) : [];
   return (
     <>
@@ -180,7 +184,7 @@ function Agents({ agents, keys }: { agents: LabAgent[] | null; keys: Keys | null
           {missing.map((p) => <T key={p} selectable>{PROVIDER_NAME[p]}: {KEY_NAME[p]}</T>)}
         </Card>
       ) : null}
-      {adding ? <AgentForm onDone={() => setAdding(false)} /> : <Button v="primary" title={t('Add an agent')} onPress={() => setAdding(true)} />}
+      {adding ? <AgentForm onDone={() => setAdding(false)} /> : saving ? <UploadRow j={saving} /> : <Button v="primary" title={t('Add an agent')} onPress={() => setAdding(true)} />}
       {!agents ? <NotYet /> : agents.map((a) => <AgentRow key={a.id} a={a} hasKey={!keys || keys[a.provider]} />)}
     </>
   );
@@ -192,6 +196,8 @@ function AgentRow({ a, hasKey }: { a: LabAgent; hasKey: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const run = async (what: string, fn: () => Promise<unknown>) => { setBusy(what); setErr(null); try { await fn(); } catch (e) { setErr(failText(e, `AI agent (${what})`)); } finally { setBusy(null); } };
+  // Switched, changed or removed without a connection: it waits, and nothing else is offered meanwhile.
+  const waiting = useLabWaiting(['saveAgent', 'switchAgent', 'removeAgent'], a.id);
   if (edit) return <AgentForm a={a} onDone={() => setEdit(false)} />;
   const good = a.check && !a.check.trouble;
   return (
@@ -202,17 +208,17 @@ function AgentRow({ a, hasKey }: { a: LabAgent; hasKey: boolean }) {
           <T v="small" selectable>{[PROVIDER_NAME[a.provider], a.model].join(comma())}</T>
           <T v="small">{t('{in} in, {out} out per million tokens', { in: perM(a.inPerM), out: perM(a.outPerM) })}</T>
         </View>
-        <Pressable accessibilityRole="switch" accessibilityLabel={a.name} accessibilityState={{ checked: a.on, busy: busy === 'switch' }} disabled={!!busy} onPress={() => run('switch', () => lab.switchAgent(a.id, !a.on))} hitSlop={8}
+        <Pressable accessibilityRole="switch" accessibilityLabel={a.name} aria-checked={a.on} aria-busy={busy === 'switch'} disabled={!!busy || !!waiting} onPress={() => run('switch', () => lab.switchAgent(a, !a.on))} hitSlop={8}
           style={{ width: 58, height: 34, borderRadius: 17, borderWidth: 2, borderColor: c.ink, backgroundColor: a.on ? c.ink : 'transparent', padding: 3, alignItems: a.on ? 'flex-end' : 'flex-start', justifyContent: 'center', opacity: busy === 'switch' ? 0.5 : 1 }}>
           <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: a.on ? c.paper : c.ink }} />
         </Pressable>
       </View>
       {!hasKey ? <Row><Pill v="amber" text={t('No key yet')} /></Row> : good ? <Row><Pill v="good" text={t('Works')} /></Row> : a.check ? <Trouble trouble={a.check.trouble} said={a.check.said} /> : null}
-      <Row>
+      {waiting && !busy ? <Waiting j={waiting} /> : <Row>
         <Button small title={t('Edit')} disabled={!!busy} onPress={() => setEdit(true)} />
-        {hasKey ? <Button small title={t('Try it')} disabled={!!busy} loading={busy === 'try'} onPress={() => run('try', () => lab.tryAgent(a.id))} /> : null}
-        <ConfirmButton small v="link" title={t('Remove')} armedTitle={t('Tap again to remove')} disabled={!!busy} onConfirm={() => run('remove', () => lab.removeAgent(a.id))} />
-      </Row>
+        {hasKey ? <Button small title={t('Try it')} disabled={!!busy} loading={busy === 'try'} onPress={() => run('try', () => lab.tryAgent(a))} /> : null}
+        <ConfirmButton small v="link" title={t('Remove')} armedTitle={t('Tap again to remove')} disabled={!!busy} onConfirm={() => run('remove', () => lab.removeAgent(a))} />
+      </Row>}
       {err ? <T v="hint" color={c.alert}>{err}</T> : null}
     </Card>
   );
@@ -274,6 +280,7 @@ function StartCard({ agents, pairs, onStart }: { agents: LabAgent[]; pairs: numb
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const ready = agents.length > 0 && pairs > 0;
+  const starting = useLabWaiting(['start'], null);
   const cost = estimate(agents, pairs * Number(times));
   return (
     <Card>
@@ -282,10 +289,10 @@ function StartCard({ agents, pairs, onStart }: { agents: LabAgent[]; pairs: numb
       <T v="medium">{t('Ask each agent')}</T>
       <Segmented<'1' | '3'> label={t('Ask each agent')} value={times} onChange={setTimes} options={[['1', t('Once')], ['3', t('3 times')]]} />
       <T v="hint">{ready ? t('About {cost}, more for agents that think first. All agents work at the same time.', { cost: usd(cost) }) : t('Mark at least one pair, and switch on at least one agent with a key.')}</T>
-      <Button v="primary" title={t('Start the test')} disabled={!ready} loading={busy} onPress={async () => {
+      {starting && !busy ? <UploadRow j={starting} bare /> : <Button v="primary" title={t('Start the test')} disabled={!ready} loading={busy} onPress={async () => {
         setBusy(true); setErr(null);
-        try { onStart((await lab.start(times === '3' ? 3 : 1)).id); } catch (e) { setErr(failText(e, 'Starting an AI test')); } finally { setBusy(false); }
-      }} />
+        try { const r = await lab.start(times === '3' ? 3 : 1); if (r !== QUEUED) onStart(r.id); } catch (e) { setErr(failText(e, 'Starting an AI test')); } finally { setBusy(false); }
+      }} />}
       {err ? <T v="hint" color={c.alert}>{err}</T> : null}
     </Card>
   );
@@ -312,6 +319,7 @@ function RunView({ run, pairs }: { run: LabRun; pairs: LabPair[] }) {
   const quiet = (lanes || []).some((l) => stuck(l, now));
   const open = (lanes || []).some((l) => l.failed || l.done < total);
   const name = (id: string) => run.agents.find((a) => a.id === id)?.name || id;
+  const waiting = useLabWaiting(['stop', 'resume'], run.id);
   const troubled = (lanes || []).filter((l) => l.trouble);
   return (
     <>
@@ -323,11 +331,11 @@ function RunView({ run, pairs }: { run: LabRun; pairs: LabPair[] }) {
         <T v="hint">{[fmtWhen(run.createdAt), tp(run.agents.length, '{n} agent', '{n} agents'), tp(run.tests.length, '{n} pair', '{n} pairs'), run.times > 1 ? t('3 times') : ''].filter(Boolean).join(comma())}</T>
         <T>{t('{done} of {total} answers, {cost} so far', { done, total: total * run.agents.length, cost: usd(cost) })}</T>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: c.rule, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, (done / Math.max(1, total * run.agents.length)) * 100)}%`, height: 8, backgroundColor: c.ink }} /></View>
-        {run.status === 'running' && !quiet ? <Button small title={t('Stop')} loading={busy} onPress={() => act(() => lab.stop(run.id), 'Stopping an AI test')} />
-          : open && lanes ? <Button small title={t('Ask again what has no answer')} loading={busy} onPress={() => act(() => lab.resume(run.id), 'Going on with an AI test')} /> : null}
+        {waiting && !busy ? <Waiting j={waiting} /> : run.status === 'running' && !quiet ? <Button small title={t('Stop')} loading={busy} onPress={() => act(() => lab.stop(run), 'Stopping an AI test')} />
+          : open && lanes ? <Button small title={t('Ask again what has no answer')} loading={busy} onPress={() => act(() => lab.resume(run), 'Going on with an AI test')} /> : null}
         {err ? <T v="hint" color={c.alert}>{err}</T> : null}
       </Card>
-      {res?.agents.some((x) => x.answers) ? <Board rows={res.agents} name={name} /> : null}
+      {res?.agents.some((x) => x.answers) ? <Board rows={res.agents} name={name} running={(id) => run.status === 'running' && !(lanes || []).some((l) => l.agentId === id && l.status !== 'running')} /> : null}
       {troubled.length ? (
         <Card>
           <T v="h3">{t('Without an answer')}</T>
@@ -357,10 +365,12 @@ function RunView({ run, pairs }: { run: LabRun; pairs: LabPair[] }) {
   );
 }
 
+/** Photos in a walk-around of a large van (lib/frames.ts; map 5.35). */
+const WALK = 16;
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–');
 
 /** All agents under each other, best first; a tap shows the rest of one agent's numbers. */
-function Board({ rows, name }: { rows: LabScore[]; name: (id: string) => string }) {
+function Board({ rows, name, running }: { rows: LabScore[]; name: (id: string) => string; running: (id: string) => boolean }) {
   const c = useColors();
   const [openId, setOpen] = useState<string | null>(null);
   const head = (x: string) => <T v="small" style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 15 }}>{x}</T>;
@@ -372,9 +382,9 @@ function Board({ rows, name }: { rows: LabScore[]; name: (id: string) => string 
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>{head(t('Damage found'))}{head(t('False alarms'))}{head(t('Time'))}{head(t('Cost per pair'))}</View>
       {rows.map((r, i) => (
         <View key={r.agentId} style={{ borderTopWidth: 1, borderColor: c.rule, paddingTop: 10, gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: openId === r.agentId }} accessibilityLabel={name(r.agentId)} onPress={() => setOpen((x) => (x === r.agentId ? null : r.agentId))} style={{ gap: 2 }}>
+          <Pressable accessibilityRole="button" aria-expanded={openId === r.agentId} accessibilityLabel={name(r.agentId)} onPress={() => setOpen((x) => (x === r.agentId ? null : r.agentId))} style={{ gap: 2 }}>
             <T v="medium">{r.answers ? `${i + 1}. ` : ''}{name(r.agentId)}</T>
-            {r.answers ? <View style={{ flexDirection: 'row', gap: 8 }}>{num(r.damages ? `${r.found}/${r.damages}` : '–')}{num(String(r.alarms))}{num(secs(r.ms))}{num(usd(r.cost / r.answers))}</View> : <T v="hint">{t('Without an answer')}</T>}
+            {r.answers ? <View style={{ flexDirection: 'row', gap: 8 }}>{num(r.damages ? `${r.found}/${r.damages}` : '–')}{num(String(r.alarms))}{num(secs(r.ms))}{num(usd(r.cost / r.answers))}</View> : <T v="hint">{running(r.agentId) ? t('Running') : t('Without an answer')}</T>}
           </Pressable>
           {openId === r.agentId && r.answers ? <Details r={r} /> : null}
         </View>
@@ -388,12 +398,12 @@ function Details({ r }: { r: LabScore }) {
   const per = r.answers ? r.cost / r.answers : null;
   const lines: [string, string, string][] = [
     [t('Damage found'), pct(r.found, r.damages), t('{a} of {b}', { a: r.found, b: r.damages })],
-    [t('False alarms'), r.answers ? ((r.alarms / r.answers) * 12).toFixed(1) : '–', t('per 12 photos')],
+    [t('False alarms'), r.answers ? ((r.alarms / r.answers) * WALK).toFixed(1) : '–', t('per walk-around of 16 photos')],
     [t('Undamaged pairs with a false alarm'), pct(r.cleanAlarmed, r.clean), t('{a} of {b}', { a: r.cleanAlarmed, b: r.clean })],
     [t('Time per pair'), secs(r.ms), t('median')],
     [t('The slowest 5 in 100'), secs(r.slow), ''],
-    [t('Cost per walk-around'), usd(per == null ? null : per * 12), tp(12, '{n} photo', '{n} photos')],
-    [t('Per van and month'), usd(per == null ? null : per * 12 * 52), t('at 2 walk-arounds a day, 26 days')],
+    [t('Cost per walk-around'), usd(per == null ? null : per * WALK), tp(WALK, '{n} photo', '{n} photos')],
+    [t('Per van and month'), usd(per == null ? null : per * WALK * 52), t('at 2 walk-arounds a day, 26 days')],
     [t('Cost of this test'), usd(r.cost), tp(r.answers, '{n} answer', '{n} answers')],
     ...(r.failed ? [[t('Without an answer'), String(r.failed), ''] as [string, string, string]] : []),
   ];
