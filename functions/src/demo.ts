@@ -12,6 +12,7 @@ import { splitNames } from './names';
 import { berlinMs } from './service';
 import { demoVin } from './vans';
 import { monthEnd } from './service';
+import { CLOSEUP_MS } from './closeups';
 
 /**
  * A demo company to try the app with: two stations, fleet managers, drivers, vans, walk-arounds and
@@ -317,8 +318,11 @@ export async function createDemo(uid: string, ownerName: string, email: string, 
     const ref = org.collection('checks').doc();
     const spots = await make(ref.id);
     const withCloseups = (spots as { closeups: string[] }[]).filter((p) => p.closeups.length).length;
+    // One still waiting goes to the manager by itself, like a real one.
+    if (status === 'checking') await db().doc(`closeupDue/${orgId}__${ref.id}`).set({ orgId, checkId: ref.id, at: when + CLOSEUP_MS });
     await ref.set({
       vehicleId: van.id, vehicleName: van.name, cls: van.cls, walkId, stationId: stationIds[van.st], createdAt: when, createdBy: by.id, createdByName: by.name,
+      ...(status === 'checking' ? { closeupBy: when + CLOSEUP_MS } : {}),
       status, submittedAt: status === 'checking' ? null : when + 6 * 60_000, review, reviewedAt: status === 'reviewed' ? when + 3 * 3600_000 : null,
       tier: 'default', model: 'demo', photos: 8, spots, notVisible: ['roof: too high to see'], missedNote: note, demo: true,
     });
@@ -352,7 +356,7 @@ export async function createDemo(uid: string, ownerName: string, email: string, 
       spot(id, 2, 'rear doors, lower edge', 'dent', 'dent', 0.33, null, null, 4),
     ]), null, 'Small crack in the right mirror glass'),
     // The driver is still at the van in Potsdam.
-    check(vans[6], w3, driverAt(6, T3), T3, 'checking', async (id) => Promise.all([
+    check(vans[6], w3, driverAt(6, T3), now - 10 * 60_000, 'checking', async (id) => Promise.all([
       spot(id, 0, 'left front wing', 'scratch', 'scratch', 0.66, null, null, 1),
       spot(id, 1, 'rear bumper', 'scuff', 'scuff', 0.38, 'reflection', null, 4),
     ])),

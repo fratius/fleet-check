@@ -961,6 +961,7 @@
  "Identify the type": "Prepoznaj vrstu",
  "Identifying": "Prepoznavanje",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Za prepoznavanje s fotografija potreban je Firebase backend. Dok se ne poveže, odaberite vrstu u nastavku.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Ako se ne pošalje do {time}, automatski ide voditelju voznog parka.",
  "If something happens": "Ako se nešto dogodi",
  "If they show damage, mark them to keep them until {date}.": "Ako se na njima vidi oštećenje, označite ih da se čuvaju do {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Kontakt uključen, cijeli zaslon na slici: brojač kilometara, baterija i sve kontrolne lampice. Bez bljeskalice.",
@@ -1336,6 +1337,7 @@
  "Nobody has this van.": "Ovaj kombi nitko nema.",
  "Nobody is waiting for approval.": "Nitko ne čeka odobrenje.",
  "Nobody matches {q}.": "Nitko ne odgovara {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Nitko nije poslao ovu provjeru u 30 minuta, pa je poslana automatski.",
  "Nobody to call is on record for this station. Call the office.": "Za ovu stanicu nema zabilježenog kontakta. Nazovite ured.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Nitko nije snimio fotografije izbliza u 30 minuta, pa su mjesta koja je AI pronašao otišla voditelju voznog parka bez njih.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Nitko nije snimio fotografije izbliza u 30 minuta, pa su mjesta otišla voditelju voznog parka bez njih.",
@@ -3421,6 +3423,11 @@
   "one": "{n} mjesto još nema fotografiju izbliza. Svejedno je možete poslati; voditelj odlučuje prema fotografijama.",
   "few": "{n} mjesta još nemaju fotografiju izbliza. Svejedno je možete poslati; voditelj odlučuje prema fotografijama.",
   "other": "{n} mjesta još nema fotografiju izbliza. Svejedno je možete poslati; voditelj odlučuje prema fotografijama."
+ },
+ "{n} spots not checked": {
+  "one": "{n} mjesto nije provjereno",
+  "few": "{n} mjesta nisu provjerena",
+  "other": "{n} mjesta nije provjereno"
  },
  "{n} spots to check": {
   "one": "{n} mjesto za provjeru",

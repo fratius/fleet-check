@@ -961,6 +961,7 @@
  "Identify the type": "Prepoznaj tip",
  "Identifying": "Prepoznavanje",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Prepoznavanje sa fotografija zahteva Firebase backend. Dok se ne poveže, izaberite tip ispod.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Ako se ne pošalje do {time}, automatski ide menadžeru voznog parka.",
  "If something happens": "Ako se nešto desi",
  "If they show damage, mark them to keep them until {date}.": "Ako se na njima vidi oštećenje, označite ih da se čuvaju do {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Kontakt uključen, ceo displej na slici: kilometar-sat, baterija i sve lampice upozorenja. Bez blica.",
@@ -1336,6 +1337,7 @@
  "Nobody has this van.": "Niko nema ovaj kombi.",
  "Nobody is waiting for approval.": "Niko ne čeka potvrdu.",
  "Nobody matches {q}.": "Niko ne odgovara {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Niko nije poslao ovu proveru u 30 minuta, pa je poslata automatski.",
  "Nobody to call is on record for this station. Call the office.": "Za ovu stanicu nije zabeležen niko koga možete pozvati. Pozovite kancelariju.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Niko nije snimio fotografije izbliza u 30 minuta, pa su mesta koja je AI pronašao otišla menadžeru voznog parka bez njih.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Niko nije snimio fotografije izbliza u 30 minuta, pa su mesta otišla menadžeru voznog parka bez njih.",
@@ -3421,6 +3423,11 @@
   "one": "{n} mesto još nema fotografiju izbliza. Ipak možete poslati; menadžer odlučuje na osnovu fotografija.",
   "few": "{n} mesta još nemaju fotografiju izbliza. Ipak možete poslati; menadžer odlučuje na osnovu fotografija.",
   "other": "{n} mesta još nema fotografiju izbliza. Ipak možete poslati; menadžer odlučuje na osnovu fotografija."
+ },
+ "{n} spots not checked": {
+  "one": "{n} mesto nije provereno",
+  "few": "{n} mesta nisu proverena",
+  "other": "{n} mesta nije provereno"
  },
  "{n} spots to check": {
   "one": "{n} mesto za proveru",

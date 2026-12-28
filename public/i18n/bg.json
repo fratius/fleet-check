@@ -939,6 +939,7 @@
  "Identify the type": "Разпознаване на типа",
  "Identifying": "Разпознаване",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Разпознаването от снимки изисква бекенд Firebase. Докато не е свързан, изберете типа по-долу.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Ако не бъде изпратена до {time}, отива автоматично при мениджъра на автопарка.",
  "If something happens": "Ако нещо се случи",
  "If they show damage, mark them to keep them until {date}.": "Ако показват щета, отбележете ги, за да се пазят до {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Запалването включено, целият дисплей в кадър: километраж, батерия и всички предупредителни лампи. Без светкавица.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Този бус не е при никого.",
  "Nobody is waiting for approval.": "Никой не чака одобрение.",
  "Nobody matches {q}.": "Никой не съвпада с {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Никой не изпрати тази проверка за 30 минути, затова тя беше изпратена автоматично.",
  "Nobody to call is on record for this station. Call the office.": "За тази станция няма записан човек за контакт. Обадете се в офиса.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Никой не направи снимки отблизо за 30 минути, затова местата, открити от ИИ, отидоха при мениджъра на автопарка без тях.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Никой не направи снимки отблизо за 30 минути, затова местата отидоха при мениджъра на автопарка без тях.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} място още няма снимка отблизо. Пак можете да изпратите проверката; мениджърът решава по снимките.",
   "other": "{n} места още нямат снимка отблизо. Пак можете да изпратите проверката; мениджърът решава по снимките."
+ },
+ "{n} spots not checked": {
+  "one": "{n} непроверено място",
+  "other": "{n} непроверени места"
  },
  "{n} spots to check": {
   "one": "{n} място за проверка",

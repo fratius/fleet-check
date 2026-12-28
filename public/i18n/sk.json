@@ -983,6 +983,7 @@
  "Identify the type": "Rozpoznať typ",
  "Identifying": "Rozpoznáva sa",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Rozpoznávanie z fotiek potrebuje backend Firebase. Kým nie je pripojený, vyberte typ nižšie.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Ak ju do {time} nikto neodošle, pôjde manažérovi flotily automaticky.",
  "If something happens": "Ak sa niečo stane",
  "If they show damage, mark them to keep them until {date}.": "Ak je na nich vidieť poškodenie, označte ich, aby sa uchovali do {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Zapaľovanie zapnuté, celý displej na fotke: tachometer, batéria a prípadné kontrolky. Bez blesku.",
@@ -1366,6 +1367,7 @@
  "Nobody has this van.": "Túto dodávku nikto nemá.",
  "Nobody is waiting for approval.": "Nikto nečaká na schválenie.",
  "Nobody matches {q}.": "Nikto nezodpovedá {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Túto kontrolu do 30 minút nikto neodoslal, takže sa odoslala automaticky.",
  "Nobody to call is on record for this station. Call the office.": "Pre túto stanicu nie je uložený nikto, komu zavolať. Zavolajte do kancelárie.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Nikto neurobil detaily do 30 minút, takže miesta, ktoré AI našla, išli manažérovi flotily bez nich.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Nikto neurobil detaily do 30 minút, takže miesta išli manažérovi flotily bez nich.",
@@ -3557,6 +3559,12 @@
   "few": "{n} miesta ešte nemajú detail. Aj tak to môžete odoslať; manažér rozhodne podľa fotiek.",
   "many": "{n} miesta ešte nemá detail. Aj tak to môžete odoslať; manažér rozhodne podľa fotiek.",
   "other": "{n} miest ešte nemá detail. Aj tak to môžete odoslať; manažér rozhodne podľa fotiek."
+ },
+ "{n} spots not checked": {
+  "one": "{n} nezkontrolované miesto",
+  "few": "{n} nezkontrolované miesta",
+  "many": "{n} nezkontrolovaného miesta",
+  "other": "{n} nezkontrolovaných miest"
  },
  "{n} spots to check": {
   "one": "{n} miesto na kontrolu",

@@ -318,6 +318,19 @@ a decision about what the app must do, so it goes in a pull request of its own t
   names, so they go on being compared with the walk-arounds before.
 - MUST 5.41 (23 Dec 2026, blind test) Every thin line of the Vito's and the Q3 Sportback's outlines ends on another line
   or leaves the picture; none stops beside one or turns back in.
+- MUST 5.44 (28 Dec 2026) A damage check started with "Check for damage" and not sent within 30 minutes is sent to the
+  fleet manager by itself and shows under "Decide" in Review. The app looks every 10 minutes, so it can take up to 40.
+- MUST 5.45 (28 Dec 2026) Until then, its page says by when it will be sent.
+- MUST 5.46 (28 Dec 2026) A check sent without close-ups says how many spots nobody checked, never that the AI found no
+  damage.
+- MUST 5.47 (28 Dec 2026) Checks that were already waiting, with their photos still kept, are sent the same way, the
+  sample one in demo companies included.
+- MUST 5.48 (28 Dec 2026) A check started with "Check for damage" notifies nobody, whether it is sent by hand or by
+  itself. The automatic pick-up and drop-off checks work as before.
+- MUST 5.50 (28 Dec 2026) Where a check is listed (on the van, on the walk-around), spots nobody has checked with
+  close-ups are never counted as "0 damage": it says how many spots are to check, or weren't checked.
+- LIMIT 5.49 (28 Dec 2026) On the test system nothing runs on a timer: a check whose 30 minutes are up stays where it
+  is. That's correct.
 
 ## 6. Review and the damage record
 

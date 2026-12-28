@@ -1027,6 +1027,7 @@
  "Identify the type": "تحديد النوع",
  "Identifying": "جارٍ التحديد",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "التحديد من الصور يحتاج إلى خادم Firebase. حتى يتم الاتصال، اختر النوع أدناه.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "إذا لم يُرسل قبل {time}، يُرسل إلى مدير الأسطول تلقائيًا.",
  "If something happens": "في حال حدوث شيء",
  "If they show damage, mark them to keep them until {date}.": "إذا ظهر فيها ضرر، فضع عليها علامة الضرر لتُحفظ حتى {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "الإشعال يعمل، والشاشة كاملة في الصورة: عداد المسافة والبطارية وأي أضواء تحذير. بدون فلاش.",
@@ -1426,6 +1427,7 @@
  "Nobody has this van.": "هذا الفان ليس مع أحد.",
  "Nobody is waiting for approval.": "لا أحد بانتظار القبول.",
  "Nobody matches {q}.": "لا أحد يطابق {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "لم يرسل أحد هذا الفحص خلال 30 دقيقة، لذا أُرسل تلقائيًا.",
  "Nobody to call is on record for this station. Call the office.": "لا يوجد في السجل مَن يمكن الاتصال به لهذه المحطة. اتصل بالمكتب.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "لم يلتقط أحد صورًا مقرّبة خلال 30 دقيقة، لذا أُرسلت المواضع التي وجدها الذكاء الاصطناعي إلى مدير الأسطول بدونها.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "لم يلتقط أحد صورًا مقرّبة خلال 30 دقيقة، لذا أُرسلت المواضع إلى مدير الأسطول بدونها.",
@@ -3829,6 +3831,14 @@
   "few": "{n} نقاط بلا صورة مقرّبة بعد. يمكنك الإرسال رغم ذلك؛ المدير يقرر من الصور.",
   "many": "{n} نقطة بلا صورة مقرّبة بعد. يمكنك الإرسال رغم ذلك؛ المدير يقرر من الصور.",
   "other": "{n} نقطة بلا صورة مقرّبة بعد. يمكنك الإرسال رغم ذلك؛ المدير يقرر من الصور."
+ },
+ "{n} spots not checked": {
+  "zero": "لا نقاط غير مفحوصة",
+  "one": "نقطة واحدة لم تُفحص",
+  "two": "نقطتان لم تُفحصا",
+  "few": "{n} نقاط لم تُفحص",
+  "many": "{n} نقطة لم تُفحص",
+  "other": "{n} نقطة لم تُفحص"
  },
  "{n} spots to check": {
   "zero": "لا نقاط للفحص",

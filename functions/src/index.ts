@@ -29,6 +29,7 @@ import { CLASSES, CLASS_IDS, DAMAGE_TYPES, VERDICTS, dashPrompt, dashSchema, fin
 import { FIRST_RUN, cleanMedia, keepUntil, thisMonthsRun } from './media';
 import { vanName } from './vans';
 import { moveVanRecords } from './vanmove';
+import { CLOSEUP_MS } from './closeups';
 import { damageLogFor, modelOf, planReading, tourNumbers, type Fuel, type Refuel, type TourDoc, type TourEnd } from './fleetlog';
 import { DRIVER_FIELDS, VAN_FIELDS, cleanFields, docPrompt, docSchema } from './documents';
 import {
@@ -386,16 +387,20 @@ export const findDamage = onCallOnce('findDamage', opts(300), async (req) => {
   const ref = db().collection(`orgs/${orgId}/checks`).doc();
   await pool(spots, 4, async (s, i) => { s.refPath = await save(`orgs/${orgId}/checks/${ref.id}/ref${i + 1}.jpg`, await refCrop(originals[s.photo], s.box)); });
 
+  const createdAt = Date.now();
   const check = {
     // Who ran it, and whose photos they are (the damage is found by them: lib/damage.ts), by account id only:
     // drivers of the station read checks (names.ts).
-    vehicleId: w.vehicleId, vehicleName: w.vehicleName, cls: w.cls, walkId, createdAt: Date.now(), createdBy: uid, walkBy: w.createdBy || null,
+    vehicleId: w.vehicleId, vehicleName: w.vehicleName, cls: w.cls, walkId, createdAt, createdBy: uid, walkBy: w.createdBy || null,
     stationId: w.stationId || null, status: spots.length ? 'checking' : 'submitted',
-    submittedAt: spots.length ? null : Date.now(), review: null,
+    submittedAt: spots.length ? null : createdAt, review: null,
+    // Not sent within CLOSEUP_MS, it goes to the fleet manager by itself (closeupSweep), like the comparison's checks.
+    closeupBy: spots.length ? createdAt + CLOSEUP_MS : null,
     tier, model: MODELS[tier].id, photos: photos.length, spots, notVisible: [...notVisible].slice(0, 6), missedNote: '',
   };
   const b = db().batch();
   b.set(ref, check);
+  if (spots.length) b.set(db().doc(`closeupDue/${orgId}__${ref.id}`), { orgId, checkId: ref.id, at: createdAt + CLOSEUP_MS });
   b.set(usageRef(orgId, ref.id), {
     checkId: ref.id, stationId: check.stationId, createdAt: check.createdAt, tier, model: check.model,
     pass1: usage, pass2: null, serverMs: Date.now() - t0, prepMs, spotMs: {},
@@ -470,14 +475,15 @@ function needPhotoTaker(who: Who, takenBy: string | null | undefined) {
 const takerOf = (k: { walkBy?: string | null; createdBy?: string | null }) => (k.walkBy !== undefined ? k.walkBy : k.createdBy);
 
 /**
- * The comparison's check from the person at the van to the fleet manager. how: 'closeups' (only when every spot has
- * a close-up answer other than unclear), 'sent' (they sent it), 'late' (nobody took close-ups within CLOSEUP_MS).
- * The managers get a notification when there's damage: in a close-up, or where no close-up says otherwise. Returns
+ * A check from the person at the van to the fleet manager. how: 'closeups' (only when every spot has a close-up
+ * answer other than unclear), 'sent' (they sent it), 'late' (not sent within CLOSEUP_MS). For the comparison's
+ * checks the managers get a notification when there's damage: in a close-up, or where no close-up says otherwise.
+ * A check started by hand comes here only when 'late', and nobody is told, as when it's sent by hand. Returns
  * whether it was sent now.
  */
 async function sendCompareCheck(orgId: string, checkId: string, by: string | null, how: 'closeups' | 'sent' | 'late'): Promise<boolean> {
   const cref = db().doc(`orgs/${orgId}/checks/${checkId}`);
-  type K = { spots: Spot[]; stationId?: string | null; status?: string; walkId: string; walkBy?: string | null; vehicleId: string; vehicleName: string };
+  type K = { spots: Spot[]; stationId?: string | null; status?: string; auto?: string; walkId: string; walkBy?: string | null; vehicleId: string; vehicleName: string };
   const k = await db().runTransaction(async (tx) => {
     const cur = await tx.get(cref);
     const d = cur.data() as K | undefined;
@@ -493,6 +499,7 @@ async function sendCompareCheck(orgId: string, checkId: string, by: string | nul
     return d;
   });
   if (!k) return false;
+  if (k.auto !== 'compare') return true;
   const dmg = k.spots.filter((p) => p.verdict?.verdict === 'damage'
     || ((!p.verdict || ['skipped', 'unclear'].includes(String(p.verdict.verdict))) && p.cmp?.verdict === 'damage')).length;
   const vanDoc = (await db().doc(`orgs/${orgId}/vehicles/${k.vehicleId}`).get()).data() as { name?: string; plate?: string } | undefined;
@@ -509,7 +516,7 @@ async function sendCompareCheck(orgId: string, checkId: string, by: string | nul
   return true;
 }
 
-/** Every 10 minutes: the comparison's checks whose close-ups didn't come within CLOSEUP_MS go to the manager. */
+/** Every 10 minutes: the checks not sent within CLOSEUP_MS (the comparison's and those started by hand) go to the manager. */
 async function sendDueCloseups(now: number, orgId?: string) {
   let q = db().collection('closeupDue').where('at', '<=', now).limit(200);
   if (orgId) q = db().collection('closeupDue').where('orgId', '==', orgId).where('at', '<=', now).limit(200);
@@ -558,6 +565,7 @@ export const submitCheck = onCallOnce('submitCheck', { timeoutSeconds: 30, secre
       spots: d.spots.map((p) => (p.verdict ? p : { ...p, verdict: skipped })),
       status: 'submitted', submittedAt: Date.now(), submittedBy: who.uid, missedNote: note,
     });
+    tx.delete(db().doc(`closeupDue/${who.orgId}__${checkId}`));
   });
   // The comparison's check: sent on (the managers hear about damage), with the note.
   if (auto) {
@@ -585,12 +593,11 @@ const compareOn = (org: { aiCompare?: unknown } | undefined) => !!org && org.aiC
 const cmpCheckId = (walkId: string) => `cmp-${walkId}`;
 /** A run marked running for longer than this died (the function was stopped): it can run again. */
 const CMP_STALE_MS = 15 * 60_000;
-/**
+/*
  * The driver's part (product owner, 2026-11-22): after a pick-up or drop-off with photos, whoever took them is told the
  * result: nothing new, the van's starting point, or spots to take close-ups of. The close-ups (checked by Opus) and
  * the check then go to the station's fleet managers; without close-ups after CLOSEUP_MS it goes to them by itself.
  */
-const CLOSEUP_MS = 30 * 60_000;
 /**
  * The walk-around is a pick-up or drop-off only once the handover step (pickUpVan, dropOffVan, addHandoverPhotos)
  * marked it, just after it was saved. The app says one follows (forHandover): the comparison waits that long for it.

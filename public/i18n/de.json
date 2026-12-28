@@ -939,6 +939,7 @@
  "Identify the type": "Typ erkennen",
  "Identifying": "Wird erkannt",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Erkennen per Foto braucht das Firebase-Backend. Bis es verbunden ist, wähle den Typ unten.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Wird sie nicht bis {time} gesendet, geht sie automatisch an den Flottenmanager.",
  "If something happens": "Wenn etwas passiert",
  "If they show damage, mark them to keep them until {date}.": "Wenn darauf ein Schaden zu sehen ist, markiere sie, damit sie bis zum {date} aufbewahrt werden.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Zündung an, die ganze Anzeige im Bild: Kilometerstand, Batterie und eventuelle Warnleuchten. Kein Blitz.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Niemand hat diesen Transporter.",
  "Nobody is waiting for approval.": "Niemand wartet auf Bestätigung.",
  "Nobody matches {q}.": "Niemand passt zu {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Niemand hat diese Prüfung innerhalb von 30 Minuten gesendet, deshalb wurde sie automatisch gesendet.",
  "Nobody to call is on record for this station. Call the office.": "Für diese Station ist niemand zum Anrufen hinterlegt. Ruf im Büro an.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Niemand hat innerhalb von 30 Minuten Nahaufnahmen gemacht, deshalb gingen die Stellen, die die KI gefunden hat, ohne sie an deinen Flottenmanager.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Niemand hat innerhalb von 30 Minuten Nahaufnahmen gemacht, deshalb gingen die Stellen ohne sie an deinen Flottenmanager.",
@@ -3290,6 +3292,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} Stelle hat noch keine Nahaufnahme. Du kannst trotzdem senden; der Manager entscheidet anhand der Fotos.",
   "other": "{n} Stellen haben noch keine Nahaufnahme. Du kannst trotzdem senden; der Manager entscheidet anhand der Fotos."
+ },
+ "{n} spots not checked": {
+  "one": "{n} Stelle nicht geprüft",
+  "other": "{n} Stellen nicht geprüft"
  },
  "{n} spots to check": {
   "one": "{n} Stelle zu prüfen",

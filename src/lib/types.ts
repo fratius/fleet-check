@@ -765,9 +765,9 @@ export interface Check {
   refAt?: number | null;
   notCompared?: CmpGap[];
   /**
-   * A pick-up or drop-off (product owner, 2026-11-22): the driver who took the photos takes close-ups of the spots
-   * until closeupBy, then the check goes to the fleet managers (status 'checking' until then). submittedBy: who sent
-   * it (null: it went by itself after closeupBy); sentLate: it went by itself; noCloseups: without any close-ups.
+   * A check waiting at the van (status 'checking'): a pick-up's or drop-off's (product owner, 2026-11-22), and since
+   * 2026-12-28 one started with "Check for damage". Not sent by closeupBy, it goes to the fleet managers by itself.
+   * submittedBy: who sent it (null: it went by itself); sentLate: it went by itself; noCloseups: without any close-ups.
    */
   closeupBy?: number | null;
   submittedBy?: string | null;

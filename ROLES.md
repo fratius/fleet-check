@@ -437,6 +437,10 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
   the driver who took the photos, and the station's managers and owners, add close-ups or send the check on
   (`needCloseupTaker`); a driver never approves or rejects damage. Any other walk-around (not a handover) goes
   straight to the managers as before, and nobody else is told.
+- **A check started with "Check for damage" goes by itself too (product owner, 2026-12-28).** Not sent within 30
+  minutes (`closeupDue`, the same sweep), it reaches the station's managers as it is, its spots without a close-up
+  marked not checked. Nobody is notified, as when it is sent by hand. Checks already waiting were given their time
+  once, by Deploy (`functions/scripts/check-times.cjs`), except those whose photos are deleted.
 - **Who sees what:** owners and the station's managers see on each walk-around how the comparison went (`cmp`,
   written only by the server: running, first, nothing new, spots to review, not compared and why, or didn't finish)
   and can run it again when it failed, or for a walk-around taken before it started (`compareWalk`). Drivers see

@@ -16,6 +16,7 @@ import { sameDay } from '@/lib/says';
 import { useReviewQueue } from '@/lib/reviewqueue';
 import { JoinRow } from '@/components/joins';
 import { BUY_NAME, WaitingCard, buyState, buyTitle, flagText, litresText } from '@/components/buy';
+import { uncheckedSpots } from '@/lib/damage';
 import { comma, fmtTime, fwd, loc, t, tp } from '@/lib/i18n';
 import { routineName } from '@/components/routines';
 import { vanName } from '@/lib/vans';
@@ -155,11 +156,14 @@ export default function ReviewQueue() {
                     const n = k.spots.filter((p) => ((auto && p.cmp?.verdict) || p.verdict?.verdict) === 'damage').length;
                     const shot = auto ? k.spots.filter((p) => p.closeups?.length) : [];
                     const shotN = shot.filter((p) => p.verdict?.verdict === 'damage').length;
+                    // Spots nobody checked aren't "no damage": the row says how many.
+                    const blind = uncheckedSpots(k);
                     const note = facts(k.missedNote ? t('Note from the driver') : '',
                       shot.length ? (shotN ? tp(shotN, 'Close-ups: {n} damage', 'Close-ups: {n} damages') : t('Close-ups: no damage')) : auto && k.closeupBy ? t('No close-ups') : '');
                     return (
                       <Item key={k.id} first={i === 0} title={checkTitle(k)} note={note} onPress={() => router.push(`/check/${k.id}`)}
-                        line={facts(n ? tp(n, '{n} new damage', '{n} new damages') : auto ? t('AI comparison: not sure') : t('AI found no damage'),
+                        line={facts(n ? tp(n, '{n} new damage', '{n} new damages') : auto ? t('AI comparison: not sure') : blind ? '' : t('AI found no damage'),
+                          blind ? tp(blind, '{n} spot not checked', '{n} spots not checked') : '',
                           t('waiting {time}', { time: dur(now - (k.submittedAt || k.createdAt)) }), where(k.stationId))} />
                     );
                   })}

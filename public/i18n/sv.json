@@ -939,6 +939,7 @@
  "Identify the type": "Identifiera typen",
  "Identifying": "Identifierar",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Identifiering från foton kräver Firebase-backend. Välj typen nedan tills det är anslutet.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Skickas den inte senast {time} går den automatiskt till flottchefen.",
  "If something happens": "Om något händer",
  "If they show damage, mark them to keep them until {date}.": "Om de visar en skada kan du markera dem, så sparas de till {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Tändningen på, hela displayen i bild: vägmätare, batteri och eventuella varningslampor. Ingen blixt.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Ingen har den här skåpbilen.",
  "Nobody is waiting for approval.": "Ingen väntar på godkännande.",
  "Nobody matches {q}.": "Ingen matchar {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Ingen skickade den här kontrollen inom 30 minuter, så den skickades automatiskt.",
  "Nobody to call is on record for this station. Call the office.": "Det finns ingen kontaktperson registrerad för den här stationen. Ring kontoret.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Ingen tog närbilder inom 30 minuter, så ställena AI:n hittade gick till din flottchef utan dem.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Ingen tog närbilder inom 30 minuter, så ställena gick till din flottchef utan dem.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} punkt har ingen närbild än. Du kan ändå skicka in den; chefen avgör utifrån fotona.",
   "other": "{n} punkter har ingen närbild än. Du kan ändå skicka in den; chefen avgör utifrån fotona."
+ },
+ "{n} spots not checked": {
+  "one": "{n} punkt inte kontrollerad",
+  "other": "{n} punkter inte kontrollerade"
  },
  "{n} spots to check": {
   "one": "{n} punkt att kontrollera",

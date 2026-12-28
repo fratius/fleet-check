@@ -983,6 +983,7 @@
  "Identify the type": "Nustatyti tipą",
  "Identifying": "Nustatoma",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Tipui nustatyti iš nuotraukų reikia Firebase serverio. Kol jis neprijungtas, pasirinkite tipą žemiau.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Jei iki {time} jis nebus išsiųstas, automatiškai pateks autoparko vadybininkui.",
  "If something happens": "Jei kas nutiktų",
  "If they show damage, mark them to keep them until {date}.": "Jei matyti apgadinimas, pažymėkite, kad būtų saugoma iki {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Degimas įjungtas, visas ekranas kadre: odometras, baterija ir visos įspėjamosios lemputės. Be blykstės.",
@@ -1366,6 +1367,7 @@
  "Nobody has this van.": "Šio furgono niekas neturi.",
  "Nobody is waiting for approval.": "Niekas nelaukia patvirtinimo.",
  "Nobody matches {q}.": "Niekas neatitinka {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Per 30 minučių niekas neišsiuntė šio patikrinimo, todėl jis išsiųstas automatiškai.",
  "Nobody to call is on record for this station. Call the office.": "Šiai stočiai nenurodyta, kam skambinti. Skambinkite į biurą.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Per 30 minučių niekas nenufotografavo stambių planų, todėl DI rastos vietos nuėjo parko vadovui be jų.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Per 30 minučių niekas nenufotografavo stambių planų, todėl vietos nuėjo parko vadovui be jų.",
@@ -3557,6 +3559,12 @@
   "few": "{n} vietos dar neturi nuotraukų iš arti. Vis tiek galite siųsti – vadybininkas spręs pagal nuotraukas.",
   "many": "{n} vietos dar neturi nuotraukų iš arti. Vis tiek galite siųsti – vadybininkas spręs pagal nuotraukas.",
   "other": "{n} vietų dar neturi nuotraukų iš arti. Vis tiek galite siųsti – vadybininkas spręs pagal nuotraukas."
+ },
+ "{n} spots not checked": {
+  "one": "{n} vieta nepatikrinta",
+  "few": "{n} vietos nepatikrintos",
+  "many": "{n} vietos nepatikrinta",
+  "other": "{n} vietų nepatikrinta"
  },
  "{n} spots to check": {
   "one": "Reikia patikrinti {n} vietą",

@@ -939,6 +939,7 @@
  "Identify the type": "Αναγνώριση τύπου",
  "Identifying": "Γίνεται αναγνώριση",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Η αναγνώριση από φωτογραφίες χρειάζεται το backend του Firebase. Μέχρι να συνδεθεί, επιλέξτε τον τύπο παρακάτω.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Αν δεν σταλεί έως τις {time}, θα πάει αυτόματα στον υπεύθυνο στόλου.",
  "If something happens": "Αν συμβεί κάτι",
  "If they show damage, mark them to keep them until {date}.": "Αν φαίνεται ζημιά, σημειώστε τη, ώστε να διατηρηθούν έως τις {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Ανοιχτή ανάφλεξη, ολόκληρη η οθόνη στην εικόνα: χιλιομετρητής, μπαταρία και τυχόν προειδοποιητικές λυχνίες. Χωρίς φλας.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Κανείς δεν έχει αυτό το βαν.",
  "Nobody is waiting for approval.": "Κανείς δεν περιμένει έγκριση.",
  "Nobody matches {q}.": "Κανείς δεν ταιριάζει με {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Κανείς δεν έστειλε αυτόν τον έλεγχο μέσα σε 30 λεπτά, οπότε στάλθηκε αυτόματα.",
  "Nobody to call is on record for this station. Call the office.": "Δεν έχει καταχωριστεί κανείς για κλήση σε αυτόν τον σταθμό. Καλέστε το γραφείο.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Κανείς δεν τράβηξε κοντινές λήψεις μέσα σε 30 λεπτά, οπότε τα σημεία που βρήκε η AI πήγαν στον διαχειριστή στόλου χωρίς αυτές.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Κανείς δεν τράβηξε κοντινές λήψεις μέσα σε 30 λεπτά, οπότε τα σημεία πήγαν στον διαχειριστή στόλου χωρίς αυτές.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} σημείο δεν έχει ακόμη κοντινή φωτογραφία. Μπορείτε να στείλετε τον έλεγχο· ο υπεύθυνος αποφασίζει από τις φωτογραφίες.",
   "other": "{n} σημεία δεν έχουν ακόμη κοντινή φωτογραφία. Μπορείτε να στείλετε τον έλεγχο· ο υπεύθυνος αποφασίζει από τις φωτογραφίες."
+ },
+ "{n} spots not checked": {
+  "one": "{n} σημείο δεν ελέγχθηκε",
+  "other": "{n} σημεία δεν ελέγχθηκαν"
  },
  "{n} spots to check": {
   "one": "{n} σημείο για έλεγχο",

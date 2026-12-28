@@ -3926,3 +3926,129 @@ test('A11: the companies\' damage comparison still asks Haiku first, then Opus, 
   assert.match(compare, /ask<Record<string, unknown>>\(key, 'complex'/);
   assert.doesNotMatch(compare, /labAgents|labTests|labRuns|askAgent/);
 });
+
+/* ---------- Damage checks started by hand get the 30 minutes too (product owner, 2026-12-28; A1–A5) ---------- */
+
+const HT = {};
+/** Its own company: an owner, a fleet manager and a driver with their phones, one van per test. */
+async function handWorld() {
+  if (HT.org) return HT;
+  HT.cr = await appCreator('Timo Sweeper');
+  HT.own = await person('Theda Timer');
+  const org = doc(collection(HT.own.db, 'orgs'));
+  await setDoc(org, { name: 'Timer DSP', createdBy: HT.own.uid, createdAt: Date.now(), stationsReady: true });
+  await setDoc(doc(HT.own.db, 'orgs', org.id, 'members', HT.own.uid), { role: 'owner', stationIds: [], email: '', name: 'Theda Timer', joinedAt: Date.now() });
+  const station = doc(collection(HT.own.db, 'orgs', org.id, 'stations'));
+  await setDoc(station, { name: 'DTM1', code: 'DTM1', createdAt: Date.now() });
+  const join = async (name, role) => {
+    const { invites } = await HT.own.call('createInvite', { orgId: org.id, role, stationId: station.id, count: 1 });
+    const p = await person(name);
+    const [firstName, lastName] = name.split(' ');
+    await p.call('acceptInvite', { token: invites[0].token, details: { firstName, lastName, phone: '+49 151 9', transporterId: role === 'driver' ? 'HT1' : '' } });
+    return p;
+  };
+  HT.mgr = await join('Tilo Timermanager', 'manager');
+  HT.drv = await join('Tabea Timerdriver', 'driver');
+  HT.ph = { mgr: await phoneOf(HT.mgr, 'ht-mgr'), drv: await phoneOf(HT.drv, 'ht-drv') };
+  HT.st = station.id;
+  HT.org = org.id;
+  return HT;
+}
+/** A driver's "Check for damage" on photos of a new van. */
+async function handCheck(plate, by = 'drv') {
+  const van = doc(collection(HT.own.db, 'orgs', HT.org, 'vehicles'));
+  await setDoc(van, { name: '', plate, cls: 'van', stationId: HT.st, createdAt: Date.now(), createdBy: HT.own.uid });
+  const walkId = await photos(HT[by], HT.org, { id: van.id, name: plate, stationId: HT.st }, { real: true });
+  const r = await HT[by].call('findDamage', { orgId: HT.org, walkId, tier: 'quick' });
+  assert.equal(r.spots.length, 1);
+  return r.checkId;
+}
+const htCheck = async (id) => (await adminDb().doc(`orgs/${HT.org}/checks/${id}`).get()).data();
+const htDue = async (id) => (await adminDb().doc(`closeupDue/${HT.org}__${id}`).get()).data();
+const htSweep = (ahead) => HT.cr.call('closeupSweepNow', { orgId: HT.org, now: Date.now() + ahead });
+const htClose = async (p, id) => {
+  const path = `orgs/${HT.org}/checks/${id}/spot1_1_${Math.random().toString(36).slice(2, 8)}.jpg`;
+  await uploadBytes(ref(p.st, path), jpeg(), { contentType: 'image/jpeg' });
+  return p.call('checkSpot', { orgId: HT.org, checkId: id, spot: 0, closeups: [path], tier: 'quick' });
+};
+
+test('A1: a check started with "Check for damage" and not sent within 30 minutes is sent to the fleet manager by itself', async () => {
+  await handWorld();
+  const untouched = await handCheck('HT 1');
+  const k0 = await htCheck(untouched);
+  assert.equal(k0.status, 'checking');
+  assert.equal(k0.closeupBy, k0.createdAt + 30 * 60_000, 'the check says when it goes');
+  assert.equal((await htDue(untouched))?.at, k0.closeupBy);
+  // One with its close-up taken but never sent goes too.
+  const shot = await handCheck('HT 2');
+  await htClose(HT.drv, shot);
+  assert.equal((await htCheck(shot)).status, 'checking');
+  // Not before the 30 minutes are up.
+  await htSweep(29 * 60_000);
+  assert.equal((await htCheck(untouched)).status, 'checking');
+  assert.equal((await htSweep(31 * 60_000)).sent, 2);
+  const k = await htCheck(untouched);
+  assert.equal(k.status, 'submitted');
+  assert.equal(k.submittedBy, null);
+  assert.equal(k.sentLate, true);
+  assert.equal(k.noCloseups, true);
+  assert.equal(k.spots[0].verdict.verdict, 'skipped');
+  const s = await htCheck(shot);
+  assert.equal(s.status, 'submitted');
+  assert.equal(s.noCloseups, false);
+  assert.equal(s.spots[0].verdict.verdict, 'damage', 'the close-up\'s answer stays');
+  assert.equal(await htDue(untouched), undefined);
+  assert.equal((await htSweep(31 * 60_000)).sent, 0, 'sent once');
+});
+
+test('A5: sending by itself notifies nobody, and sending by hand works as before and stops the timer', async () => {
+  await handWorld();
+  const late = await handCheck('HT 3');
+  const hand = await handCheck('HT 4');
+  await htClose(HT.drv, late);  // the made-up AI calls every close-up damage: still no notification
+  await HT.drv.call('submitCheck', { orgId: HT.org, checkId: hand, missedNote: 'dent at the back' });
+  assert.equal(await htDue(hand), undefined, 'the timer stops when it is sent by hand');
+  await htSweep(31 * 60_000);
+  assert.equal((await htCheck(late)).status, 'submitted');
+  const h = await htCheck(hand);
+  assert.equal(h.submittedBy, HT.drv.uid);
+  assert.equal(h.missedNote, 'dent at the back');
+  assert.equal(h.sentLate, undefined);
+  await new Promise((r) => setTimeout(r, 4000));
+  for (const [who, ph] of Object.entries(HT.ph)) assert.deepEqual(ph.notes().filter((m) => [`/check/${late}`, `/check/${hand}`].includes(m.url)), [], who);
+});
+
+test('A4: checks already waiting are sent after the next deploy, not the ones whose photos are gone; new demo companies\' sample check has its time', async () => {
+  await handWorld();
+  const now = Date.now();
+  const base = { vehicleId: 'old-van', vehicleName: 'HT 9', cls: 'van', walkId: 'old-walk', stationId: HT.st, createdBy: HT.drv.uid, walkBy: HT.drv.uid,
+    status: 'checking', submittedAt: null, review: null, tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '',
+    spots: [{ photo: 0, photoLabel: 'Front', box: [0.3, 0.3, 0.5, 0.5], panel: 'front bumper', type: 'scratch', sizeCm: 6, conf: 0.7, mightBe: null, closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null }] };
+  const put = async (id, extra) => { await adminDb().doc(`orgs/${HT.org}/checks/${id}`).set({ ...base, createdAt: now - 3 * 3600_000, ...extra }); };
+  // As checks started by hand were written before: waiting, with no time.
+  await put('old-stuck', {});
+  await put('old-young', { createdAt: now - 5 * 60_000 });
+  await put('old-gone', { mediaDeletedAt: now - 3600_000 });
+  const deploy = () => execFileSync(process.execPath, [new URL('../functions/scripts/check-times.cjs', import.meta.url).pathname],
+    { env: { ...process.env, FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || `${HOST}:8080`, PROJECT: cfg.projectId }, encoding: 'utf8' });
+  assert.match(deploy(), /\d+ waiting check/);
+  await htSweep(60_000);
+  assert.equal((await htCheck('old-stuck')).status, 'submitted');
+  const young = await htCheck('old-young');
+  assert.equal(young.status, 'checking', 'a young one keeps its 30 minutes');
+  assert.equal(young.closeupBy, young.createdAt + 30 * 60_000);
+  assert.equal((await htCheck('old-gone')).status, 'checking');
+  assert.equal(await htDue('old-gone'), undefined);
+  assert.match(deploy(), /No companies to change/, 'once per company');
+  // A demo company made from now on: its sample check still waits at first, and goes by itself like a real one.
+  const { orgId } = await HT.cr.call('createDemoCompany', { fresh: true });
+  const waiting = (await adminDb().collection(`orgs/${orgId}/checks`).where('status', '==', 'checking').get()).docs;
+  assert.equal(waiting.length, 1);
+  const d = waiting[0].data();
+  assert.ok(d.closeupBy > Date.now() && d.closeupBy <= d.createdAt + 30 * 60_000, `${d.closeupBy - d.createdAt}`);
+  assert.equal((await adminDb().doc(`closeupDue/${orgId}__${waiting[0].id}`).get()).data()?.at, d.closeupBy);
+});
+
+test('timer for checks: put things back (the phones)', async () => {
+  for (const ph of Object.values(HT.ph || {})) await ph.close();
+});

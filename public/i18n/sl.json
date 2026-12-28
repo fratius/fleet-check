@@ -983,6 +983,7 @@
  "Identify the type": "Prepoznaj vrsto",
  "Identifying": "Prepoznavanje",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Prepoznavanje s fotografij potrebuje zaledje Firebase. Dokler ni povezano, izberite vrsto spodaj.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Če do {time} ni poslano, gre samodejno vodji voznega parka.",
  "If something happens": "Če se kaj zgodi",
  "If they show damage, mark them to keep them until {date}.": "Če je na njih vidna poškodba, jih označite, da se hranijo do {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Vklopljen kontakt, cel zaslon na sliki: števec kilometrov, baterija in morebitne opozorilne lučke. Brez bliskavice.",
@@ -1366,6 +1367,7 @@
  "Nobody has this van.": "Tega kombija nima nihče.",
  "Nobody is waiting for approval.": "Nihče ne čaka na potrditev.",
  "Nobody matches {q}.": "Nihče ne ustreza {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Tega preverjanja v 30 minutah ni nihče poslal, zato je bilo poslano samodejno.",
  "Nobody to call is on record for this station. Call the office.": "Za to postajo ni vpisanega kontakta. Pokličite pisarno.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Nihče ni posnel bližnjih posnetkov v 30 minutah, zato so mesta, ki jih je našel UI, šla k vodji voznega parka brez njih.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Nihče ni posnel bližnjih posnetkov v 30 minutah, zato so mesta šla k vodji voznega parka brez njih.",
@@ -3557,6 +3559,12 @@
   "two": "{n} mesti še nimata bližnjega posnetka. Vseeno lahko pošljete; vodja odloči na podlagi fotografij.",
   "few": "{n} mesta še nimajo bližnjega posnetka. Vseeno lahko pošljete; vodja odloči na podlagi fotografij.",
   "other": "{n} mest še nima bližnjega posnetka. Vseeno lahko pošljete; vodja odloči na podlagi fotografij."
+ },
+ "{n} spots not checked": {
+  "one": "{n} mesto ni preverjeno",
+  "two": "{n} mesti nista preverjeni",
+  "few": "{n} mesta niso preverjena",
+  "other": "{n} mest ni preverjenih"
  },
  "{n} spots to check": {
   "one": "{n} mesto za preverjanje",

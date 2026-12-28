@@ -983,6 +983,7 @@
  "Identify the type": "Rozpoznaj typ",
  "Identifying": "Rozpoznawanie",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Rozpoznawanie ze zdjęć wymaga backendu Firebase. Do czasu połączenia wybierz typ poniżej.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Jeśli nie zostanie wysłana do {time}, trafi automatycznie do kierownika floty.",
  "If something happens": "Gdy coś się stanie",
  "If they show damage, mark them to keep them until {date}.": "Jeśli widać na nich uszkodzenie, oznacz je, aby zachować je do {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Zapłon włączony, cały wyświetlacz w kadrze: licznik kilometrów, bateria i ewentualne kontrolki. Bez lampy błyskowej.",
@@ -1366,6 +1367,7 @@
  "Nobody has this van.": "Nikt nie ma tej furgonetki.",
  "Nobody is waiting for approval.": "Nikt nie czeka na zatwierdzenie.",
  "Nobody matches {q}.": "Nikt nie pasuje do {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Nikt nie wysłał tej kontroli w ciągu 30 minut, więc została wysłana automatycznie.",
  "Nobody to call is on record for this station. Call the office.": "Dla tej stacji nie zapisano nikogo do kontaktu. Zadzwoń do biura.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Nikt nie zrobił zbliżeń w ciągu 30 minut, więc miejsca znalezione przez AI trafiły do kierownika floty bez nich.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Nikt nie zrobił zbliżeń w ciągu 30 minut, więc miejsca trafiły do kierownika floty bez nich.",
@@ -3557,6 +3559,12 @@
   "few": "{n} miejsca nie mają jeszcze zbliżenia. Mimo to możesz wysłać; kierownik zdecyduje na podstawie zdjęć.",
   "many": "{n} miejsc nie ma jeszcze zbliżenia. Mimo to możesz wysłać; kierownik zdecyduje na podstawie zdjęć.",
   "other": "{n} miejsca nie ma jeszcze zbliżenia. Mimo to możesz wysłać; kierownik zdecyduje na podstawie zdjęć."
+ },
+ "{n} spots not checked": {
+  "one": "{n} miejsce niesprawdzone",
+  "few": "{n} miejsca niesprawdzone",
+  "many": "{n} miejsc niesprawdzonych",
+  "other": "{n} miejsca niesprawdzonego"
  },
  "{n} spots to check": {
   "one": "{n} miejsce do sprawdzenia",

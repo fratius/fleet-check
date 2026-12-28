@@ -961,6 +961,7 @@
  "Identify the type": "Identifier le type",
  "Identifying": "Identification",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "L’identification par photos nécessite le backend Firebase. En attendant, choisissez le type ci-dessous.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "S’il n’est pas envoyé avant {time}, il part automatiquement au gestionnaire de flotte.",
  "If something happens": "En cas de problème",
  "If they show damage, mark them to keep them until {date}.": "Si elles montrent des dégâts, marquez-les pour les conserver jusqu’au {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Contact mis, tout l’écran dans l’image : compteur kilométrique, batterie et voyants éventuels. Sans flash.",
@@ -1336,6 +1337,7 @@
  "Nobody has this van.": "Personne n’a ce fourgon.",
  "Nobody is waiting for approval.": "Personne n’attend de validation.",
  "Nobody matches {q}.": "Personne ne correspond à {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Personne n’a envoyé ce contrôle dans les 30 minutes, il a donc été envoyé automatiquement.",
  "Nobody to call is on record for this station. Call the office.": "Aucun contact à appeler n’est enregistré pour cette station. Appelez le bureau.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Personne n’a pris de gros plans dans les 30 minutes, les endroits trouvés par l’IA sont donc allés à votre gestionnaire de flotte sans eux.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Personne n’a pris de gros plans dans les 30 minutes, les endroits sont donc allés à votre gestionnaire de flotte sans eux.",
@@ -3421,6 +3423,11 @@
   "one": "{n} zone n’a pas encore de gros plan. Vous pouvez quand même envoyer ; le gestionnaire décide à partir des photos.",
   "many": "{n} zones n’ont pas encore de gros plan. Vous pouvez quand même envoyer ; le gestionnaire décide à partir des photos.",
   "other": "{n} zones n’ont pas encore de gros plan. Vous pouvez quand même envoyer ; le gestionnaire décide à partir des photos."
+ },
+ "{n} spots not checked": {
+  "one": "{n} zone non vérifiée",
+  "many": "{n} zones non vérifiées",
+  "other": "{n} zones non vérifiées"
  },
  "{n} spots to check": {
   "one": "{n} zone à vérifier",

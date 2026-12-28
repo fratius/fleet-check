@@ -939,6 +939,7 @@
  "Identify the type": "Türü tanı",
  "Identifying": "Tanınıyor",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Fotoğraflardan tanıma için Firebase arka ucu gerekir. Bağlanana kadar türü aşağıdan seçin.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "{time} saatine kadar gönderilmezse filo yöneticisine otomatik olarak gider.",
  "If something happens": "Bir şey olursa",
  "If they show damage, mark them to keep them until {date}.": "Hasar görünüyorsa, {date} tarihine kadar saklanması için işaretleyin.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Kontak açık, göstergenin tamamı görüntüde: kilometre sayacı, batarya ve varsa uyarı lambaları. Flaş kullanmayın.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Bu panelvan kimsede değil.",
  "Nobody is waiting for approval.": "Onay bekleyen kimse yok.",
  "Nobody matches {q}.": "{q} ile eşleşen kimse yok.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Bu kontrolü 30 dakika içinde kimse göndermedi, bu yüzden otomatik olarak gönderildi.",
  "Nobody to call is on record for this station. Call the office.": "Bu istasyon için kayıtlı aranacak kimse yok. Ofisi arayın.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Kimse 30 dakika içinde yakın çekim yapmadı, bu yüzden yapay zekânın bulduğu yerler filo yöneticinize onlarsız gitti.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Kimse 30 dakika içinde yakın çekim yapmadı, bu yüzden yerler filo yöneticinize onlarsız gitti.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} noktanın henüz yakın çekimi yok. Yine de gönderebilirsiniz; yönetici fotoğraflara bakarak karar verir.",
   "other": "{n} noktanın henüz yakın çekimi yok. Yine de gönderebilirsiniz; yönetici fotoğraflara bakarak karar verir."
+ },
+ "{n} spots not checked": {
+  "one": "{n} nokta kontrol edilmedi",
+  "other": "{n} nokta kontrol edilmedi"
  },
  "{n} spots to check": {
   "one": "Kontrol edilecek {n} nokta",

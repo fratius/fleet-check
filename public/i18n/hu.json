@@ -939,6 +939,7 @@
  "Identify the type": "Típus felismerése",
  "Identifying": "Felismerés",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "A fotók alapján történő felismeréshez Firebase backend kell. Amíg nincs csatlakoztatva, válaszd ki lent a típust.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Ha {time} előtt nem küldik el, automatikusan a flottamenedzserhez kerül.",
  "If something happens": "Ha valami történik",
  "If they show damage, mark them to keep them until {date}.": "Ha sérülés látszik rajtuk, jelöld meg őket, hogy eddig megmaradjanak: {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Gyújtás bekapcsolva, a teljes kijelző a képen: kilométeróra, akkumulátor és az esetleges figyelmeztető lámpák. Vaku nélkül.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Ez a furgon senkinél sincs.",
  "Nobody is waiting for approval.": "Senki sem vár jóváhagyásra.",
  "Nobody matches {q}.": "Senki sem illeszkedik erre: {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Senki sem küldte el ezt az ellenőrzést 30 percen belül, ezért automatikusan elment.",
  "Nobody to call is on record for this station. Call the office.": "Ehhez az állomáshoz nincs megadva hívható személy. Hívd az irodát.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Senki sem készített közelképet 30 percen belül, ezért az MI által talált helyek nélkülük kerültek a flottamenedzserhez.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Senki sem készített közelképet 30 percen belül, ezért a helyek nélkülük kerültek a flottamenedzserhez.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} pontról még nincs közelkép. Így is elküldheted; a menedzser a fotók alapján dönt.",
   "other": "{n} pontról még nincs közelkép. Így is elküldheted; a menedzser a fotók alapján dönt."
+ },
+ "{n} spots not checked": {
+  "one": "{n} pont nincs ellenőrizve",
+  "other": "{n} pont nincs ellenőrizve"
  },
  "{n} spots to check": {
   "one": "{n} ellenőrizendő pont",

@@ -939,6 +939,7 @@
  "Identify the type": "شناسایی نوع",
  "Identifying": "در حال شناسایی",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "شناسایی از روی عکس به بک‌اند Firebase نیاز دارد. تا وقتی وصل نشده، نوع را از پایین انتخاب کنید.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "اگر تا {time} ارسال نشود، خودکار برای مدیر ناوگان فرستاده می‌شود.",
  "If something happens": "اگر اتفاقی بیفتد",
  "If they show damage, mark them to keep them until {date}.": "اگر آسیبی در آن‌ها دیده می‌شود، با علامت آسیب آن‌ها را تا {date} نگه دارید.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "سوئیچ روشن، کل نمایشگر در تصویر: کیلومترشمار، باتری و هر چراغ هشدار. بدون فلاش.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "این ون دست کسی نیست.",
  "Nobody is waiting for approval.": "کسی در انتظار تأیید نیست.",
  "Nobody matches {q}.": "هیچ‌کس با {q} مطابقت ندارد.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "کسی این بررسی را در ۳۰ دقیقه نفرستاد، پس خودکار ارسال شد.",
  "Nobody to call is on record for this station. Call the office.": "برای این ایستگاه شماره‌ای برای تماس ثبت نشده است. با دفتر تماس بگیرید.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "کسی در ۳۰ دقیقه عکس نزدیک نگرفت، پس نقاطی که هوش مصنوعی یافت بدون آن‌ها نزد مدیر ناوگان رفت.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "کسی در ۳۰ دقیقه عکس نزدیک نگرفت، پس نقاط بدون آن‌ها نزد مدیر ناوگان رفت.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} نقطه هنوز عکس نزدیک ندارد. باز هم می‌توانید آن را بفرستید؛ مدیر از روی عکس‌ها تصمیم می‌گیرد.",
   "other": "{n} نقطه هنوز عکس نزدیک ندارد. باز هم می‌توانید آن را بفرستید؛ مدیر از روی عکس‌ها تصمیم می‌گیرد."
+ },
+ "{n} spots not checked": {
+  "one": "{n} نقطه بررسی نشد",
+  "other": "{n} نقطه بررسی نشد"
  },
  "{n} spots to check": {
   "one": "{n} نقطه برای بررسی",

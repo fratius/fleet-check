@@ -961,6 +961,7 @@
  "Identify the type": "Identifică tipul",
  "Identifying": "Se identifică",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Identificarea din fotografii are nevoie de backendul Firebase. Până se conectează, alege tipul mai jos.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Dacă nu e trimisă până la {time}, ajunge automat la managerul de flotă.",
  "If something happens": "Dacă se întâmplă ceva",
  "If they show damage, mark them to keep them until {date}.": "Dacă se văd avarii, marchează-le ca să se păstreze până la {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Contactul pus, tot afișajul în imagine: kilometrajul, bateria și eventualii martori de avertizare. Fără bliț.",
@@ -1336,6 +1337,7 @@
  "Nobody has this van.": "Nimeni nu are această dubă.",
  "Nobody is waiting for approval.": "Nimeni nu așteaptă aprobarea.",
  "Nobody matches {q}.": "Nimeni nu corespunde cu {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Nimeni n-a trimis verificarea în 30 de minute, așa că a fost trimisă automat.",
  "Nobody to call is on record for this station. Call the office.": "Nu e înregistrat nimeni de sunat pentru această stație. Sună la birou.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Nimeni n-a făcut prim-planuri în 30 de minute, așa că zonele găsite de AI au ajuns la managerul tău de flotă fără ele.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Nimeni n-a făcut prim-planuri în 30 de minute, așa că zonele au ajuns la managerul tău de flotă fără ele.",
@@ -3427,6 +3429,11 @@
   "one": "{n} zonă nu are încă prim-plan. Poți trimite totuși; managerul decide după fotografii.",
   "few": "{n} zone nu au încă prim-plan. Poți trimite totuși; managerul decide după fotografii.",
   "other": "{n} de zone nu au încă prim-plan. Poți trimite totuși; managerul decide după fotografii."
+ },
+ "{n} spots not checked": {
+  "one": "{n} zonă neverificată",
+  "few": "{n} zone neverificate",
+  "other": "{n} de zone neverificate"
  },
  "{n} spots to check": {
   "one": "{n} zonă de verificat",

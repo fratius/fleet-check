@@ -939,6 +939,7 @@
  "Identify the type": "Genkend typen",
  "Identifying": "Genkender",
  "Identifying from photos needs the Firebase backend. Until it's connected, pick the type below.": "Genkendelse ud fra billeder kræver Firebase-backenden. Indtil den er forbundet, så vælg typen nedenfor.",
+ "If it isn't sent by {time}, it goes to the fleet manager automatically.": "Hvis det ikke er sendt senest {time}, går det automatisk til flådelederen.",
  "If something happens": "Hvis der sker noget",
  "If they show damage, mark them to keep them until {date}.": "Hvis de viser skade, kan du markere dem, så de gemmes til {date}.",
  "Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.": "Tændingen slået til, hele displayet i billedet: kilometertæller, batteri og eventuelle advarselslamper. Ingen blitz.",
@@ -1306,6 +1307,7 @@
  "Nobody has this van.": "Ingen har denne varebil.",
  "Nobody is waiting for approval.": "Ingen venter på godkendelse.",
  "Nobody matches {q}.": "Ingen passer til {q}.",
+ "Nobody sent this within 30 minutes, so it was sent automatically.": "Ingen sendte dette tjek inden for 30 minutter, så det blev sendt automatisk.",
  "Nobody to call is on record for this station. Call the office.": "Der er ingen kontaktperson registreret for denne station. Ring til kontoret.",
  "Nobody took close-ups within 30 minutes, so the spots the AI found went to your fleet manager without them.": "Ingen tog nærbilleder inden for 30 minutter, så de steder, AI'en fandt, gik til din flådeleder uden dem.",
  "Nobody took close-ups within 30 minutes, so the spots went to your fleet manager without them.": "Ingen tog nærbilleder inden for 30 minutter, så stederne gik til din flådeleder uden dem.",
@@ -3285,6 +3287,10 @@
  "{n} spots have no close-up yet. You can still send it; the manager decides from the photos.": {
   "one": "{n} punkt har endnu ikke et nærbillede. Du kan stadig sende det; lederen beslutter ud fra billederne.",
   "other": "{n} punkter har endnu ikke et nærbillede. Du kan stadig sende det; lederen beslutter ud fra billederne."
+ },
+ "{n} spots not checked": {
+  "one": "{n} punkt ikke tjekket",
+  "other": "{n} punkter ikke tjekket"
  },
  "{n} spots to check": {
   "one": "{n} punkt at tjekke",

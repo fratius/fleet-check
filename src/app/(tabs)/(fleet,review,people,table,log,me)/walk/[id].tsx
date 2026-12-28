@@ -1,10 +1,11 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { CompareCard, DriverCompareCard } from '@/components/compare';
 import { KeepCard, useMediaGone } from '@/components/keep';
 import { Button, Card, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
+import { openSpots, uncheckedSpots } from '@/lib/damage';
 import { comma, t, tp } from '@/lib/i18n';
 import { usePageWidth } from '@/lib/layout';
 import { useWhoDid } from '@/lib/names';
@@ -24,6 +25,8 @@ export default function WalkScreen() {
   // Older walk-arounds (linked from a van's history) and any opened by a link aren't among the ones the app keeps
   // loaded: asked for at once, so a refusal shows within seconds (blind test, cause 5).
   const [older, setOlder] = useState<Walkaround | null | undefined>(undefined);
+  // A double tap opens one check, not two (blind test, 28 Dec 2026; MUST 14.4).
+  const openedAt = useRef(0);
   const offline = useOffline();
   const orgId = s.org?.id;
   useEffect(() => {
@@ -59,17 +62,23 @@ export default function WalkScreen() {
       {s.mode === 'firebase' && (gone(w.mediaDeletedAt) || !(s.runs(w.stationId) || s.tryOut || (!!s.user && w.createdBy === s.user.uid))) ? null : s.mode === 'firebase' ? (
         <View style={{ backgroundColor: '#E2FF1C', borderRadius: 4, padding: 14, gap: 8 }}>
           <Button v="primary" wide title={checks.length ? t('Check for damage again') : t('Check for damage')}
-            onPress={() => router.push({ pathname: '/check/[id]', params: { id: 'new', walk: w.id } })} />
+            onPress={() => {
+              if (Date.now() - openedAt.current < 1000) return;
+              openedAt.current = Date.now();
+              router.push({ pathname: '/check/[id]', params: { id: 'new', walk: w.id } });
+            }} />
           <T v="medium" color="#000" style={{ fontSize: 14 }}>{t('The AI marks possible damage, then asks for close-ups of each spot.')}</T>
         </View>
       ) : <T v="hint">{t('Damage checks need the Firebase backend.')}</T>}
       {checks.map((k) => {
         const dmg = k.spots.filter((p) => p.verdict?.verdict === 'damage').length;
+        const open = dmg ? 0 : openSpots(k);
+        const unchecked = !open ? '' : k.status === 'checking' ? tp(open, '{n} spot to check', '{n} spots to check') : tp(open, '{n} spot not checked', '{n} spots not checked');
         return (
           <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
             <T v="h3">{k.auto ? tp(k.spots.length, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review')
-              : tp(k.spots.length, 'Check: {n} spot, {dmg} damage', 'Check: {n} spots, {dmg} damage', { dmg })}</T>
-            <T v="hint">{[s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? t('{cost} est.', { cost: usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) }) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma())}</T>
+              : unchecked ? t('Damage check') + comma() + unchecked : tp(k.spots.length, 'Check: {n} spot, {dmg} damage', 'Check: {n} spots, {dmg} damage', { dmg })}</T>
+            <T v="hint">{[s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? t('{cost} est.', { cost: usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) }) : '', !unchecked && uncheckedSpots(k) ? tp(uncheckedSpots(k), '{n} spot not checked', '{n} spots not checked') : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma())}</T>
           </Pressable>
         );
       })}
