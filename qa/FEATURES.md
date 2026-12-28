@@ -325,9 +325,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
   its new 3D model at once, also while it loads and without a connection. The old drawing of a van is gone everywhere on
   this page, for good, also for a moment. This ends 6.8 and the last sentence of 6.7.
 - MUST 6.11 (27 Dec 2026, product owner) Every vehicle that has its own model shows it, long versions in their length,
-  with its own number plate front and rear. Own models: Mercedes-Benz Sprinter, eSprinter and Vito; Ford Transit and
-  Transit Custom; VW Crafter, Transporter, Caddy, Amarok and Golf; Fiat Ducato; Renault Master, Trafic and Kangoo;
-  Peugeot Expert; Citroën Berlingo; Iveco Daily; Rivian EDV; Audi Q3 Sportback; Suzuki Ignis.
+  with its own number plate front and rear. Own models: Mercedes-Benz Sprinter, eSprinter and Vito; Ford Transit,
+  Transit Custom and Transit Connect (from 2024); VW Crafter, Transporter (until 2024, and the new one from 2025),
+  ID. Buzz Cargo, Caddy, Amarok and Golf; Fiat Ducato; Renault Master, Trafic and Kangoo; Peugeot Expert; Citroën
+  Berlingo; Iveco Daily as a van and with a box; Rivian EDV; Audi Q3 Sportback; Suzuki Ignis.
 - MUST 6.12 (27 Dec 2026, product owner) Turning, zooming and the numbered damage dots work on every vehicle as 6.7 says,
   and each dot sits on the model where the damage is.
 - MUST 6.13 (27 Dec 2026, product owner) While the model loads, or when it can't (no connection, an old phone), Front,

@@ -24,6 +24,9 @@ test('A2: the vehicles in the app today get their own model, long versions too',
     ['large_van_long', 'Renault', 'Master', 'master-l4'], ['large_van', 'Renault', 'Master', 'master-long'], ['large_van', 'Fiat', 'Ducato', 'ducato'], ['large_van', 'Ford', 'Transit', 'transit'],
     ['large_van', 'Volkswagen', 'Crafter', 'crafter'], ['midsize_van', 'Mercedes-Benz', 'Vito', 'vito'], ['step_van', 'Rivian', 'EDV 700', 'edv-long'], ['box_truck', 'Iveco', 'Daily', 'dailybox'],
     ['suv', 'Audi', 'Q3 Sportback', 'q3-sportback'],
+    // The four that were still missing (A7): the Daily as a van, the Transit Connect, the ID. Buzz and the new Transporter.
+    ['large_van', 'Iveco', 'Daily', 'daily'], ['large_van_long', 'IVECO', 'eDaily 35S14', 'daily-long'], ['compact_van', 'Ford', 'Transit Connect', 'connect'], ['compact_van', 'Ford', 'Transit Connect', 'connect-long', { lengthM: 4.87 }],
+    ['midsize_van', 'Volkswagen', 'ID. Buzz Cargo', 'buzz'], ['compact_van', 'VW', 'ID.Buzz', 'buzz'], ['midsize_van', 'VW', 'ID Buzz Cargo Pro', 'buzz'], ['midsize_van', 'VW', 'Transporter', 'transporter', { modelYear: 2025 }], ['midsize_van', 'VW', 'eTransporter', 'transporter-long', { firstReg: '2026-02-01', lengthM: 5.45 }],
     // However the maker's name is typed, and with an engine or a number behind it.
     ['large_van', 'MERCEDES', 'SPRINTER 317 CDI', 'sprinter-rwd'], ['compact_van', 'Citroen', 'berlingo', 'berlingo'], ['compact_van', 'CITROËN', 'ë-Berlingo', 'berlingo'], ['large_van', 'Ford', 'E-Transit 350', 'transit'],
     // Its length on record goes first, then what the name says.
@@ -39,7 +42,7 @@ test('A7: any other vehicle shows the model closest in size and shape, and its n
     ['midsize_van', 'Hyundai', 'Staria', 'vito ~ Mercedes-Benz Vito'], ['box_truck', 'MAN', 'TGE', 'dailybox ~ Iveco Daily'], ['step_van', 'Ford', 'E-450', 'edv-long ~ Rivian EDV 700'],
     // The same van under another name has another front; one with seats has windows all round.
     ['large_van', 'Peugeot', 'Boxer', 'ducato ~ Fiat Ducato'], ['large_van_long', 'Citroën', 'Jumper', 'ducato-long ~ Fiat Ducato'], ['midsize_van', 'Opel', 'Vivaro', 'expert ~ Peugeot Expert'],
-    ['compact_van', 'Mercedes-Benz', 'eCitan', 'kangoo ~ Renault Kangoo'], ['midsize_van', 'Ford', 'Tourneo Custom', 'custom ~ Ford Transit Custom'], ['midsize_van', 'Mercedes-Benz', 'V-Klasse', 'vito ~ Mercedes-Benz Vito'],
+    ['compact_van', 'Mercedes-Benz', 'eCitan', 'kangoo ~ Renault Kangoo'], ['midsize_van', 'Ford', 'Tourneo Custom', 'custom ~ Ford Transit Custom'], ['compact_van', 'Ford', 'Tourneo Connect', 'connect ~ Ford Transit Connect'], ['midsize_van', 'VW', 'ID. Buzz Pro', 'buzz ~ VW ID. Buzz Cargo'], ['midsize_van', 'VW', 'Caravelle', 'transporter ~ VW Transporter', { modelYear: 2026 }], ['midsize_van', 'VW', 'Multivan T7', 't6 ~ VW Transporter'], ['midsize_van', 'Mercedes-Benz', 'V-Klasse', 'vito ~ Mercedes-Benz Vito'],
     // Nobody said what it is.
     ['large_van', '', '', 'sprinter-rwd ~ Mercedes-Benz Sprinter'], ['large_van_long', null, null, 'sprinter-long ~ Mercedes-Benz Sprinter'],
   ]) assert.equal(shown(cls, make, model, extra), what, `${cls} ${make} ${model} ${JSON.stringify(extra || {})}`);
@@ -52,6 +55,8 @@ test('A7: another generation of the same vehicle is told by its year, and the pi
     ['midsize_van', 'Ford', 'Transit Custom', { modelYear: 2019 }, 'custom ~ Ford Transit Custom 2024+'], ['compact_van', 'VW', 'Caddy', { firstReg: '2017-05-09' }, 'caddy ~ VW Caddy 2021+'],
     // The model year goes before the first registration (a van can be registered long after it was built).
     ['midsize_van', 'VW', 'Transporter', { modelYear: 2023, firstReg: '2025-01-10' }, 't6 ='],
+    // Two generations with one name have a model each; nobody knows the year: the one there are more of.
+    ['midsize_van', 'VW', 'Transporter', { modelYear: 2024 }, 't6 ='], ['midsize_van', 'VW', 'Transporter', { modelYear: 2025 }, 'transporter ='], ['midsize_van', 'VW', 'Transporter', {}, 't6 ='], ['compact_van', 'Ford', 'Transit Connect', { modelYear: 2018 }, 'connect ~ Ford Transit Connect 2024+'],
     // One name, two makers' vans: the year says which.
     ['large_van', 'Opel', 'Movano', { modelYear: 2019 }, 'master-long ~ Renault Master'], ['large_van', 'Opel', 'Movano', { modelYear: 2023 }, 'ducato ~ Fiat Ducato'],
     ['midsize_van', 'Opel', 'Vivaro', { modelYear: 2017 }, 'trafic ~ Renault Trafic'], ['midsize_van', 'Opel', 'Vivaro', { modelYear: 2021 }, 'expert ~ Peugeot Expert'],

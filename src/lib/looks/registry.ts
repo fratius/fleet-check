@@ -9,12 +9,17 @@ import { VITO } from '../exact/vito';
 import { AMAROK } from './amarok';
 import { BERLINGO } from './berlingo';
 import { BERLINGO_LONG } from './berlingo-long';
+import { BUZZ } from './buzz';
 import { CADDY } from './caddy';
 import { CADDY_LONG } from './caddy-long';
+import { CONNECT } from './connect';
+import { CONNECT_LONG } from './connect-long';
 import { CRAFTER } from './crafter';
 import { CRAFTER_LONG } from './crafter-long';
 import { CUSTOM } from './custom';
 import { CUSTOM_LONG } from './custom-long';
+import { DAILY } from './daily';
+import { DAILY_LONG } from './daily-long';
 import { DAILYBOX } from './dailybox';
 import { DUCATO } from './ducato';
 import { DUCATO_L2 } from './ducato-l2';
@@ -40,6 +45,8 @@ import { TRAFIC_LONG } from './trafic-long';
 import { TRANSIT } from './transit';
 import { TRANSIT_LONG } from './transit-long';
 import { TRANSITBOX } from './transitbox';
+import { TRANSPORTER } from './transporter';
+import { TRANSPORTER_LONG } from './transporter-long';
 import { whichModel, yearOf } from './which';
 
 /**
@@ -53,12 +60,16 @@ const KINDS: Record<string, Kind> = {
   crafter: { of: [CRAFTER, CRAFTER_LONG], l: [5.99, 5.99, 5.99, 6.84, 7.39] },
   ducato: { of: [DUCATO_L2, DUCATO, DUCATO_LONG], usual: 1, l: [4.96, 5.41, 6.0, 6.36] },
   master: { of: [MASTER, MASTER_LONG, MASTER_L4], usual: 1, l: [5.08, 5.58, 6.23, 6.88] },
+  daily: { of: [DAILY, DAILY_LONG], l: [5.04, 5.65, 6.05, 7.23, 7.63] },
   vito: { of: [VITO] },
   custom: { of: [CUSTOM, CUSTOM_LONG], l: [5.05, 5.45] },
   t6: { of: [T6, T6_LONG], l: [4.9, 5.3] },
+  transporter: { of: [TRANSPORTER, TRANSPORTER_LONG], l: [5.05, 5.45] },
+  buzz: { of: [BUZZ] },
   trafic: { of: [TRAFIC, TRAFIC_LONG], l: [5.0, 5.4] },
   expert: { of: [EXPERT, EXPERT_LONG], l: [4.61, 4.98, 5.33] },
   caddy: { of: [CADDY, CADDY_LONG], l: [4.5, 4.85] },
+  connect: { of: [CONNECT, CONNECT_LONG], l: [4.5, 4.85] },
   berlingo: { of: [BERLINGO, BERLINGO_LONG], l: [4.4, 4.75] },
   kangoo: { of: [KANGOO, KANGOO_LONG], l: [4.49, 4.91] },
   edv: { of: [EDV, EDV_LONG], usual: 1 },
