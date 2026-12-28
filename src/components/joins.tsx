@@ -9,7 +9,7 @@ import type { JoinRequest } from '@/lib/types';
 
 /**
  * A driver who signed up with the driver link and waits: who they are, and Approve or Reject. On People and in
- * Review's "Sign-ups" (fix plan 6.2). Owners decide for every station, a station's fleet managers for theirs (ROLES.md).
+ * Review under "Decide" (fix plan 6.2). Owners decide for every station, a station's fleet managers for theirs (ROLES.md).
  */
 export function JoinRow({ r, first, showStation }: { r: JoinRequest; first: boolean; showStation: boolean }) {
   const s = useSession();

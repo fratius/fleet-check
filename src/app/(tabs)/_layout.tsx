@@ -43,7 +43,7 @@ export default function TabsLayout() {
   // On a computer the menu is a column at the side (lib/layout.ts).
   const rail = useRail();
   const staff = s.staff;
-  // The badge: what needs the fleet manager, the sum of the counted chips on the Review tab (lib/reviewqueue.ts).
+  // The badge: what needs the fleet manager, the number on Review's "To do" (lib/reviewqueue.ts).
   const toReview = useReviewQueue().badge;
   // The driver's badge: a van they were given that still needs its pick-up video or photos.
   const toFilm = s.assignments.filter((a) => a.end == null && a.driverId === s.user?.uid && needsPickup(a, s.videos, s.walks, s.vehicles.find((v) => v.id === a.vehicleId))).length;

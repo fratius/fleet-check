@@ -9,7 +9,7 @@ import { N_, t } from './i18n';
 import { newId } from './images';
 import { freeBytes } from './keep';
 import { netKind, retrying } from './net';
-import type { AccountCompany, Assignment, BillingConfig, BillingStarted, OfferInput, Org, BuyKind, Check, CheckUsage, CmpSummary, Compare, DashValues, Purchase, ReceiptRead, DriverRecord, IdentifyResult, Incident, Tour, VehicleCosts, VehicleDetails, DriverLink, Invite, InvitePeek, JoinDetails, Role, Routine, RoutineDone, RoutineHow, RoutineTodo, Scan, ServiceAppointment, Spot, Station, Tier, Usage, Vehicle, Verdict, Video, Walkaround } from './types';
+import type { AccountCompany, Assignment, BillingConfig, BillingStarted, OfferInput, Org, BuyKind, Check, CheckUsage, CmpSummary, Compare, DashValues, Purchase, ReceiptRead, DriverRecord, IdentifyResult, Incident, Tour, VehicleCosts, VehicleDetails, DriverLink, Invite, InvitePeek, JoinDetails, Role, Routine, ReviewDone, RoutineDone, RoutineHow, RoutineTodo, Scan, ServiceAppointment, Spot, Station, Tier, Usage, Vehicle, Verdict, Video, Walkaround } from './types';
 
 export interface Coll<T extends { id: string }> {
   /** `fromCache`: only what this phone has (no connection yet), not confirmed by the server. */
@@ -32,7 +32,10 @@ const WRITE_TITLE: Record<string, string> = {
   vehicles: N_('A change to a van'), vehicleDetails: N_('A change to van details'), vehicleCosts: N_('A change to van costs'),
   driverRecords: N_('A change to a driver record'), incidents: N_('An incident'), checks: N_('A damage review'),
   scans: N_('An answer about the vehicle type'), walkarounds: N_('A walk-around'), stations: N_('A change to a station'),
+  reviewDone: N_('A follow-up in Review'),
 };
+/** How many of a list the app reads, newest first. Follow-ups marked done hide open items, so more of them are kept. */
+const MOST: Record<string, number> = { reviewDone: 1000 };
 function aboutWrite(name: string, id: string, data: Record<string, unknown> | null) {
   const van = ['vehicles', 'vehicleDetails', 'vehicleCosts'].includes(name) ? id : typeof data?.vehicleId === 'string' ? data.vehicleId : null;
   const person = name === 'driverRecords' ? id : typeof data?.driverId === 'string' ? data.driverId : null;
@@ -46,16 +49,17 @@ function aboutWrite(name: string, id: string, data: Record<string, unknown> | nu
 function fsColl<T extends { id: string }>(orgId: string, name: string, stations: string[] | null = null, mine: string | null = null, mineField: string | string[] = 'driverId'): Coll<T> {
   const f = fb()!;
   const base = collection(f.db, 'orgs', orgId, name);
+  const most = MOST[name] || 500;
   return {
     subscribe(cb, onError) {
       if (stations && !stations.length && !mine) { cb([]); return () => {}; }
       const q = mine
         ? Array.isArray(mineField)
-          ? query(base, or(...mineField.map((f) => where(f, '==', mine))), orderBy('createdAt', 'desc'), limit(500))
-          : query(base, where(mineField, '==', mine), orderBy('createdAt', 'desc'), limit(500))
+          ? query(base, or(...mineField.map((f) => where(f, '==', mine))), orderBy('createdAt', 'desc'), limit(most))
+          : query(base, where(mineField, '==', mine), orderBy('createdAt', 'desc'), limit(most))
         : stations
-          ? query(base, where('stationId', 'in', stations.slice(0, 30)), orderBy('createdAt', 'desc'), limit(500))
-          : query(base, orderBy('createdAt', 'desc'), limit(500));
+          ? query(base, where('stationId', 'in', stations.slice(0, 30)), orderBy('createdAt', 'desc'), limit(most))
+          : query(base, orderBy('createdAt', 'desc'), limit(most));
       // Asked with metadata changes, so the app hears when the server has confirmed a list it first got from this
       // phone's copy. Without them an unchanged list (no vans yet, or the same vans after the lists were asked
       // again in the same session) stays "from this phone" for good, and the app said "No connection" on a working
@@ -157,6 +161,8 @@ export interface Store {
   routineDone: Coll<RoutineDone>;
   /** Service appointments at the garage: owners and the station's managers (the rules refuse drivers). */
   appointments: Coll<ServiceAppointment>;
+  /** Follow-ups marked done in Review: owners and the station's managers (the rules refuse drivers). */
+  reviewDone: Coll<ReviewDone>;
 }
 
 /**
@@ -173,13 +179,14 @@ export function makeStore(orgId: string | null, scope: string[] | null = null, d
       tours: fsColl(orgId, 'tours', scope, driverId),
       assignments: fsColl(orgId, 'assignments', scope, driverId), videos: fsColl(orgId, 'videos', scope, driverId, 'by'),
       purchases: fsColl(orgId, 'purchases', scope, driverId, 'by'), routines: fsColl(orgId, 'routines'),
-      routineDone: fsColl(orgId, 'routineDone', scope, driverId, 'by'), appointments: fsColl(orgId, 'serviceAppointments', scope) };
+      routineDone: fsColl(orgId, 'routineDone', scope, driverId, 'by'), appointments: fsColl(orgId, 'serviceAppointments', scope),
+      reviewDone: fsColl(orgId, 'reviewDone', scope) };
   }
   return { mode: 'local', orgId: 'local', stations: localColl<Station>('stations', [{ id: LOCAL_STATION, name: 'Main station', code: '', createdAt: 0 }]),
     vehicles: localColl('vehicles'), walks: localColl('walkarounds'), checks: localColl('checks'), scans: localColl('scans'), usage: localColl('checkUsage'), compares: localColl('compares'), details: localColl('vehicleDetails'),
     costs: localColl('vehicleCosts'), records: localColl('driverRecords'), incidents: localColl('incidents'), tours: localColl('tours'),
     assignments: localColl('assignments'), videos: localColl('videos'), purchases: localColl('purchases'), routines: localColl('routines'),
-    routineDone: localColl('routineDone'), appointments: localColl('serviceAppointments') };
+    routineDone: localColl('routineDone'), appointments: localColl('serviceAppointments'), reviewDone: localColl('reviewDone') };
 }
 
 /** What the server read from a dashboard photo, before the person confirms it. */

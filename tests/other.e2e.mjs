@@ -1,10 +1,9 @@
 // Blind test, 26 Nov 2026, "Other" (fix plan 6.1 to 6.7), in a real browser against the emulators (Test workflow, job
 // "Pages opened by link", which runs this file after tests/links.e2e.mjs):
 //   6.1 the version line in Account: "1.0.0 (abc1234), built …, web app", never "[object Object]";
-//   6.2 Review: drivers waiting for approval in their own "Sign-ups" part; the tab's badge is the sum of At the pump, To
-//       review, Sign-ups, Missing proof, Warning lights and Due soon; Due soon counts what is overdue or due within 7
-//       days (later ones under "Later"); a fleet manager making a van free adds no "Missing proof", nor do tours
-//       without their dashboard photo (their own part, not counted);
+//   6.2 Review: drivers waiting for approval under "Decide"; the tab's badge is the number on "To do" (what to decide,
+//       follow up and what is overdue or due within 7 days; later ones under "Later"); a fleet manager making a van
+//       free adds no "Missing proof", nor do tours without their dashboard photo (their own part, not counted);
 //   6.4 a driver who joined by the link doesn't see the "Demo account" card (a demo login does);
 //   6.7 a rejected driver who opens the app reads that they weren't approved and when they can ask again;
 //   and the wording: "The password is wrong." on Delete account; a driver's Account says they scan their own van.
@@ -157,48 +156,30 @@ test('6.1: Account shows the version with its commit and build time, never "[obj
   } finally { await ctx.close(); }
 });
 
-test('6.2: Review lists sign-ups, and its badge is the sum of what needs the fleet manager', async () => {
+test('6.2: Review lists sign-ups under "Decide", and the number on the tab is what is to do', async () => {
   const { ctx, page, errors } = await signIn(MGR);
   try {
     await page.goto(`${URL0}/review`);
-    await visible(page, 'To review').first().waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(4000);
-    // The chips at the top: "To review, 1" and so on.
-    const chips = Object.fromEntries(await page.evaluate(() => [...document.querySelectorAll('[role=button][aria-label]')]
-      .map((e) => e.getAttribute('aria-label').match(/^(.+), (\d+)$/)).filter(Boolean).map((m) => [m[1], Number(m[2])])));
-    const counted = ['At the pump', 'To review', 'Sign-ups', 'Missing proof', 'Warning lights', 'Due soon'];
-    const sum = counted.reduce((n, k) => n + (chips[k] || 0), 0);
-    // The badge on the Review tab.
-    const badge = await page.evaluate(() => {
-      const tab = [...document.querySelectorAll('[role=tab]')].find((e) => /Review/.test(e.textContent));
-      const m = tab?.innerText.match(/\b(\d+)\b/);
-      return m ? Number(m[1]) : 0;
-    });
-    // Both sign-ups still wait here (Rita is rejected later, in 6.7).
-    assert.equal(chips['Sign-ups'], 2, `a "Sign-ups" chip with 2: ${JSON.stringify(chips)}`);
-    assert.equal(chips['To review'], 1, JSON.stringify(chips));
-    assert.equal(chips['Missing proof'], 1, `only the takeover, not the van made free nor the tours: ${JSON.stringify(chips)}`);
-    // Tours missing their dashboard photo: their own chip, not counted on the tab.
-    assert.equal(chips['Dashboard photos'], 2, `the two handovers without a tour: ${JSON.stringify(chips)}`);
-    assert.equal(chips['Warning lights'], 1, `the odometer typed lower: ${JSON.stringify(chips)}`);
-    assert.equal(chips['Due soon'], 1, `only what is due within 7 days: ${JSON.stringify(chips)}`);
-    assert.equal(badge, sum, `badge ${badge}, chips ${JSON.stringify(chips)}`);
+    const rows = (text) => page.locator('[data-testid="review-row"] >> visible=true').filter({ hasText: text });
+    const todo = page.locator('[role=tab] >> visible=true').filter({ hasText: 'To do' }).first();
+    await todo.waitFor({ timeout: 30_000 });
+    // 1 damage check and 2 sign-ups to decide, the van taken over and the odometer typed lower to follow up, and the
+    // renewal in 3 days: 6. Not the van made free, not the tours without their photo, not the renewal in 20 days.
+    const number = async (l) => Number((await l.innerText()).match(/\d+/)?.[0] || 0);
+    const menu = page.locator('[role=tab] >> visible=true').filter({ hasText: 'Review' }).first();
+    for (let i = 0; i < 30 && ((await number(todo)) !== 6 || (await number(menu)) !== 6); i++) await page.waitForTimeout(1000);
+    assert.equal(await number(todo), 6, await bodyText(page));
+    assert.equal(await number(menu), 6, 'the same number on the Review tab of the menu');
     const text = await bodyText(page);
     assert.ok(text.includes(WAITS.name) && text.includes(REJECT.name), 'the waiting drivers are listed in Review');
-    // "Later" as a heading of its own, with the renewal in 20 days below it (and not above it, under Due soon).
-    const later = text.split(/\n\s*Later\s*\n/);
-    assert.equal(later.length, 2, 'a "Later" heading');
-    assert.ok(later[1].includes('H-OT 2') && !later[1].includes('H-OT 1 –'), `the renewal in 20 days under "Later": ${later[1].slice(0, 300)}`);
-    assert.ok(later[0].includes('H-OT 1 –'), 'the renewal in 3 days under Due soon');
-    // The van made free isn't missing anything.
-    // (The Missing proof part: from its note to the next part; the chip of the same name at the top is skipped.)
-    const from = text.indexOf('Handovers without their video or photos');
-    assert.ok(from > 0, 'the Missing proof part is shown');
-    const missing = text.slice(from).split(/Warning lights|Odometer lower/)[0];
-    assert.ok(!missing.includes('H-OT 2'), `nothing about the van made free: ${missing}`);
-    assert.ok(missing.includes('H-OT 3'), `the van taken over: ${missing}`);
-    assert.ok(!/tour photo/.test(missing), `no tours under Missing proof: ${missing}`);
-    assert.ok(/No start-of-tour photo/.test(text), 'the tours are listed under Dashboard photos');
+    assert.equal(await rows('No drop-off video or photos').filter({ hasText: 'H-OT 3' }).count(), 1, 'the van taken over is followed up');
+    assert.equal(await rows('H-OT 2').count(), 0, 'nothing about the van made free, the tours or the renewal in 20 days');
+    assert.equal(await rows('Insurance renewal').filter({ hasText: 'H-OT 1' }).count(), 1, 'the renewal in 3 days is under "Due soon"');
+    await page.locator('[role=button] >> text="Later" >> visible=true').click();
+    assert.equal(await rows('Insurance renewal').filter({ hasText: 'H-OT 2' }).count(), 1, 'the renewal in 20 days under "Later"');
+    await page.locator('[role=button] >> text="Dashboard photos" >> visible=true').click();
+    assert.equal(await rows('No start-of-tour photo').count(), 2, 'the tours are listed under "Dashboard photos"');
+    assert.equal(await number(todo), 6, 'and not counted');
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });

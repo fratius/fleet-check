@@ -700,7 +700,7 @@ test('retiring, moving and removing keep the history and free the van', async ()
 // Product owner, 1 Dec 2026 (fix plan, criteria 2–6): a van that moves takes all its records with it. Nothing is
 // deleted; only their station changes (ROLES.md, "A van moves"), and the van's history shows the move.
 const VAN_RECORDS = ['walkarounds', 'checks', 'videos', 'damageNotes', 'damageLog', 'tours', 'readings', 'purchases', 'routineDone', 'incidents',
-  'kmCorrections', 'services', 'serviceAppointments'];
+  'kmCorrections', 'services', 'serviceAppointments', 'reviewDone'];
 // A company of its own (so nothing here counts in the other tests): an owner, stations DXX3 and DXX4 with a fleet
 // manager each, and a driver at DXX3.
 const M = {};

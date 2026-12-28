@@ -474,6 +474,28 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/orgs/$(orgId)/vehicles/$(request.resource.data.vehicleId)).data.stationId == request.resource.data.stationId;
       }
 
+      // Follow-ups cleared in Review with "Done" (product owner, 28 Dec 2026): an owner or the station's fleet manager
+      // marks one done, or undoes that, in their own name. Drivers never see it, nobody deletes one, and the record it
+      // is about isn't touched. The id names the van, the kind and the occurrence, so what happens again shows again.
+      match /reviewDone/{id} {
+        function okMark(d) {
+          return runs(orgId, d.stationId)
+            && d.keys().hasOnly(['vehicleId', 'stationId', 'kind', 'done', 'by', 'byName', 'at', 'createdAt', 'about'])
+            && d.by == me() && d.byName is string && d.byName.size() <= 200
+            && d.done is bool && d.kind in ['missing', 'warn', 'km', 'problem', 'buy']
+            && d.at is int && d.createdAt is int && d.about is map && d.about.size() <= 12
+            && id.split('~')[0] == d.vehicleId
+            && get(/databases/$(database)/documents/orgs/$(orgId)/vehicles/$(d.vehicleId)).data.stationId == d.stationId;
+        }
+        allow read: if runs(orgId, resource.data.stationId);
+        allow create: if notClosed(orgId) && okMark(request.resource.data);
+        // The first "Done" stays: the one tapped first, also when it reaches the server later (a phone without a
+        // connection). After an "Undo" it can be marked done again.
+        allow update: if notClosed(orgId) && runs(orgId, resource.data.stationId) && okMark(request.resource.data)
+          && request.resource.data.vehicleId == resource.data.vehicleId
+          && !(resource.data.done == true && request.resource.data.done == true && request.resource.data.at >= resource.data.at);
+      }
+
       // AI speed and cost of each damage check (written by the server). Only the app creator sees them.
       match /checkUsage/{id} {
         allow read: if creator();
