@@ -102,6 +102,10 @@ const USE: Record<string, [number, number | null]> = {
   eSprinter: [29, null], 'EDV 700': [33, null], Transit: [10.8, 80], Crafter: [10.2, 75], 'Sprinter L3': [11.5, 93],
   Ducato: [10.4, 90], 'Master L4': [11.8, 80], 'Transit Custom': [8.6, 70], Berlingo: [6.8, 50], 'Transit Luton': [13.5, 80],
 };
+/** How long each of them really is, in metres: the outlines of its photos are drawn for that length (src/lib/looks/registry.ts). */
+const LENGTH: Record<string, number> = {
+  eSprinter: 5.93, Transit: 5.98, 'EDV 700': 7.06, Crafter: 5.99, 'Sprinter L3': 6.97, Ducato: 6.0, 'Master L4': 6.88, 'Transit Custom': 5.05, Berlingo: 4.4, 'Transit Luton': 6.95,
+};
 function demoFacts(n: number, make: string, model: string, cls: string) {
   const ev = /eSprinter|Rivian/.test(model);
   const tall = cls === 'box_truck' || cls === 'step_van' ? 3.3 : cls === 'midsize_van' ? 2.0 : cls === 'compact_van' ? 1.85 : 2.72;
@@ -110,7 +114,7 @@ function demoFacts(n: number, make: string, model: string, cls: string) {
     firstReg: `${2022 + (n % 3)}-${String(1 + ((n * 5) % 12)).padStart(2, '0')}-15`, modelYear: 2022 + (n % 3),
     color: n % 4 === 3 ? 'Silver' : 'White', fuel: ev ? 'electric' : 'diesel', tankL: ev ? null : USE[model]?.[1] ?? 80, gearbox: ev || n % 2 ? 'automatic' : 'manual',
     powerKw: ev ? 150 : 120, batteryKwh: ev ? 113 : null, rangeKm: ev ? 400 : null, branded: n % 3 !== 2, keys: 2,
-    heightM: tall, lengthM: cls === 'large_van_long' ? 6.97 : cls === 'compact_van' ? 4.4 : cls === 'midsize_van' ? 5.05 : 5.93,
+    heightM: tall, lengthM: LENGTH[model],
     grossKg: cls === 'compact_van' ? 2300 : 3500, payloadKg: cls === 'compact_van' ? 800 : ev ? 900 : 1200,
     cargoM3: cls === 'large_van_long' ? 15.5 : cls === 'compact_van' ? 3.8 : cls === 'midsize_van' ? 6 : 11,
     tyreSize: cls === 'compact_van' ? '205/60 R16' : '235/65 R16 C',
