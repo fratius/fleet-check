@@ -117,7 +117,9 @@ for (const [id, plate, cls, make, model, more] of [
   ['qaTransporter1', 'B-QN 14', 'midsize_van', 'Volkswagen', 'Transporter', { modelYear: 2025 }],
   ['qaBoxer1', 'B-QN 15', 'large_van', 'Peugeot', 'Boxer', { roof: 'high' }],
   ['qaRanger1', 'B-QN 16', 'pickup', 'Ford', 'Ranger', { roof: 'unknown', slideR: 'no', rear: 'open_bed' }],
-  // For the outlines (5.50 to 5.53): a van with its own 3D model, and three whose model has another year, roof or length.
+  // For the outlines (5.50 to 5.53): the Crafter's twin, a van with its own 3D model, and three whose model has another year,
+  // roof or length.
+  ['qaTge1', 'B-QN 21', 'large_van', 'MAN', 'TGE', { roof: 'high', modelYear: 2023 }],
   ['qaSprinter1', 'B-QN 17', 'large_van', 'Mercedes-Benz', 'Sprinter', { roof: 'high', modelYear: 2023 }],
   ['qaSprinterOld1', 'B-QN 18', 'large_van', 'Mercedes-Benz', 'Sprinter', { name: 'Old Sprinter', roof: 'high', modelYear: 2015 }],
   ['qaDucatoLow1', 'B-QN 19', 'large_van', 'Fiat', 'Ducato', { name: 'Low Ducato', roof: 'low', modelYear: 2022 }],
