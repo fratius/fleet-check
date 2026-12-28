@@ -63,6 +63,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Furgona degvielas kartes priekšpuses foto pietiekami tuvu, lai var nolasīt numuru. Tiek saglabāti tikai pēdējie 4 cipari; foto tiek dzēsts.",
  "A photo of the whole receipt or invoice.": "Visa čeka vai rēķina foto.",
  "A photo path is outside this company.": "Foto ceļš ir ārpus šī uzņēmuma.",
+ "A price is a number from 0 to 1000.": "Cena ir skaitlis no 0 līdz 1000.",
  "A test is running. Wait until it's done, or stop it.": "Tests jau notiek. Pagaidiet, līdz tas beidzas, vai apturiet to.",
  "A video or the photos are needed to drop it off.": "Lai to nodotu, vajag video vai foto.",
  "A walk-around": "Apskate",

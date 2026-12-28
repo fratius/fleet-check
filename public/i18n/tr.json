@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Panelvanın yakıt kartının ön yüzünün, numarası okunacak kadar yakından fotoğrafı. Yalnızca son 4 hanesi saklanır; fotoğraf silinir.",
  "A photo of the whole receipt or invoice.": "Fişin veya faturanın tamamının fotoğrafı.",
  "A photo path is outside this company.": "Bir fotoğraf yolu bu şirketin dışında.",
+ "A price is a number from 0 to 1000.": "Fiyat 0 ile 1000 arasında bir sayıdır.",
  "A test is running. Wait until it's done, or stop it.": "Bir test sürüyor. Bitmesini bekleyin veya durdurun.",
  "A video or the photos are needed to drop it off.": "Teslim etmek için video veya fotoğraflar gerekli.",
  "A walk-around": "Çevre kontrolü",

@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Ett foto av framsidan på skåpbilens tankkort, så nära att numret går att läsa. Bara de sista 4 siffrorna sparas; fotot raderas.",
  "A photo of the whole receipt or invoice.": "Ett foto av hela kvittot eller fakturan.",
  "A photo path is outside this company.": "En fotosökväg ligger utanför det här företaget.",
+ "A price is a number from 0 to 1000.": "Ett pris är ett tal från 0 till 1000.",
  "A test is running. Wait until it's done, or stop it.": "Ett test pågår. Vänta tills det är klart eller stoppa det.",
  "A video or the photos are needed to drop it off.": "En video eller fotona krävs för att lämna tillbaka den.",
  "A walk-around": "En fotorunda",

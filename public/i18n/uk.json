@@ -64,6 +64,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Фото лицьового боку паливної картки фургона, достатньо близько, щоб прочитати номер. Зберігаються лише останні 4 цифри; фото видаляється.",
  "A photo of the whole receipt or invoice.": "Фото всього чека або рахунку.",
  "A photo path is outside this company.": "Шлях до фото веде за межі цієї компанії.",
+ "A price is a number from 0 to 1000.": "Ціна — це число від 0 до 1000.",
  "A test is running. Wait until it's done, or stop it.": "Тест уже триває. Дочекайтеся завершення або зупиніть його.",
  "A video or the photos are needed to drop it off.": "Щоб повернути фургон, потрібне відео або фото.",
  "A walk-around": "Огляд",

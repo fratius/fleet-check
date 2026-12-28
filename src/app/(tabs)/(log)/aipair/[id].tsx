@@ -2,7 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { MarkedPill, OnlyCreator, PairPhoto, Trouble, useLabWaiting } from '@/components/aitest';
+import { LabWaits, MarkedPill, OnlyCreator, PairPhoto, Trouble, useLabWaiting } from '@/components/aitest';
 import { Button, Card, ConfirmButton, Pill, Row, Screen, T, ZoomPhoto, frame, secs, usd, useColors } from '@/components/ui';
 import { NotYet } from '@/components/unavailable';
 import { Waiting } from '@/components/uploads';
@@ -19,7 +19,7 @@ export default function AiPair() {
   const pairs = usePairs(), runs = useRuns();
   if (!open) return <Screen edges={[]}><OnlyCreator /></Screen>;
   const p = pairs?.find((x) => x.id === id);
-  if (!p) return <Screen edges={[]}>{pairs ? <Card dashed><T v="hint">{t('These photos were deleted.')}</T></Card> : <NotYet />}</Screen>;
+  if (!p) return <Screen edges={[]}><LabWaits seen={!!pairs} id={id} />{pairs ? <Card dashed><T v="hint">{t('These photos were deleted.')}</T></Card> : <NotYet />}</Screen>;
   // The test it was opened from, or the newest one with this pair.
   const r = runs?.find((x) => x.id === run) || runs?.slice().reverse().find((x) => x.tests.includes(p.id));
   return <Pair key={p.id} p={p} run={r || null} next={pairs!.find((x) => !x.marks && x.id !== p.id) || null} />;

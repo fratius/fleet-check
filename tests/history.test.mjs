@@ -3910,6 +3910,9 @@ test('A7: a test asked three times, stopped, and gone on with', async () => {
   const r = await labRun(id), answers = await labList(`labRuns/${id}/answers`);
   assert.equal(answers.filter((x) => x.agentId === r.agents[0].id).length, 6, 'two pairs, three times each, none twice');
   assert.equal((await L.do('results', { id })).agents[0].damages, 6);
+  // "Stop" tapped without a connection and through only after the test was done: it stays done.
+  await L.do('stop', { id });
+  assert.equal((await labRun(id)).status, 'done');
   // Everything is taken away again: no photo of the test stays.
   await L.do('removePairs', { all: true });
   assert.ok((await labList('labTests')).every((t) => t.gone));

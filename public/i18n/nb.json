@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Et bilde av forsiden av varebilens drivstoffkort, nært nok til å lese nummeret. Bare de siste 4 sifrene lagres; bildet slettes.",
  "A photo of the whole receipt or invoice.": "Et bilde av hele kvitteringen eller fakturaen.",
  "A photo path is outside this company.": "En bildesti ligger utenfor dette firmaet.",
+ "A price is a number from 0 to 1000.": "En pris er et tall fra 0 til 1000.",
  "A test is running. Wait until it's done, or stop it.": "En test pågår. Vent til den er ferdig, eller stopp den.",
  "A video or the photos are needed to drop it off.": "Det trengs en video eller bildene for å levere den inn.",
  "A walk-around": "En rundgang",

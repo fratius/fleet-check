@@ -4970,6 +4970,8 @@ export const aiTest = onCallOnce('aiTest', { secrets: LAB_SECRETS, timeoutSecond
       needId();
       const lanes = await runs.doc(id).collection('lanes').get();
       if (lanes.empty) throw gone();
+      // Done meanwhile (the tap waited for a connection): it stays done.
+      if ((await runs.doc(id).get()).data()?.status !== 'running') return { ok: true };
       const b = db().batch();
       lanes.docs.forEach((l) => { if ((l.data() as LabLane).status === 'running') b.update(l.ref, { status: 'stopped' }); });
       b.update(runs.doc(id), { status: 'stopped', endedAt: Date.now() });

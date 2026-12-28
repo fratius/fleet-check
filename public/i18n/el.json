@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Μια φωτογραφία της μπροστινής πλευράς της κάρτας καυσίμων του βαν, από αρκετά κοντά για να διαβάζεται ο αριθμός. Κρατούνται μόνο τα 4 τελευταία ψηφία· η φωτογραφία διαγράφεται.",
  "A photo of the whole receipt or invoice.": "Μια φωτογραφία ολόκληρης της απόδειξης ή του τιμολογίου.",
  "A photo path is outside this company.": "Η διαδρομή μιας φωτογραφίας είναι εκτός αυτής της εταιρείας.",
+ "A price is a number from 0 to 1000.": "Η τιμή είναι ένας αριθμός από 0 έως 1000.",
  "A test is running. Wait until it's done, or stop it.": "Εκτελείται ήδη μια δοκιμή. Περιμένετε να τελειώσει ή σταματήστε την.",
  "A video or the photos are needed to drop it off.": "Για την επιστροφή χρειάζεται βίντεο ή οι φωτογραφίες.",
  "A walk-around": "Περιμετρικός έλεγχος",

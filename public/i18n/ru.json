@@ -64,6 +64,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Фото лицевой стороны топливной карты фургона, достаточно близко, чтобы прочитать номер. Сохраняются только последние 4 цифры, фото удаляется.",
  "A photo of the whole receipt or invoice.": "Фото всего чека или счёта.",
  "A photo path is outside this company.": "Путь к фото ведёт за пределы этой компании.",
+ "A price is a number from 0 to 1000.": "Цена — это число от 0 до 1000.",
  "A test is running. Wait until it's done, or stop it.": "Тест уже идёт. Дождитесь окончания или остановите его.",
  "A video or the photos are needed to drop it off.": "Чтобы сдать фургон, нужно видео или фото.",
  "A walk-around": "Осмотр",

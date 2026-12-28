@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Снимка на лицевата страна на горивната карта на буса, достатъчно отблизо, за да се чете номерът. Пазят се само последните 4 цифри; снимката се изтрива.",
  "A photo of the whole receipt or invoice.": "Снимка на цялата касова бележка или фактура.",
  "A photo path is outside this company.": "Пътят на снимката е извън тази фирма.",
+ "A price is a number from 0 to 1000.": "Цената е число от 0 до 1000.",
  "A test is running. Wait until it's done, or stop it.": "В момента тече тест. Изчакайте да свърши или го спрете.",
  "A video or the photos are needed to drop it off.": "За връщането на буса е нужно видео или снимките.",
  "A walk-around": "Оглед",

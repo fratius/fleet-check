@@ -63,6 +63,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "O fotografie a feței cardului de combustibil al dubei, destul de aproape ca să se citească numărul. Se păstrează doar ultimele 4 cifre; fotografia se șterge.",
  "A photo of the whole receipt or invoice.": "O fotografie a întregului bon sau a facturii.",
  "A photo path is outside this company.": "Calea unei fotografii este în afara acestei companii.",
+ "A price is a number from 0 to 1000.": "Prețul este un număr de la 0 la 1000.",
  "A test is running. Wait until it's done, or stop it.": "Un test este în curs. Așteaptă să se termine sau oprește-l.",
  "A video or the photos are needed to drop it off.": "Pentru predare e nevoie de un videoclip sau de fotografii.",
  "A walk-around": "Inspecție",

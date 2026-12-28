@@ -64,6 +64,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Fotografija sprednje strani kartice za gorivo tega kombija, dovolj od blizu, da se prebere številka. Shranijo se le zadnje 4 števke; fotografija se izbriše.",
  "A photo of the whole receipt or invoice.": "Fotografija celotnega računa.",
  "A photo path is outside this company.": "Pot do fotografije je zunaj tega podjetja.",
+ "A price is a number from 0 to 1000.": "Cena je število od 0 do 1000.",
  "A test is running. Wait until it's done, or stop it.": "Test poteka. Počakajte, da se konča, ali ga ustavite.",
  "A video or the photos are needed to drop it off.": "Za oddajo potrebujete video ali fotografije.",
  "A walk-around": "Obhod",

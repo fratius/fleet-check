@@ -459,6 +459,8 @@ test('16.14 (blind test, 28 Dec 2026, F01, F02): without a connection an agent\'
     // F01: loaded again without a connection, all three still wait; nothing reached the server.
     await page.reload();
     await visible(page, 'No connection. 3 items wait on this phone').first().waitFor({ timeout: 60_000 });
+    // (Round 2, F02: the page says what was tapped, not only how much waits.)
+    for (const x of ['GPT-6 Luna: Off', `Pair ${pair.data().n}: 1 new damage`, 'Start the test: Once']) await visible(page, x).first().waitFor({ timeout: 15_000 });
     assert.equal((await agent.ref.get()).data().on, true);
     await ctx.setOffline(false);
     await tick(async () => (await agent.ref.get()).data().on === false, 'the switch goes through');
@@ -468,6 +470,46 @@ test('16.14 (blind test, 28 Dec 2026, F01, F02): without a connection an agent\'
     const all = (await db.collection('labRuns').orderBy('n').get()).docs;
     assert.equal(all.length, runs + 1, 'once');
     assert.ok(!all.at(-1).data().agents.some((a) => a.id === agent.id), 'in their order: the agent was off when the test started');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('16.14 (blind test, 28 Dec 2026, round 2, F02, F03): without a connection a removed agent and a deleted pair are gone from the page, say that they wait, and can\'t be changed any more', async () => {
+  const { ctx, page, errors } = await signIn(BOSS);
+  const tick = async (fn, what, ms = 60_000) => { for (const t0 = Date.now(); ; ) { if (await fn()) return; assert.ok(Date.now() - t0 < ms, what); await page.waitForTimeout(500); } };
+  try {
+    // (Photos can't be deleted while a test runs.)
+    await tick(async () => !(await db.collection('labRuns').where('status', '==', 'running').get()).size, 'the test before to end', 120_000);
+    const agent = (await db.collection('labAgents').where('model', '==', 'gpt-9-missing').get()).docs[0];
+    const pair = (await db.collection('labTests').where('gone', '==', false).orderBy('n').get()).docs.at(-1), name = `Pair ${pair.data().n}`;
+    await page.goto(`${URL0}/aitest`);
+    await btn(page, name).waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await ctx.setOffline(true);
+    // The agent: no card with a switch any more, a line that says it waits.
+    await page.getByRole('radio', { name: /^Agents/ }).filter({ visible: true }).click();
+    const sw = page.getByRole('switch', { name: 'gpt-9-missing' });
+    await sw.waitFor({ timeout: 15_000 });
+    await btn(page, 'Remove').waitFor();
+    await page.getByRole('button', { name: 'Remove', exact: true }).filter({ visible: true }).last().click();
+    await btn(page, 'Tap again to remove').click();
+    await visible(page, 'gpt-9-missing: Remove').first().waitFor({ timeout: 30_000 });
+    assert.equal(await sw.count(), 0);
+    // The pair: deleted, so there is nothing left to mark.
+    await page.getByRole('radio', { name: /^Photos/ }).filter({ visible: true }).click();
+    await btn(page, name).click();
+    await btn(page, 'Delete these photos').click();
+    await btn(page, 'Tap again to delete').click();
+    await visible(page, 'These photos were deleted.').first().waitFor({ timeout: 30_000 });
+    await visible(page, `${name}: Delete these photos`).first().waitFor({ timeout: 15_000 });
+    assert.equal(await btn(page, 'No new damage').count() + await page.getByTestId('pair-now').filter({ visible: true }).count(), 0);
+    // Loaded again: both still say what waits.
+    await page.goto(`${URL0}/aitest`);
+    for (const x of ['gpt-9-missing: Remove', `${name}: Delete these photos`]) await visible(page, x).first().waitFor({ timeout: 60_000 });
+    await ctx.setOffline(false);
+    await tick(async () => !(await agent.ref.get()).exists, 'the agent goes');
+    await tick(async () => (await pair.ref.get()).data().gone === true, 'the photos go');
+    await tick(async () => (await page.locator('text=/items? (waits?|stopped)/ >> visible=true').count()) === 0, 'nothing waits or stopped');
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });

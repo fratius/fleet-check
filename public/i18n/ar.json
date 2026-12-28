@@ -66,6 +66,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "صورة لوجه بطاقة الوقود الخاصة بالفان، قريبة بما يكفي لقراءة الرقم. تُحفظ آخر 4 أرقام فقط، وتُحذف الصورة.",
  "A photo of the whole receipt or invoice.": "صورة للإيصال أو الفاتورة كاملة.",
  "A photo path is outside this company.": "مسار إحدى الصور خارج هذه الشركة.",
+ "A price is a number from 0 to 1000.": "السعر رقم من 0 إلى 1000.",
  "A test is running. Wait until it's done, or stop it.": "هناك اختبار جارٍ. انتظر حتى ينتهي أو أوقفه.",
  "A video or the photos are needed to drop it off.": "يلزم فيديو أو الصور لإرجاعه.",
  "A walk-around": "جولة تصوير",

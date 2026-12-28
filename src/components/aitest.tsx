@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 
 import { Card, F, MARKER, Photo, Pill, T, useColors } from '@/components/ui';
-import { useWaitingFor } from '@/components/uploads';
+import { UploadRow, useWaitingFor } from '@/components/uploads';
 import { TROUBLE, hits, type LabCheck, type LabChange, type LabPair, type Mark } from '@/lib/aitest';
+import { useLabChanges } from '@/lib/aitestdata';
 import { t } from '@/lib/i18n';
 
 /** For everyone but the app creator, who opened the page by its address. */
@@ -16,6 +17,17 @@ export function OnlyCreator() {
  * agent, pair or test it's about; null for one about none (a new agent, new photos, a new test, deleting all photos).
  */
 export const useLabWaiting = (actions: string[], id: string | null) => useWaitingFor('aiTest', (d) => actions.includes(String(d.action)) && (d.id ?? null) === id);
+
+/**
+ * What was tapped here and waits for a connection, where the page itself can't show it (blind test, 28 Dec 2026, round
+ * 2, F02): what was removed, and everything while the lists aren't there (`seen` false: the page was loaded again without
+ * a connection). New photos and a new agent have their own row. `id`: only what's about this pair.
+ */
+export function LabWaits({ seen, id }: { seen: boolean; id?: string }) {
+  const rows = useLabChanges().filter(({ j, data, later }) => (later || (!seen && j.status === 'failed')) && (!id || data.id === id)
+    && data.action !== 'addPairs' && !(data.action === 'saveAgent' && !data.id) && (!seen || data.action === 'removeAgent' || data.action === 'removePairs'));
+  return rows.length ? <View style={{ gap: 8 }}>{rows.map(({ j }) => <UploadRow key={j.id} j={j} />)}</View> : null;
+}
 
 /**
  * A photo of a pair in its own shape, with the marked new damage (numbered yellow rings) and an agent's spots (green on

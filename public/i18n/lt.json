@@ -64,6 +64,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Furgono degalų kortelės priekinės pusės nuotrauka iš arti, kad būtų galima perskaityti numerį. Išsaugomi tik paskutiniai 4 skaitmenys, nuotrauka ištrinama.",
  "A photo of the whole receipt or invoice.": "Viso čekio arba sąskaitos faktūros nuotrauka.",
  "A photo path is outside this company.": "Nuotraukos kelias yra už šios įmonės ribų.",
+ "A price is a number from 0 to 1000.": "Kaina yra skaičius nuo 0 iki 1000.",
  "A test is running. Wait until it's done, or stop it.": "Vyksta testas. Palaukite, kol jis baigsis, arba sustabdykite jį.",
  "A video or the photos are needed to drop it off.": "Norint jį grąžinti, reikia vaizdo įrašo arba nuotraukų.",
  "A walk-around": "Apžiūra",

@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Një foto e anës së përparme të kartës së karburantit të furgonit, aq afër sa të lexohet numri. Ruhen vetëm 4 shifrat e fundit; fotoja fshihet.",
  "A photo of the whole receipt or invoice.": "Një foto e gjithë kuponit ose faturës.",
  "A photo path is outside this company.": "Shtegu i një fotoje është jashtë kësaj kompanie.",
+ "A price is a number from 0 to 1000.": "Çmimi është një numër nga 0 deri në 1000.",
  "A test is running. Wait until it's done, or stop it.": "Po zhvillohet një test. Prit të mbarojë ose ndaloje.",
  "A video or the photos are needed to drop it off.": "Për ta dorëzuar duhet një video ose fotot.",
  "A walk-around": "Një inspektim përreth",

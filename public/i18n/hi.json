@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "वैन के फ़्यूल कार्ड के सामने वाले हिस्से की फ़ोटो, इतनी पास से कि नंबर पढ़ा जा सके। सिर्फ़ आख़िरी 4 अंक रखे जाते हैं; फ़ोटो मिटा दी जाती है।",
  "A photo of the whole receipt or invoice.": "पूरी रसीद या बिल की फ़ोटो।",
  "A photo path is outside this company.": "फ़ोटो का पाथ इस कंपनी से बाहर है।",
+ "A price is a number from 0 to 1000.": "क़ीमत 0 से 1000 तक की संख्या होती है।",
  "A test is running. Wait until it's done, or stop it.": "एक टेस्ट चल रहा है। उसके ख़त्म होने तक रुकें या उसे रोक दें।",
  "A video or the photos are needed to drop it off.": "इसे ड्रॉप-ऑफ़ करने के लिए वीडियो या फ़ोटो ज़रूरी हैं।",
  "A walk-around": "एक वॉक-अराउंड",

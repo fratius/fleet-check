@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { MarkedPill, OnlyCreator, Trouble, useLabWaiting } from '@/components/aitest';
+import { LabWaits, MarkedPill, OnlyCreator, Trouble, useLabWaiting } from '@/components/aitest';
 import { Button, Card, Chip, ConfirmButton, F, Field, Notice, Photo, Pill, Row, Screen, Segmented, T, fmtWhen, frame, secs, usd, useColors } from '@/components/ui';
 import { NotYet } from '@/components/unavailable';
 import { UploadRow, Waiting } from '@/components/uploads';
@@ -45,6 +45,7 @@ function Lab() {
       <Segmented<Part> label={t('Show')} value={part} onChange={setPart} options={[
         ['photos', pairs?.length ? t('Photos ({n})', { n: pairs.length }) : t('Photos')], ['agents', on ? t('Agents ({n})', { n: on }) : t('Agents')], ['results', t('Results')]]} />
       {err ? <Notice tone="bad" text={err} /> : null}
+      <LabWaits seen={!!agents && !!pairs && !!runs} />
       {part === 'photos' ? <Photos pairs={pairs} /> : part === 'agents' ? <Agents agents={agents} keys={keys} /> : <Results runs={runs} agents={agents} pairs={pairs} keys={keys} />}
     </>
   );
@@ -234,6 +235,7 @@ function AgentForm({ a, onDone }: { a?: LabAgent; onDone: () => void }) {
   const [outP, setOut] = useState(a ? String(a.outPerM) : '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const wrong = [inP, outP].some((x) => x.trim() && price(x) == null);
   const ready = model.trim() && price(inP) != null && price(outP) != null;
   return (
     <Card>
@@ -245,6 +247,7 @@ function AgentForm({ a, onDone }: { a?: LabAgent; onDone: () => void }) {
         <View style={{ flex: 1 }}><Field label={t('Price in, $')} value={inP} onChangeText={setIn} inputMode="decimal" placeholder="2" /></View>
         <View style={{ flex: 1 }}><Field label={t('Price out, $')} value={outP} onChangeText={setOut} inputMode="decimal" placeholder="10" /></View>
       </View>
+      {wrong ? <T v="hint" color={c.alert}>{t('A price is a number from 0 to 1000.')}</T> : null}
       <T v="small">{t('Per million tokens, from the company\'s price list. Saving asks the agent one small question, to see that it works.')}</T>
       {err ? <T v="hint" color={c.alert}>{err}</T> : null}
       <Row>

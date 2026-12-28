@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Fotó a furgon üzemanyagkártyájának elejéről, olyan közelről, hogy a szám olvasható legyen. Csak az utolsó 4 számjegyét tároljuk; a fotót töröljük.",
  "A photo of the whole receipt or invoice.": "Fotó a teljes nyugtáról vagy számláról.",
  "A photo path is outside this company.": "Egy fotó elérési útja kívül esik ezen a cégen.",
+ "A price is a number from 0 to 1000.": "Az ár egy szám 0 és 1000 között.",
  "A test is running. Wait until it's done, or stop it.": "Már fut egy teszt. Várd meg, amíg kész, vagy állítsd le.",
  "A video or the photos are needed to drop it off.": "A leadáshoz videó vagy a fotók kellenek.",
  "A walk-around": "Körbejárás",

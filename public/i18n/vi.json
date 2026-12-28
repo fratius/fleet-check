@@ -61,6 +61,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Ảnh mặt trước thẻ nhiên liệu của xe van, đủ gần để đọc được số thẻ. Chỉ giữ lại 4 số cuối; ảnh sẽ bị xóa.",
  "A photo of the whole receipt or invoice.": "Ảnh chụp toàn bộ hóa đơn.",
  "A photo path is outside this company.": "Đường dẫn ảnh nằm ngoài công ty này.",
+ "A price is a number from 0 to 1000.": "Giá là một số từ 0 đến 1000.",
  "A test is running. Wait until it's done, or stop it.": "Đang có một thử nghiệm chạy. Hãy đợi đến khi xong hoặc dừng nó lại.",
  "A video or the photos are needed to drop it off.": "Cần video hoặc ảnh để trả xe.",
  "A walk-around": "Một lượt chụp quanh xe",

@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "یک عکس از روی کارت سوخت ون، آن‌قدر نزدیک که شماره خوانده شود. فقط ۴ رقم آخر آن نگه داشته می‌شود؛ عکس پاک می‌شود.",
  "A photo of the whole receipt or invoice.": "یک عکس از کل رسید یا فاکتور.",
  "A photo path is outside this company.": "مسیر یک عکس خارج از این شرکت است.",
+ "A price is a number from 0 to 1000.": "قیمت عددی از ۰ تا ۱۰۰۰ است.",
  "A test is running. Wait until it's done, or stop it.": "یک آزمایش در حال اجراست. صبر کنید تمام شود یا متوقفش کنید.",
  "A video or the photos are needed to drop it off.": "برای تحویل دادن آن، یک ویدیو یا عکس‌ها لازم است.",
  "A walk-around": "یک بازدید دورتادور",

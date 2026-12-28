@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Foto kaubiku kütusekaardi esiküljest, nii lähedalt, et number oleks loetav. Alles jäetakse ainult viimased 4 numbrit; foto kustutatakse.",
  "A photo of the whole receipt or invoice.": "Foto kogu tšekist või arvest.",
  "A photo path is outside this company.": "Foto asukoht on väljaspool seda ettevõtet.",
+ "A price is a number from 0 to 1000.": "Hind on arv vahemikus 0 kuni 1000.",
  "A test is running. Wait until it's done, or stop it.": "Test on pooleli. Oota, kuni see lõpeb, või peata see.",
  "A video or the photos are needed to drop it off.": "Tagastamiseks on vaja videot või fotosid.",
  "A walk-around": "Ringkontroll",

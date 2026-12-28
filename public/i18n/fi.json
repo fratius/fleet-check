@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Kuva pakettiauton polttoainekortin etupuolesta niin läheltä, että numero on luettavissa. Vain 4 viimeistä numeroa tallennetaan; kuva poistetaan.",
  "A photo of the whole receipt or invoice.": "Kuva koko kuitista tai laskusta.",
  "A photo path is outside this company.": "Kuvan polku on tämän yrityksen ulkopuolella.",
+ "A price is a number from 0 to 1000.": "Hinta on luku väliltä 0–1000.",
  "A test is running. Wait until it's done, or stop it.": "Testi on käynnissä. Odota, että se valmistuu, tai pysäytä se.",
  "A video or the photos are needed to drop it off.": "Palauttamiseen tarvitaan video tai kuvat.",
  "A walk-around": "Kuvakierros",

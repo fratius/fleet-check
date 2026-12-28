@@ -62,6 +62,7 @@
  "A photo of the front of the van's fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.": "Uma foto da frente do cartão de combustível da carrinha, de perto o suficiente para ler o número. Só ficam guardados os últimos 4 dígitos; a foto é apagada.",
  "A photo of the whole receipt or invoice.": "Uma foto do recibo ou da fatura inteira.",
  "A photo path is outside this company.": "O caminho de uma foto está fora desta empresa.",
+ "A price is a number from 0 to 1000.": "O preço é um número de 0 a 1000.",
  "A test is running. Wait until it's done, or stop it.": "Está a decorrer um teste. Espera que termine ou para-o.",
  "A video or the photos are needed to drop it off.": "Para a devolver, é preciso um vídeo ou as fotos.",
  "A walk-around": "Uma volta de inspeção",
