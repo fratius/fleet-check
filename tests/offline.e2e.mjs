@@ -2727,7 +2727,10 @@ test('cause 2b (B4, F01): a km typed lower than the van\'s shows in the manager\
   const { ctx, page, errors } = await rwPage(RW_MGR);
   try {
     await page.goto(`${URL0}/review`);
-    await visible(page, 'typed 48,200 km; the van had 50,000 km and keeps them.').waitFor({ timeout: 60_000 });
+    // (28 Dec 2026, the new Review: who and which van on the first line, both numbers on the second.)
+    const row = page.locator('[data-testid="review-row"] >> visible=true').filter({ hasText: 'Km typed lower: 48,200 (van has 50,000)' }).first();
+    await row.waitFor({ timeout: 60_000 });
+    assert.match(await row.innerText(), /Ada Driver – RW 1/);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
   await db.doc(`orgs/${RW_ORG}/vehicles/${RW_V1}`).update({ kmLower: FieldValue.delete() });
