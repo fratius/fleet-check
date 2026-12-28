@@ -212,6 +212,7 @@
  "Another driver": "Başka bir sürücü",
  "Another driver has this van now. Give it to {name} anyway?": "Bu panelvan şu anda başka bir sürücüde. Yine de {name} adlı kişiye verilsin mi?",
  "Another driver has this van now. Make it free anyway?": "Bu panelvan şu anda başka bir sürücüde. Yine de boşa çıkarılsın mı?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Bu panelvan şu anda başka bir sürücüde. Videoyla değil, fotoğraflarla teslim alın.",
  "Another driver has this van now. Take it over?": "Bu panelvan şu anda başka bir sürücüde. Devralmak istiyor musunuz?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Başka bir sürücü onu kendi fotoğraflarıyla teslim aldı. Bu panelvan hâlâ sizdeyse filo yöneticinize söyleyin.",
  "Anything else to remember about working with them.": "Onunla çalışırken akılda tutulacak başka şeyler.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "Km 0'dan fazla olmalı.",
  "The largest model. Slowest and most expensive.": "En büyük model. En yavaş ve en pahalı.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Son 7 gün. Kontrol edilecek bir şeyi olanlar önce gelir: fiş ile gösterge paneli fotoğrafı uyuşmuyor veya bir karta izin verildi.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Önceki sürücü teslim etmedi. Filo yöneticinize bildirilecek.",
  "The last payment didn't go through. Check the card.": "Son ödeme gerçekleşmedi. Kartı kontrol edin.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Son ödeme gerçekleşmedi. Stripe karttan tekrar çekmeyi deneyecek; kartı aşağıdan kontrol edin.",
  "The latest ones in the app for your station.": "Uygulamada istasyonunuz için en son kayıtlar.",
@@ -3372,6 +3374,7 @@
   "one": "{n} uyarı lambası",
   "other": "{n} uyarı lambası"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} teslim etmedi. {name} teslim aldı.",
  "{pct} right": "{pct} doğru",
  "{pct}% sure": "%{pct} emin",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{van} panelvanını artık {person} kullanıyor. Telefonunda bildirimler kapalı; bunu ve teslim alma videosu ya da fotoğrafları isteğini uygulamayı açınca görecek.",

@@ -223,6 +223,7 @@
  "Another driver": "Un autre chauffeur",
  "Another driver has this van now. Give it to {name} anyway?": "Un autre chauffeur a maintenant ce fourgon. Le remettre quand même à {name} ?",
  "Another driver has this van now. Make it free anyway?": "Un autre chauffeur a maintenant ce fourgon. Le libérer quand même ?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Un autre chauffeur a ce fourgon en ce moment. Prenez-le en charge avec les photos, pas avec une vidéo.",
  "Another driver has this van now. Take it over?": "Un autre chauffeur a ce fourgon en ce moment. Le reprendre ?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Un autre chauffeur l’a pris en charge avec ses photos. Si vous avez encore ce fourgon, prévenez votre gestionnaire de flotte.",
  "Anything else to remember about working with them.": "Autre chose à retenir pour travailler avec cette personne.",
@@ -2214,6 +2215,7 @@
  "The km must be more than 0.": "Les km doivent être supérieurs à 0.",
  "The largest model. Slowest and most expensive.": "Le plus grand modèle. Le plus lent et le plus cher.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Les 7 derniers jours. Ceux à vérifier d’abord : le ticket et la photo du tableau de bord ne concordent pas, ou une carte a été autorisée.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Le chauffeur précédent ne l’a pas restitué. Votre gestionnaire de flotte en sera informé.",
  "The last payment didn't go through. Check the card.": "Le dernier paiement n’a pas abouti. Vérifiez la carte.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Le dernier paiement n’a pas abouti. Stripe réessaie avec la carte ; vérifiez-la ci-dessous.",
  "The latest ones in the app for your station.": "Les plus récents dans l’app pour votre station.",
@@ -3529,6 +3531,7 @@
   "many": "{n} voyants",
   "other": "{n} voyants"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} ne l’a pas restitué. {name} l’a pris en charge.",
  "{pct} right": "{pct} de réussite",
  "{pct}% sure": "sûr à {pct} %",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} a maintenant {van}. Les notifications sont désactivées sur son téléphone : la personne le verra, avec la demande de vidéo ou de photos de prise en charge, en ouvrant l’app.",

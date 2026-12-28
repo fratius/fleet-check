@@ -234,6 +234,7 @@
  "Another driver": "Jiný řidič",
  "Another driver has this van now. Give it to {name} anyway?": "Tuto dodávku má teď jiný řidič. Přesto ji přidělit uživateli {name}?",
  "Another driver has this van now. Make it free anyway?": "Tuto dodávku má teď jiný řidič. Přesto ji uvolnit?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Tuto dodávku má teď jiný řidič. Převezmi ji s fotkami, ne s videem.",
  "Another driver has this van now. Take it over?": "Tuto dodávku má teď jiný řidič. Převzít ji?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Jiný řidič ji převzal se svými fotkami. Jestli tu dodávku pořád máš, řekni to manažerovi flotily.",
  "Anything else to remember about working with them.": "Cokoli dalšího, co je dobré vědět o spolupráci.",
@@ -2266,6 +2267,7 @@
  "The km must be more than 0.": "Km musí být víc než 0.",
  "The largest model. Slowest and most expensive.": "Největší model. Nejpomalejší a nejdražší.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Posledních 7 dní. Nahoře jsou ty, které je třeba zkontrolovat: účtenka nesedí s fotkou palubní desky nebo byla povolena karta.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Předchozí řidič ji nevrátil. Manažer flotily se to dozví.",
  "The last payment didn't go through. Check the card.": "Poslední platba neprošla. Zkontroluj kartu.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Poslední platba neprošla. Stripe zkusí platbu z karty strhnout znovu; zkontroluj kartu níže.",
  "The latest ones in the app for your station.": "Nejnovější v aplikaci pro tvou stanici.",
@@ -3686,6 +3688,7 @@
   "many": "{n} kontrolky",
   "other": "{n} kontrolek"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} ji nevrátil(a). {name} ji převzal(a).",
  "{pct} right": "{pct} správně",
  "{pct}% sure": "jistota {pct} %",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} teď má {van}. Na telefonu nemá zapnutá oznámení, takže to i žádost o video nebo fotky při převzetí uvidí, až otevře aplikaci.",

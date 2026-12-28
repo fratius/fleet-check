@@ -212,6 +212,7 @@
  "Another driver": "दूसरा ड्राइवर",
  "Another driver has this van now. Give it to {name} anyway?": "यह वैन अभी दूसरे ड्राइवर के पास है। फिर भी इसे {name} को दें?",
  "Another driver has this van now. Make it free anyway?": "यह वैन अभी दूसरे ड्राइवर के पास है। फिर भी इसे ख़ाली करें?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "यह वैन अभी दूसरे ड्राइवर के पास है। इसे फ़ोटो के साथ पिक-अप करें, वीडियो से नहीं।",
  "Another driver has this van now. Take it over?": "यह वैन अभी दूसरे ड्राइवर के पास है। क्या आप इसे ले लेंगे?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "दूसरे ड्राइवर ने अपनी फ़ोटो के साथ इसे पिक-अप कर लिया। अगर यह वैन अभी भी आपके पास है, तो अपने फ़्लीट मैनेजर को बताएँ।",
  "Anything else to remember about working with them.": "उनके साथ काम करने के बारे में याद रखने लायक कोई और बात।",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "km 0 से ज़्यादा होने चाहिए।",
  "The largest model. Slowest and most expensive.": "सबसे बड़ा मॉडल। सबसे धीमा और सबसे महँगा।",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "पिछले 7 दिन। जिनमें कुछ जाँचना है, वे पहले आते हैं: रसीद और डैशबोर्ड फ़ोटो मेल नहीं खाते, या किसी कार्ड की अनुमति दी गई।",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "पिछले ड्राइवर ने इसे ड्रॉप-ऑफ़ नहीं किया। आपके फ़्लीट मैनेजर को बताया जाएगा।",
  "The last payment didn't go through. Check the card.": "पिछला भुगतान नहीं हो पाया। कार्ड जाँचें।",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "पिछला भुगतान नहीं हो पाया। Stripe कार्ड से फिर कोशिश करेगा; नीचे कार्ड जाँचें।",
  "The latest ones in the app for your station.": "आपके स्टेशन के लिए ऐप में सबसे नए।",
@@ -3372,6 +3374,7 @@
   "one": "{n} वॉर्निंग लाइट",
   "other": "{n} वॉर्निंग लाइट"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} ने इसे ड्रॉप-ऑफ़ नहीं किया। {name} ने इसे पिक-अप किया।",
  "{pct} right": "{pct} सही",
  "{pct}% sure": "{pct}% निश्चित",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{van} अब {person} के पास है। उनके फ़ोन पर नोटिफ़िकेशन बंद हैं, इसलिए वे इसे, और पिक-अप वीडियो या फ़ोटो का अनुरोध, ऐप खोलने पर देखेंगे।",

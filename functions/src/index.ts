@@ -1776,7 +1776,8 @@ async function useMedia(tx: FirebaseFirestore.Transaction, org: FirebaseFirestor
 
 /**
  * The driver takes this van, with pick-up photos or a video. A van someone else still has in the app (they didn't
- * drop it off) is taken over: their assignment ends with this proof. A driver who has another van drops that off first.
+ * drop it off) is taken over, with photos only: their assignment ends with this proof and counts as their missed
+ * drop-off (src/lib/videos.ts). A driver who has another van drops that off first.
  */
 /**
  * Drivers pick up a van by its plate (product owner, 2026-11-26; blind test, cause 3a): they photograph it or type it
@@ -1855,11 +1856,14 @@ export const pickUpVan = onCallOnce('pickUpVan', { ...opts(120), secrets: [ANTHR
       const { org, vref, van } = await selfService(tx, who, vehicleId);
       if (van.retired) throw fail('failed-precondition', 'This van is retired.');
       if (van.assignedTo?.driverId === who.uid) return { assignmentId: van.assignedTo.assignmentId, unchanged: true };
-      // Another driver has it (maybe since the photos were taken): only after the driver said "take it over", and only
-      // the handover their screen showed (blind test, cause 3a).
+      // Another driver has it: taken over only with `takeOver` and only the handover the screen showed (blind test, cause
+      // 3a). "Pick up a van" sends both without asking when the last driver didn't drop it off; a van someone got after
+      // the photos were taken is asked about on the stopped upload (product owner, 28 Dec 2026).
       const aCol = org.collection('assignments');
       const mine = (await tx.get(aCol.where('driverId', '==', who.uid).where('end', '==', null))).docs;
       if (mine.length) throw fail('failed-precondition', 'Drop off {van} first, with its photos or a video.', { van: (mine[0].data() as Assignment).vehicleName });
+      // Photos only then: the automatic comparison can't compare a video.
+      if (van.assignedTo && m.media.videoId) throw fail('failed-precondition', 'Another driver has this van now. Pick it up with the photos, not a video.');
       // (The refusal carries the handover it saw, which the phone sends back with "Take it over": outbox takeOver.)
       if (van.assignedTo && req.data?.takeOver !== true) throw fail('already-exists', TAKEN, { expect: van.assignedTo.assignmentId });
       needSameHandover(req.data, van.assignedTo?.assignmentId);
@@ -1909,8 +1913,9 @@ async function tellPickUp(who: Who, o: { van: string; stationId: string | null; 
   if (!taken && !unread) return;
   const bosses = await bossesOf(who.orgId, o.stationId, 'fuel', who.uid);
   await tell(bosses, (lang) => ({
-    title: taken ? tr(lang, '{van} taken over', { van: o.van }) : tr(lang, 'Plate not read: {van}', { van: o.van }),
-    body: [taken ? tr(lang, '{name} took it over from {other}.', { name: who.name, other: taken.name }) : '',
+    // A take-over: the driver who had it didn't drop it off (product owner, 28 Dec 2026).
+    title: taken ? o.van : tr(lang, 'Plate not read: {van}', { van: o.van }),
+    body: [taken ? tr(lang, '{other} didn\'t drop it off. {name} picked it up.', { name: who.name, other: taken.name }) : '',
       unread ? tr(lang, 'The plate couldn\'t be read on {name}\'s pick-up photos. Check it\'s the right van.', { name: who.name }) : ''].filter(Boolean).join(' '),
     url: '/', tag: `pickup-${o.assignmentId}`,
   }));

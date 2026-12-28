@@ -166,7 +166,7 @@ export function driverRows(x: Inputs): DriverRow[] {
       const s = Math.max(a.start, x.from), e = Math.min(a.end ?? Date.now(), x.to);
       for (let d = s; d <= e; d += 86_400_000) days.get(a.driverId)!.add(dayKey(d));
     }
-    if (needsPickup(a, x.videos, x.walks) || noDropoff(a, x.videos, x.walks, x.stations)) r.missingProof++;
+    if (needsPickup(a, x.videos, x.walks) || noDropoff(a, x.stations)) r.missingProof++;
   }
   for (const l of p.logs) {
     if (!l.n) continue;

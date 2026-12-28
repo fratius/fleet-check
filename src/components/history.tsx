@@ -123,7 +123,7 @@ export function HistoryRow({ a, show, first, time }: { a: Assignment; show: 'dri
   const km = !open && a.kmStart != null && a.kmEnd != null && a.kmEnd > a.kmStart ? `${Math.round(a.kmEnd - a.kmStart).toLocaleString(loc())} km` : null;
   // The proof at each end (photos or video, also videos added later), and whether the drop-off is missing.
   const m = handoverMedia(a, s.videos, s.walks);
-  const missing = noDropoff(a, s.videos, s.walks, s.stations);
+  const missing = noDropoff(a, s.stations);
   const noEnd = missing || endedWithoutDropoff(a, s.videos, s.walks, s.stations);
   const out = stillOut(a, s.stations);
   const van = s.vehicles.find((x) => x.id === a.vehicleId);
@@ -179,7 +179,8 @@ export function HistoryRow({ a, show, first, time }: { a: Assignment; show: 'dri
         : t('No drop-off video or photos.')}</T> : null}
       {out ? <T v="small" color={c.alert}>{t('Not dropped off after {time}.', { time: dur(Date.now() - a.start) })}</T> : null}
       {noPickup ? <T v="small" color={c.alert}>{t('No pick-up video or photos yet.')}</T> : null}
-      {van && s.mode === 'firebase' && missing && s.runs(a.stationId) ? <VideoHandover v={van} kind="dropoff" assignmentId={a.id} title={t('Add the drop-off video')} /> : null}
+      {/* Not after a take-over: the next driver's pick-up photos are on that end, and one end takes one proof. */}
+      {van && s.mode === 'firebase' && missing && !m.end.walkId && !m.end.videoId && s.runs(a.stationId) ? <VideoHandover v={van} kind="dropoff" assignmentId={a.id} title={t('Add the drop-off video')} /> : null}
       {/* Staff, or a driver who was never asked for it: a driver who was asked has the pick-up card, photos first. */}
       {van && s.mode === 'firebase' && open && !m.start.walkId && !m.start.videoId && (s.runs(a.stationId) || (a.driverId === s.user?.uid && !a.pickupRequested))
         ? <VideoHandover v={van} kind="pickup" assignmentId={a.id} title={t('Add a pick-up video')} /> : null}

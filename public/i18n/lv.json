@@ -223,6 +223,7 @@
  "Another driver": "Cits autovadītājs",
  "Another driver has this van now. Give it to {name} anyway?": "Šis furgons tagad ir citam autovadītājam. Tomēr izsniegt to: {name}?",
  "Another driver has this van now. Make it free anyway?": "Šis furgons tagad ir citam autovadītājam. Tomēr atbrīvot to?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Šis furgons tagad ir citam autovadītājam. Paņemiet to ar foto, nevis ar video.",
  "Another driver has this van now. Take it over?": "Šis furgons tagad ir citam autovadītājam. Pārņemt to?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Cits autovadītājs to paņēma ar saviem foto. Ja furgons joprojām ir pie jums, pasakiet autoparka pārvaldniekam.",
  "Anything else to remember about working with them.": "Kas vēl jāatceras par darbu ar šo cilvēku.",
@@ -2214,6 +2215,7 @@
  "The km must be more than 0.": "Km jābūt vairāk par 0.",
  "The largest model. Slowest and most expensive.": "Lielākais modelis. Lēnākais un dārgākais.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Pēdējās 7 dienas. Vispirms tie, kuros kaut kas jāpārbauda: čeks nesakrīt ar paneļa foto vai karte tika atļauta.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Iepriekšējais autovadītājs to nenodeva. Autoparka pārvaldnieks tiks informēts.",
  "The last payment didn't go through. Check the card.": "Pēdējais maksājums neizdevās. Pārbaudiet karti.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Pēdējais maksājums neizdevās. Stripe vēlreiz mēģinās iekasēt maksu no kartes; pārbaudiet to tālāk.",
  "The latest ones in the app for your station.": "Jaunākie lietotnē jūsu stacijai.",
@@ -3529,6 +3531,7 @@
   "one": "{n} brīdinājuma lampiņa",
   "other": "{n} brīdinājuma lampiņas"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} to nenodeva. To paņēma {name}.",
  "{pct} right": "{pct} pareizi",
  "{pct}% sure": "{pct}% pārliecība",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "Tagad {van} izmanto {person}. Šīs personas tālrunī paziņojumi nav ieslēgti, tāpēc šo ziņu un lūgumu uzņemt paņemšanas video vai foto persona redzēs, kad atvērs lietotni.",

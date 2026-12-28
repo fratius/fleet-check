@@ -85,12 +85,12 @@ export const OVERDUE_MS = 14 * 3600_000;
  */
 const DRIVER_MISSED = new Set(['taken over']);
 
-/** Is this ended handover missing the driver's drop-off video or photos (at a pick-up-yourself station)? */
-export function noDropoff(a: Assignment, videos: Video[], walks: Walkaround[], stations: Station[]) {
-  const st = stations.find((s) => s.id === a.stationId);
-  if (!st?.selfAssign || a.end == null || !a.endReason || !DRIVER_MISSED.has(a.endReason)) return false;
-  const m = handoverMedia(a, videos, walks);
-  return !m.end.walkId && !m.end.videoId;
+/**
+ * Did the driver miss the drop-off (at a pick-up-yourself station)? A take-over always means they did: what its end
+ * shows are the next driver's pick-up photos (product owner, 28 Dec 2026).
+ */
+export function noDropoff(a: Assignment, stations: Station[]) {
+  return a.end != null && !!a.endReason && DRIVER_MISSED.has(a.endReason) && !!stations.find((s) => s.id === a.stationId)?.selfAssign;
 }
 /**
  * Did a picked-up van come back without drop-off photos or video, whoever ended it? The history says so (product
@@ -120,10 +120,9 @@ export function missingHandovers(assignments: Assignment[], videos: Video[], wal
       out.push({ a, what: 'no-pickup', at: a.start });
     }
     if (!a.stationId || !selfStations.has(a.stationId)) continue;
-    const m = handoverMedia(a, videos, walks);
     if (a.end == null) {
       if (Date.now() - a.start > OVERDUE_MS) out.push({ a, what: 'still-out', at: a.start });
-    } else if (a.end >= since && !m.end.walkId && !m.end.videoId && a.endReason && DRIVER_MISSED.has(a.endReason)) {
+    } else if (a.end >= since && noDropoff(a, stations)) {
       out.push({ a, what: 'no-dropoff', at: a.end });
     }
   }
