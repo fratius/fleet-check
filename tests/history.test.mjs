@@ -3789,6 +3789,144 @@ test('A7: the first vehicle of a type without its own 3D model: the app creator 
   }
 });
 
+// ---------- The AI test (28 Dec 2026): AI agents on the app creator's own pairs of photos ----------
+const L = {};
+const labRun = async (id) => (await getDoc(doc(L.me.db, 'labRuns', id))).data();
+const labList = async (path, ...filters) => (await getDocs(query(collection(L.me.db, path), ...filters))).docs.map((d) => ({ id: d.id, ...d.data() }));
+const labOver = (id, status = 'done') => waitFor(async () => (await labRun(id)).status === status, `the AI test to be ${status}`, 90_000);
+const labUp = async (p, id, files = ['before', 'now']) => { for (const f of files) await uploadBytes(ref(p.st, `lab/${id}/${f}.jpg`), jpeg(), { contentType: 'image/jpeg' }); };
+
+test('A2, A3, A4: the AI test starts with nine agents, all on; new ones are added with their ID and prices and tried at once', async () => {
+  L.me = await appCreator('Lena Lab');
+  L.do = (action, data = {}) => L.me.call('aiTest', { action, ...data });
+  assert.deepEqual((await L.do('open')).keys, { anthropic: true, openai: true, google: true });
+  await L.do('open');
+  let agents = await labList('labAgents', orderBy('createdAt'));
+  assert.equal(agents.length, 9, 'put there once');
+  assert.ok(agents.every((a) => a.on));
+  // A new one works; one whose model doesn't exist is saved too, with what the company said.
+  const nova = await L.do('saveAgent', { provider: 'openai', name: 'GPT-7 Nothing', model: 'gpt-7-nothing', inPerM: 3, outPerM: 15 });
+  assert.equal(nova.check.trouble, null);
+  L.missing = (await L.do('saveAgent', { provider: 'google', name: '', model: 'gemini-missing', inPerM: 1, outPerM: 2 }));
+  assert.equal(L.missing.check.trouble, 'model');
+  L.slow = await L.do('saveAgent', { provider: 'openai', name: 'Slow', model: 'gpt-slow', inPerM: 1, outPerM: 2 });
+  await fails(L.do('saveAgent', { provider: 'openai', name: 'x', model: '', inPerM: 1, outPerM: 2 }), 'invalid-argument');
+  await fails(L.do('saveAgent', { provider: 'deepai', name: 'x', model: 'y', inPerM: 1, outPerM: 2 }), 'invalid-argument');
+  // Changed, switched off, removed.
+  await L.do('saveAgent', { id: nova.id, provider: 'openai', name: 'GPT-7 Nothing', model: 'gpt-7-nothing', inPerM: 4, outPerM: 15 });
+  L.astra = agents.find((a) => a.model === 'gpt-6.3-astra').id;
+  await L.do('switchAgent', { id: L.astra, on: false });
+  await L.do('removeAgent', { id: agents.find((a) => a.model === 'gemini-3.8-flash').id });
+  agents = await labList('labAgents', orderBy('createdAt'));
+  assert.equal(agents.length, 11);
+  assert.equal(agents.find((a) => a.id === nova.id).inPerM, 4);
+  assert.equal(agents.find((a) => a.id === L.astra).on, false);
+  assert.equal(agents.find((a) => a.id === L.missing.id).name, 'gemini-missing');
+  L.agents = agents;
+});
+
+test('A1, A5, A6: only the app creator uploads pairs of photos; he marks the new damage on them, or that there is none', async () => {
+  const [a, b, c] = L.pairs = ['A', 'B', 'C'].map((x) => `pair${x}${run}`);
+  for (const id of [a, b, c]) await labUp(L.me, id);
+  await fails(labUp(S.own, `own${run}`, ['now']), 'storage/unauthorized');
+  await fails(getBytes(ref(S.own.st, `lab/${a}/now.jpg`)), 'storage/unauthorized');
+  await fails(uploadBytes(ref(L.me.st, `lab/${a}/other.jpg`), jpeg(), { contentType: 'image/jpeg' }), 'storage/unauthorized');
+  await fails(L.do('start', { times: 1 }), 'failed-precondition');
+  await fails(L.do('addPairs', { pairs: [{ id: `none${run}` }] }), 'not-found');
+  await L.do('addPairs', { pairs: [a, b, c].map((id) => ({ id, w: 640, h: 480, bw: 640, bh: 480 })) });
+  // Sent twice (the answer got lost): still three pairs.
+  await L.do('addPairs', { pairs: [{ id: c, w: 640, h: 480, bw: 640, bh: 480 }] });
+  assert.deepEqual((await labList('labTests', orderBy('n'))).map((t) => [t.id, t.n, t.marks]), [[a, 1, null], [b, 2, null], [c, 3, null]]);
+  await L.do('mark', { id: a, marks: [{ x: 0.4, y: 0.42 }] });
+  await L.do('mark', { id: b, marks: [] });
+  await fails(L.do('mark', { id: b, marks: [{ x: 4, y: 0 }] }), 'invalid-argument');
+});
+
+test('A2, A7, A8, A12: every agent that is on looks at every marked pair; the results rank them; one that fails stops nobody', async () => {
+  const { id, n } = await L.do('start', { times: 1 });
+  L.run = id;
+  assert.equal(n, 1);
+  await fails(L.do('start', { times: 1 }), 'failed-precondition');
+  await labOver(id);
+  const r = await labRun(id);
+  assert.equal(r.agents.length, 10, 'the one switched off isn\'t asked');
+  assert.deepEqual(r.tests, L.pairs.slice(0, 2), 'the pair that isn\'t marked isn\'t either');
+  const lanes = Object.fromEntries((await labList(`labRuns/${id}/lanes`)).map((l) => [l.id, l]));
+  assert.deepEqual([lanes[L.missing.id].status, lanes[L.missing.id].trouble, lanes[L.missing.id].done], ['failed', 'model', 0]);
+  assert.deepEqual([lanes[L.slow.id].status, lanes[L.slow.id].trouble, lanes[L.slow.id].done, lanes[L.slow.id].failed], ['done', 'slow', 2, 2]);
+  const of = (model) => r.agents.find((a) => a.model === model).id;
+  assert.deepEqual([lanes[of('claude-opus-5-6')].status, lanes[of('claude-opus-5-6')].done, lanes[of('claude-opus-5-6')].cost], ['done', 2, 0.0944]);
+
+  // The made-up agents mark the front bumper on every pair (right on the first, wrong on the second, where nothing is
+  // new); Luna marks a wrong place too; "nothing" marks none.
+  const res = await L.do('results', { id });
+  const by = Object.fromEntries(res.agents.map((x) => [r.agents.find((a) => a.id === x.agentId).model, x]));
+  const { found, damages, alarms, clean, cleanAlarmed, answers } = by['claude-opus-5-6'];
+  assert.deepEqual({ found, damages, alarms, clean, cleanAlarmed, answers }, { found: 1, damages: 1, alarms: 1, clean: 1, cleanAlarmed: 1, answers: 2 });
+  assert.deepEqual([by['gpt-6-luna'].found, by['gpt-6-luna'].alarms], [1, 3]);
+  assert.deepEqual([by['gpt-7-nothing'].found, by['gpt-7-nothing'].alarms], [0, 0]);
+  assert.ok(by['claude-opus-5-6'].ms > 0 && by['claude-opus-5-6'].cost > 0);
+  const order = res.agents.map((x) => r.agents.find((a) => a.id === x.agentId).model);
+  assert.equal(order[0], 'claude-haiku-5-5', 'found it, as few false alarms as the others, the cheapest');
+  assert.deepEqual(order.slice(-4), ['gpt-6-luna', 'gpt-7-nothing', 'gemini-missing', 'gpt-slow'].sort((x, y) => order.indexOf(x) - order.indexOf(y)));
+  assert.equal(order.indexOf('gpt-6-luna'), order.length - 4);
+  assert.deepEqual(res.pairs.map((p) => p.testId).sort(), L.pairs.slice(0, 2).sort());
+  // A9: what one agent marked on a pair, with its reason, time and cost.
+  const one = (await labList(`labRuns/${id}/answers`, where('testId', '==', L.pairs[0]))).find((x) => x.agentId === of('gemini-3.1-flash-lite'));
+  assert.deepEqual([one.ok, one.changes[0].box, one.changes[0].why], [true, [0.3, 0.35, 0.5, 0.5], 'Test answer.'], 'Google\'s way of writing a place comes out the same');
+});
+
+test('A7, A10: ask again what has no answer; a pair marked differently, or deleted, and the numbers of a test already run', async () => {
+  // The slow one is asked again (and is slow again); what was answered isn't paid for twice.
+  const before = (await labList(`labRuns/${L.run}/answers`)).filter((x) => x.ok).map((x) => `${x.id}${x.at}`).sort();
+  await L.do('resume', { id: L.run });
+  await labOver(L.run);
+  assert.deepEqual((await labList(`labRuns/${L.run}/answers`)).filter((x) => x.ok).map((x) => `${x.id}${x.at}`).sort(), before);
+  const lane = (await labList(`labRuns/${L.run}/lanes`)).find((l) => l.id === L.slow.id);
+  assert.deepEqual([lane.status, lane.turn, lane.done, lane.failed], ['done', 2, 2, 2]);
+
+  const opus = (await labRun(L.run)).agents.find((a) => a.model === 'claude-opus-5-6').id;
+  const score = async () => { const x = (await L.do('results', { id: L.run })).agents.find((a) => a.agentId === opus); return [x.found, x.damages, x.alarms]; };
+  // He looks again: there was new damage on the second pair after all.
+  await L.do('mark', { id: L.pairs[1], marks: [{ x: 0.45, y: 0.4 }] });
+  assert.deepEqual(await score(), [2, 2, 0]);
+  // The photos go for good; the numbers stay.
+  await fails(L.do('removePairs', {}), 'invalid-argument');
+  await L.do('removePairs', { id: L.pairs[0] });
+  await fails(getBytes(ref(L.me.st, `lab/${L.pairs[0]}/now.jpg`)), 'storage/object-not-found');
+  assert.deepEqual(await score(), [2, 2, 0]);
+  await fails(L.do('mark', { id: L.pairs[0], marks: [] }), 'not-found');
+  await fails(L.do('resume', { id: L.run }), 'failed-precondition');
+});
+
+test('A7: a test asked three times, stopped, and gone on with', async () => {
+  await L.do('mark', { id: L.pairs[2], marks: [{ x: 0.4, y: 0.42 }] });
+  const { id, n } = await L.do('start', { times: 3 });
+  assert.equal(n, 2);
+  await L.do('stop', { id });
+  assert.equal((await labRun(id)).status, 'stopped');
+  await L.do('resume', { id });
+  await labOver(id);
+  const r = await labRun(id), answers = await labList(`labRuns/${id}/answers`);
+  assert.equal(answers.filter((x) => x.agentId === r.agents[0].id).length, 6, 'two pairs, three times each, none twice');
+  assert.equal((await L.do('results', { id })).agents[0].damages, 6);
+  // "Stop" tapped without a connection and through only after the test was done: it stays done.
+  await L.do('stop', { id });
+  assert.equal((await labRun(id)).status, 'done');
+  // Everything is taken away again: no photo of the test stays.
+  await L.do('removePairs', { all: true });
+  assert.ok((await labList('labTests')).every((t) => t.gone));
+  await fails(getBytes(ref(L.me.st, `lab/${L.pairs[2]}/before.jpg`)), 'storage/object-not-found');
+});
+
+test('A11: the companies\' damage comparison still asks Haiku first, then Opus, whatever agents the test has', () => {
+  const src = readFileSync(new URL('../functions/src/index.ts', import.meta.url), 'utf8');
+  const compare = src.slice(src.indexOf('async function runCompare('), src.indexOf('export const compareOnWalk'));
+  assert.match(compare, /ask<Record<string, unknown>>\(key, 'quick'/);
+  assert.match(compare, /ask<Record<string, unknown>>\(key, 'complex'/);
+  assert.doesNotMatch(compare, /labAgents|labTests|labRuns|askAgent/);
+});
+
 /* ---------- Damage checks started by hand get the 30 minutes too (product owner, 2026-12-28; A1–A5) ---------- */
 
 const HT = {};

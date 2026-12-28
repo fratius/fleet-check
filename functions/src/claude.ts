@@ -18,7 +18,7 @@ export function workspaceHeader(env: Record<string, string | undefined> = proces
   const id = (env.ANTHROPIC_WORKSPACE_ID || '').trim();
   return /^wrkspc_[A-Za-z0-9]+$/.test(id) ? { 'anthropic-workspace-id': id } : {};
 }
-function getClient(key: string) {
+export function getClient(key: string) {
   if (!key) throw fail('failed-precondition', 'The AI key isn\'t set. Add the ANTHROPIC_API_KEY secret in GitHub and run the Deploy workflow.');
   if (!client || clientKey !== key) { client = new Anthropic({ apiKey: key, maxRetries: 2, timeout: 240_000, defaultHeaders: workspaceHeader() }); clientKey = key; }
   return client;

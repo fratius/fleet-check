@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Card, Pill, Row, Screen, Segmented, Stat, Stats, T, cap, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
+import { Button, Card, Pill, Row, Screen, Segmented, Stat, Stats, T, cap, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
 import { CLS } from '@/lib/frames';
 import { comma, t, tp } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -38,6 +38,13 @@ export default function Log() {
         <T v="hint">{s.mode === 'local' ? t('How fast, how much and how often the AI was right, from every run on this phone.')
           : t('How fast, how much and how often the AI was right, from every run in {company}.', { company: s.org?.name || t('this company') })}</T>
       </View>
+      {s.mode === 'firebase' ? (
+        <Card>
+          <T v="h3">{t('AI test')}</T>
+          <T v="hint">{t('Try AI agents on your own before and after photos, and compare damage found, false alarms, time and cost.')}</T>
+          <Button title={t('Open the AI test')} onPress={() => router.push('/aitest')} />
+        </Card>
+      ) : null}
       <Segmented<Tab> label={t('Show')} value={tab} onChange={setTab}
         options={[['checks', manual.length ? t('Damage checks ({n})', { n: manual.length }) : t('Damage checks')],
           ['compares', s.compares.length ? t('Comparisons ({n})', { n: s.compares.length }) : t('Comparisons')],

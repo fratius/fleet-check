@@ -82,6 +82,8 @@ export default function TabStack({ segment }: { segment: string }) {
       <Stack.Screen name={root.name} options={{ headerShown: false, title: t(root.title) }} />
       {segment === '(fleet)' ? <Stack.Screen name="add" options={{ title: t('Add vehicle') }} /> : null}
       {segment === '(fleet)' ? <Stack.Screen name="bulk" options={{ title: t('Add the whole fleet') }} /> : null}
+      {segment === '(log)' ? <Stack.Screen name="aitest" options={{ title: t('AI test') }} /> : null}
+      {segment === '(log)' ? <Stack.Screen name="aipair/[id]" options={{ title: t('AI test') }} /> : null}
       <Stack.Screen name="vehicle/[id]" options={{ title: t('Van') }} />
       <Stack.Screen name="walk/[id]" options={{ title: t('Walk-around') }} />
       <Stack.Screen name="check/[id]" options={{ title: t('Damage check') }} />
