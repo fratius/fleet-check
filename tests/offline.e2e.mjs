@@ -3441,3 +3441,77 @@ test('Review A7: drivers\' unfinished checks and later due dates are folded away
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
+
+// Blind test, 28 Dec 2026 (A4): the owner cleared an item while a manager had no connection; the manager's own "Done"
+// arrived later and replaced who had cleared it and when.
+test('Review A4: a "Done" made without signal doesn\'t replace who cleared it first', async () => {
+  await rvReset();
+  const text = 'Tyre pressure: Front left looks low';
+  const mgr = await rvOpen(RV_MGR), owner = await rvOpen(RV_OWNER);
+  try {
+    await rvShows(mgr.page, RV_COUNT);
+    await rvShows(owner.page, RV_COUNT);
+    await mgr.page.waitForTimeout(6000);
+    await mgr.ctx.setOffline(true);
+    await rvDone(owner.page, text).click();
+    await until(async () => (await rvMarks()).length === 1, 30_000, 'the owner\'s Done on the server');
+    const [first] = await rvMarks();
+    // The manager's phone still lists it.
+    await rvDone(mgr.page, text).click();
+    await until(async () => (await rvRow(mgr.page, text).count()) === 0, 10_000, 'it to go on the manager\'s phone');
+    await mgr.ctx.setOffline(false);
+    await tab(mgr.page, 'Done').click();
+    await until(async () => /Olga/.test(await rvRow(mgr.page, 'Tyre pressure').first().innerText()), 90_000, 'the manager to see that Olga cleared it');
+    const [mark] = await rvMarks();
+    assert.equal(mark.by, RV_OWNER.uid);
+    assert.equal(mark.at, first.at);
+    // Nothing is left waiting or stopped on the manager's phone.
+    await until(async () => (await mgr.page.locator('text=/stopped\\. Tap to see why/ >> visible=true').count()) === 0
+      && (await mgr.page.locator('text=/wait(s)? on this phone/ >> visible=true').count()) === 0, 60_000, 'nothing left waiting or stopped');
+    assert.deepEqual([...mgr.errors, ...owner.errors], []);
+  } finally { await mgr.ctx.close(); await owner.ctx.close(); }
+});
+
+// Blind test, 28 Dec 2026 (MUST 11.7): a "Done" waiting for a connection looked already sent.
+test('Review A6: a "Done" or "Undo" still waiting for a connection says so, in place of the button', async () => {
+  await rvReset();
+  const text = 'Km typed lower: 30,100 (van has 30,450)';
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  const waits = async (row) => /Waiting to be sent/.test(await row.innerText());
+  try {
+    await rvShows(page, RV_COUNT);
+    await page.waitForTimeout(6000);
+    await ctx.setOffline(true);
+    await rvDone(page, text).click();
+    await tab(page, 'Done').click();
+    const cleared = rvRow(page, 'Km typed lower').first();
+    const undo = cleared.locator('[role=button] >> text="Undo"');
+    await until(() => waits(cleared), 10_000, '"Waiting to be sent" on the cleared item');
+    assert.equal(await undo.count(), 0, 'no "Undo" meanwhile');
+    await ctx.setOffline(false);
+    await until(async () => (await undo.count()) === 1 && !(await waits(cleared)), 90_000, '"Undo" once it is sent');
+    // The other way round: an "Undo" still waiting shows on the item under "To do".
+    await ctx.setOffline(true);
+    await undo.click();
+    await tab(page, 'To do').click();
+    const back = rvRow(page, text).first();
+    await until(() => waits(back), 10_000, '"Waiting to be sent" on the item that came back');
+    assert.equal(await rvDone(page, text).count(), 0, 'no "Done" meanwhile');
+    await ctx.setOffline(false);
+    await until(async () => (await rvDone(page, text).count()) === 1 && !(await waits(back)), 90_000, '"Done" once it is sent');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+// Blind test, 28 Dec 2026: "… on the dashboard photo)., 22 Dec". An owner sees the station after each sentence.
+test('Review: a row with more after its sentence has no full stop before the comma', async () => {
+  await rvReset();
+  const { ctx, page, errors } = await rvOpen(RV_OWNER);
+  try {
+    await rvShows(page, RV_COUNT);
+    const rows = () => page.locator('[data-testid="review-row"] >> visible=true').allInnerTexts();
+    assert.match((await rows()).join('\n'), /tank holds, Review station/, 'the station is named after the sentence');
+    assert.deepEqual((await rows()).filter((x) => /[.]\s*,/.test(x)), []);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});

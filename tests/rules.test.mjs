@@ -201,6 +201,15 @@ describe('follow-ups cleared in Review', () => {
   test('it is at the van\'s station', () => assertFails(setDoc(rd(as('own'), 'v1~problem~r7'), mark('own', { stationId: S2 }))));
   test('and named after the van', () => assertFails(setDoc(rd(as('mgr1'), 'v2~problem~r8'), mark('mgr1'))));
   test('with nothing else on it', () => assertFails(setDoc(rd(as('mgr1'), 'v1~problem~r9'), mark('mgr1', { hidden: true }))));
+  // Blind test, 28 Dec 2026: a "Done" made without a connection replaced who had cleared the item first.
+  test('the first "Done" stays: a later one doesn\'t replace who and when; after "Undo" it can be done again', async () => {
+    await setDoc(rd(as('own'), 'v1~problem~r12'), mark('own'));
+    await assertFails(setDoc(rd(as('mgr1'), 'v1~problem~r12'), mark('mgr1')));
+    await assertFails(updateDoc(rd(as('mgr1'), 'v1~problem~r12'), mark('mgr1')));
+    await assertFails(setDoc(rd(as('own'), 'v1~problem~r12'), mark('own')));
+    await assertSucceeds(setDoc(rd(as('mgr1'), 'v1~problem~r12'), mark('mgr1', { done: false })));
+    await assertSucceeds(setDoc(rd(as('own'), 'v1~problem~r12'), mark('own')));
+  });
   test('nobody deletes one, not even the owner', async () => {
     await setDoc(rd(as('mgr1'), 'v1~problem~r10'), mark('mgr1'));
     await assertFails(deleteDoc(rd(as('own'), 'v1~problem~r10')));
