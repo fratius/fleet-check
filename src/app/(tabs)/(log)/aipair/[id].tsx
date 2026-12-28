@@ -96,7 +96,7 @@ function AgentAnswers({ name, rows, marks, on, onPress }: { name: string; rows: 
               </Row>
             ) : <Trouble trouble={a.trouble || null} said={a.said || ''} />}
             {a.issue ? <T v="small">{a.issue}</T> : null}
-            {a.changes.map((x, i) => <T key={i} v="small">{`${x.panel}: ${t(x.type)}, ${Math.round(x.confidence * 100)}%. ${x.why}`}</T>)}
+            {a.changes.map((x, i) => <T key={i} v="small">{[`${x.panel}: ${t(x.type)}`, `${Math.round(x.confidence * 100)}%`].join(comma())}{x.why ? `. ${x.why}` : ''}</T>)}
           </View>
         );
       })}
