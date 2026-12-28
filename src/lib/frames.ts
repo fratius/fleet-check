@@ -10,7 +10,7 @@
  * attrPills() come back already translated (they're only shown).
  */
 import { N_, t, tp } from '@/lib/i18n';
-import { exactFor, type Exact } from '@/lib/exact/registry';
+import { drawnFor, exactFor, type Exact } from '@/lib/exact/registry';
 import type { Look } from '@/lib/exact/types';
 import { lookFor, type LookOf } from '@/lib/looks/registry';
 import { frameCam, frameLand, mirrorBox, outlinePaths, OVERLAY_PAINT, THUMB_PAINT } from '@/lib/outline';
@@ -155,19 +155,19 @@ export interface Spec {
    * van's model (lib/shape.ts, lib/outline.ts). Walk-arounds say which one they were taken with (`overlay`), so a
    * position in an older photo is read with the shapes it was lined up with. 3: silhouettes; 4: corners taken with
    * the phone sideways; 5: close-ups of both mirrors, large vans cut at the gap behind the front door, and exact
-   * frames for vehicles that were measured (`exact`).
+   * frames for the Vito and the Q3 Sportback (`exact`); 6: exact frames for every vehicle that has its own 3D model.
    */
   ver: Ver;
   /** The model the outlines follow (ver 2), or null for the class's own shape. */
   fam: { id: string; name: string } | null;
-  /** The measured vehicle (ver 5): its frames come from its 3D model (lib/exact). */
+  /** Its walk-around frames, where they are drawn from its own 3D model (since ver 5, lib/exact). */
   exact?: Exact | null;
   /** Its 3D model on the van's page (lib/looks); `like`: it has none of its own, this is a similar one, by this name. */
   look: Look; like: string | null;
 }
 /** The outlines' version, stored with each walk-around (`overlay`). */
-export type Ver = 1 | 2 | 3 | 4 | 5;
-export const VER: Ver = 5;
+export type Ver = 1 | 2 | 3 | 4 | 5 | 6;
+export const VER: Ver = 6;
 
 /** What the shape is made from: the class and body details, and the make and model when known. */
 export type ShapeAttrs = Partial<VehicleAttrs> & LookOf;
@@ -178,17 +178,17 @@ export function makeSpec(cls: string, attrs?: ShapeAttrs | null, ver: Ver = VER)
   const rear = a.rear !== 'unknown' && REAR_LABEL[a.rear as RearKind] ? (a.rear as RearKind) : c.rear;
   const slide = { left: a.slideL || 'unknown', right: a.slideR || 'unknown' };
   const fam = ver >= 2 ? shapeFamily(c, a.make, a.model) : null;
-  const exact = ver >= 5 ? exactFor(c.id, a.make, a.model, fam ? fam.id : null, a.roof) : null;
   const shown = lookFor(c.id, a), look = shown.look, like = shown.own ? null : [look.name, shown.years].filter(Boolean).join(' ');
+  const exact = (ver >= 5 ? exactFor(c.id, a.make, a.model, fam ? fam.id : null, a.roof) : null) || (ver >= 6 ? drawnFor(c.id, a, shown, slide) : null);
   if (fam) {
     const [L, f0, f1] = (c.id === 'large_van_long' && fam.long) || fam.std;
     const H = a.roof === 'high' ? fam.roofHigh : a.roof === 'low' ? fam.roofLow : fam.roofDef === 'high' ? fam.roofHigh : fam.roofLow;
     return { id: c.id, name: c.name, body: c.body, L, W: fam.W, H, rear, slide, b: famBody(fam, L, [f0, f1], H, ver),
       ver, fam: fam.name ? { id: fam.id, name: fam.name } : null, exact, look, like };
   }
-  // The class's own shape; a measured vehicle's in its real size.
-  const { L, W } = exact || c;
-  let { H } = exact || c;
+  // The class's own shape; the Q3 Sportback's in its real size.
+  const { L, W } = exact && !exact.from ? exact : c;
+  let { H } = exact && !exact.from ? exact : c;
   if (c.body === 'large' && a.roof === 'low') H = 2.35;
   if (c.body === 'mid' && a.roof === 'high') H = 2.3;
   const b = BODY[c.body](L, H);
@@ -344,13 +344,11 @@ function largeCuts(sp: Spec): [number, number][] {
   return [[0, a], ...cuts];
 }
 function segDefs(sp: Spec): [string, number, number][] {
-  if (sp.exact) {
-    const names = segDefs({ ...sp, exact: null, ver: 4 }).map((x) => x[0]);
-    return sp.exact.sections.map(([a, b], i) => [names[i], a / sp.L, b / sp.L]);
-  }
-  if (sp.ver >= 5 && sp.body === 'large') {
-    const cuts = largeCuts(sp), names = cuts.length > 3 ? ['Cab door and wing', '@', 'Cargo side, rear half', 'Rear quarter'] : ['Cab door and wing', '@', 'Rear quarter'];
-    return cuts.map(([a, b], i) => [names[i], a / sp.L, b / sp.L]);
+  if (sp.ver >= 5 && (sp.exact || sp.body === 'large')) {
+    const cuts = sp.exact ? sp.exact.sections : largeCuts(sp), { L } = sp.exact || sp;
+    const names = sp.body !== 'large' ? segDefs({ ...sp, exact: null, ver: 4 }).map((x) => x[0])
+      : cuts.length > 3 ? ['Cab door and wing', '@', 'Cargo side, rear half', 'Rear quarter'] : ['Cab door and wing', '@', 'Rear quarter'];
+    return cuts.map(([a, b], i) => [names[i], a / L, i < cuts.length - 1 ? b / L : 1]);
   }
   switch (sp.body) {
     case 'car': case 'suv': return [['Front door and wing', 0, 0.56], ['Rear door and quarter', 0.44, 1]];
@@ -419,13 +417,14 @@ function hintFor(sp: Spec, f: Omit<Frame, 'hint' | 'orient' | 'dist'>): string {
   }
   if (f.kind === 'corner') return t('Stand at an angle to the corner. Bumper corner in the middle, wheel arch in view.');
   if (f.kind === 'mirror') return f.part === 'cover' ? t('Fold the mirror out. Stand in front of it, the whole cover in frame.') : t('Stand behind the mirror, the whole glass in frame.');
-  const from = f.seg![1] * sp.L, to = f.seg![2] * sp.L;
-  // Where the photo starts or ends at the gap behind the front door, that gap is what the driver looks for.
-  if (sp.ver >= 5 && (sp.exact || sp.body === 'large')) {
+  const { L } = sp.exact || sp, from = f.seg![1] * L, to = f.seg![2] * L;
+  // Where the photo starts or ends at the gap behind the front door, that gap is what the driver looks for. (A pickup's
+  // cab has a door more, and a box or a walk-in van's body begins further back.)
+  if (sp.ver >= 5 && (sp.exact ? !['pickup', 'step', 'box'].includes(sp.body) : sp.body === 'large')) {
     if (from <= 0) return t('From the front bumper to the gap behind the front door.');
     if (f.key?.endsWith('-1')) return t('Start at the gap behind the front door. Sill to roof edge in frame.');
   }
-  const wheel = sp.b.wheels.some((x) => x >= from && x <= to);
+  const wheel = (sp.exact?.axles || sp.b.wheels).some((x) => x >= from && x <= to);
   return wheel ? t('Sill to roof edge in frame. Keep the whole wheel arch in view.') : t('Sill to roof edge in frame. Overlap the next frame a little.');
 }
 export function buildFrames(sp: Spec): Frame[] {
@@ -735,7 +734,7 @@ export function attrPills(sp: Spec, attrs: Partial<VehicleAttrs> | null, nFrames
     p.push(r === 'yes' ? t('Right: sliding door') : r === 'no' ? t('Right: no sliding door') : t('Right: not seen'));
   }
   p.push(t(REAR_PILL[sp.rear]));
-  if (sp.exact || sp.fam) p.push(t('Outline: {model}', { model: sp.exact ? sp.exact.name : sp.fam!.name }));
+  if (sp.exact || sp.fam) p.push(t('Outline: {model}', { model: sp.fam && (!sp.exact || sp.exact.from) ? sp.fam.name : sp.exact!.name }));
   if (nFrames) p.push(tp(nFrames, '{n} frame', '{n} frames'));
   return p;
 }

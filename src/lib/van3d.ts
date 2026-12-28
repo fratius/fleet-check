@@ -7,7 +7,7 @@
  */
 import { CA, CK, OVERLAY_FILL, buildFrames, fitBox, frameBox, type Frame, type Spec } from './frames';
 import { skinOf, type Skin } from './exact/skin';
-import type { Look, StillView } from './exact/types';
+import type { Exact, Look, MirrorBox, StillView } from './exact/types';
 import { frameCam, inside, mirrorBox, ray, solid } from './outline';
 import { N_ } from './i18n';
 import { PLATE, plateDrawing } from './plate';
@@ -141,13 +141,20 @@ function locateSeen(sp: Spec, f: Frame, u: number, v: number): Pos {
  * behind); beside it, it's on the door or the window behind.
  */
 function onMirror(sp: Spec, f: Frame, eye: V3, d: V3): Pos | null {
-  const m = mirrorBox(sp), s = f.side === 'left' ? 1 : -1, edge = 0.02;
-  if (!m) return null;
-  const x = f.part === 'cover' ? m.x0 + (m.x1 - m.x0) * 0.3 : m.x1, t = (x - eye[0]) / (d[0] || 1e-9);
+  const own = mirrorBox(sp), m = sp.exact ? sp.exact.mirror : own, s = f.side === 'left' ? 1 : -1, edge = 0.02;
+  if (!m || !own) return null;
+  const x = mirrorX(m, f.part === 'cover'), t = (x - eye[0]) / (d[0] || 1e-9);
   if (t <= 0) return null;
   const y = eye[1] + d[1] * t, z = s * (eye[2] + d[2] * t);
   if (y < m.y0 - edge || y > m.y1 + edge || z < m.z0 - edge || z > m.z1 + edge) return null;
-  return { p: [x, clamp(y, m.y0, m.y1), s * clamp(z, m.z0, m.z1)], n: [f.part === 'cover' ? -1 : 1, 0, 0], approx: false, mirror: f.side! };
+  return { p: mirrorTo([x, y, s * z], m, own, f.part === 'cover'), n: [f.part === 'cover' ? -1 : 1, 0, 0], approx: false, mirror: f.side! };
+}
+/** How far back a mirror's cover (where it bulges most) and its glass are. */
+const mirrorX = (m: MirrorBox, cover: boolean) => (cover ? m.x0 + (m.x1 - m.x0) * 0.3 : m.x1);
+/** A place on one mirror at the same place on another one, in proportion. */
+function mirrorTo([, y, z]: V3, from: MirrorBox, to: MirrorBox, cover: boolean): V3 {
+  const part = (v: number, a: number, b: number, c: number, d: number) => c + clamp((v - a) / Math.max(0.01, b - a), 0, 1) * (d - c);
+  return [mirrorX(to, cover), part(y, from.y0, from.y1, to.y0, to.y1), (z < 0 ? -1 : 1) * part(Math.abs(z), from.z0, from.z1, to.z0, to.z1)];
 }
 /**
  * A ray that comes in under the van, or through the gap over a wheel, and only meets something far behind (the
@@ -156,25 +163,25 @@ function onMirror(sp: Spec, f: Frame, eye: V3, d: V3): Pos | null {
  */
 function atEdge(sp: Spec, pts: P2[], eye: V3, d: V3, t: number): Pos | null {
   const into = (axis: 0 | 2, lo: number, hi: number) => (Math.abs(d[axis]) < 1e-6 ? -Infinity : Math.min((lo - eye[axis]) / d[axis], (hi - eye[axis]) / d[axis]));
-  const end = into(0, 0, sp.L), side = into(2, -sp.W / 2, sp.W / 2), first = Math.max(end, side), [x, y, z] = add(eye, mul(d, first));
+  const { L, W } = sp.exact || sp, end = into(0, 0, L), side = into(2, -W / 2, W / 2), first = Math.max(end, side), [x, y, z] = offLook(sp, add(eye, mul(d, first)));
   if (first <= 0 || t - first < 0.5 || y > 2 * sp.b.r + 0.15) return null;
   const low = Math.max(y, sp.b.sill + 0.05);
   return side > end ? onSide(sp, pts, x, low, z > 0) : onEnd(sp, pts, x < sp.L / 2, low, z);
 }
-/** A measured vehicle (Spec.exact): where the ray first meets the measured surface. */
+/** Frames drawn from the vehicle's 3D model (Spec.exact): where the ray first meets the model's surface. */
 function locateExact(sp: Spec, f: Frame, eye: V3, d: V3): Pos {
-  const K = skinOf(sp.exact!), at = (t: number): V3 => add(eye, mul(d, t));
+  const e = sp.exact!, K = skinOf(e.from || e), at = (t: number): V3 => onRoof(e, add(eye, mul(d, t)), 1);
   for (let t = 0.2; t < 14; t += 0.02) {
     if (!K.inside(at(t))) continue;
     let lo = t - 0.02, hi = t;
     for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (K.inside(at(m))) hi = m; else lo = m; }
     const p = at(hi);
-    return atEdge(sp, profile(sp), eye, d, hi) || { p, n: K.normal(p), approx: false };
+    return atEdge(sp, profile(sp), eye, d, hi) || { p: offLook(sp, p), n: K.normal(p), approx: false };
   }
   // Beside the vehicle: the place on it nearest to the ray.
-  let best: V3 = [sp.exact!.L / 2, sp.exact!.H / 2, 0], bestD = Infinity;
-  const e = sp.exact!, sides = f.kind === 'front' || f.kind === 'rear' ? [1, -1] : [f.side === 'right' || f.corner?.endsWith('r') ? -1 : 1];
-  const near = (p: V3) => { const v = sub(p, eye), t = dot(v, d), q = sub(v, mul(d, t)), l = Math.hypot(...q); if (t > 0 && l < bestD) { bestD = l; best = p; } };
+  let best: V3 = [e.L / 2, e.H / 2, 0], bestD = Infinity;
+  const sides = f.kind === 'front' || f.kind === 'rear' ? [1, -1] : [f.side === 'right' || f.corner?.endsWith('r') ? -1 : 1];
+  const near = (p: V3) => { const v = sub(onRoof(e, p, 0), eye), t = dot(v, d), q = sub(v, mul(d, t)), l = Math.hypot(...q); if (t > 0 && l < bestD) { bestD = l; best = p; } };
   for (let y = 0.1; y < e.H; y += 0.05) {
     if (f.kind !== 'front' && f.kind !== 'rear') for (let x = 0; x < e.L; x += 0.05) { const z = K.side(x, y); if (z != null) near([x, y, sides[0] * (z - 0.005)]); }
     if (f.kind !== 'side' && f.kind !== 'mirror') for (let z = 0; z < e.W / 2; z += 0.05) for (const s of [1, -1]) {
@@ -182,7 +189,13 @@ function locateExact(sp: Spec, f: Frame, eye: V3, d: V3): Pos {
       if (x != null) near([x, y, s * z]);
     }
   }
-  return { p: best, n: K.normal(best), approx: false };
+  return { p: offLook(sp, best), n: K.normal(best), approx: false };
+}
+/** A place on a van whose roof is lower than its model's (Exact.roof), where the model has it (`up` 1), or back (0). */
+function onRoof(e: Exact, p: V3, up: 0 | 1): V3 {
+  if (!e.roof) return p;
+  const [y0, y1] = e.roof, [a, b] = up ? [y1, e.H] : [e.H, y1];
+  return p[1] > y0 ? [p[0], y0 + ((p[1] - y0) * (b - y0)) / (a - y0), p[2]] : p;
 }
 /** Outward normal of the body's profile nearest to (x, y), for a point on the front, roof or rear. */
 function surfaceNormal(pts: P2[], x: number, y: number): V3 {
@@ -203,8 +216,8 @@ function surfaceNormal(pts: P2[], x: number, y: number): V3 {
 /** Rough placement from the panel name, for damage a manager added without a photo position. */
 export function locateByPanel(sp: Spec, panel: string): Pos {
   const pos = byPanel(sp, panel);
-  if (!sp.exact || pos.mirror) return pos;
-  // On a measured vehicle: the same place, on its real surface.
+  if (!sp.exact || sp.exact.from || pos.mirror) return pos;
+  // On the Vito and the Q3 Sportback: the same place, on the measured surface.
   const K = skinOf(sp.exact), [x, y, z] = pos.p, a = pos.n, out = z < 0 ? -1 : 1;
   const side = Math.abs(a[2]) > 0.7 ? K.side(x, y) : null, top = a[1] > 0.7 ? K.top(x, z) : null;
   const end = Math.abs(a[0]) > 0.7 ? (a[0] < 0 ? K.front(y, z) : K.rear(y, z)) : null;
@@ -279,6 +292,19 @@ export function frameOfPhoto(sp: Spec, photo: { n: number; label: string } | und
 
 /* ---------- on the 3D model ---------- */
 
+/** Along the van the wheels lead: what is between them stays between them on the 3D model, whatever the overhangs. */
+function stops(sp: Spec): [own: number[], look: number[]] {
+  const e = sp.look, a = [0, ...sp.b.wheels, sp.L];
+  return [a, e.axles ? [0, ...e.axles, e.L] : a.map((x) => (x * e.L) / sp.L)];
+}
+const along = (x: number, a: number[], b: number[]) => { const i = x < a[1] ? 0 : x < a[2] ? 1 : 2; return b[i] + ((x - a[i]) * (b[i + 1] - b[i])) / (a[i + 1] - a[i]); };
+/** A place found on the 3D model its frames were drawn from, on the shape the app has for the van: the way back of onLook. */
+function offLook(sp: Spec, p: V3): V3 {
+  const e = sp.look;
+  if (!sp.exact?.from) return p;
+  const [own, look] = stops(sp);
+  return [along(p[0], look, own), (p[1] * sp.H) / e.H, (p[2] * sp.W) / e.W];
+}
 /**
  * A place on the van as its photos were read (the shape its walk-around frames are drawn from), moved on to the 3D
  * model that shows it (Spec.look): the same place in proportion, then on to the model's own surface.
@@ -286,14 +312,10 @@ export function frameOfPhoto(sp: Spec, photo: { n: number; label: string } | und
 export function onLook(sp: Spec, pos: Pos): Pos {
   const e = sp.look, K = skinOf(e), n = pos.n;
   if (pos.mirror) {
-    const from = mirrorBox(sp), to = e.mirror, s = pos.mirror === 'left' ? 1 : -1;
-    if (!from || sp.exact) return pos;
-    const part = (v: number, a: number, b: number, c: number, d: number) => c + clamp((v - a) / Math.max(0.01, b - a), 0, 1) * (d - c);
-    return { ...pos, p: [n[0] < 0 ? to.x0 + (to.x1 - to.x0) * 0.3 : to.x1, part(pos.p[1], from.y0, from.y1, to.y0, to.y1), s * part(Math.abs(pos.p[2]), from.z0, from.z1, to.z0, to.z1)] };
+    const own = mirrorBox(sp);
+    return !own || (sp.exact && !sp.exact.from) ? pos : { ...pos, p: mirrorTo(pos.p, own, e.mirror, n[0] < 0) };
   }
-  // Along the van the wheels lead: what was between them stays between them, whatever the overhangs.
-  const a = [0, ...sp.b.wheels, sp.L], b = e.axles ? [0, ...e.axles, e.L] : a.map((x) => (x * e.L) / sp.L), i = pos.p[0] < a[1] ? 0 : pos.p[0] < a[2] ? 1 : 2;
-  const q: V3 = [b[i] + ((pos.p[0] - a[i]) * (b[i + 1] - b[i])) / (a[i + 1] - a[i]), (pos.p[1] * e.H) / sp.H, (pos.p[2] * e.W) / sp.W], at = (t: number): V3 => add(q, mul(n, t));
+  const [a, b] = stops(sp), q: V3 = [along(pos.p[0], a, b), (pos.p[1] * e.H) / sp.H, (pos.p[2] * e.W) / sp.W], at = (t: number): V3 => add(q, mul(n, t));
   // Onto the surface: straight ahead, the way the place faces, or, where that passes the body by (at its corners), to
   // the nearest place on it.
   let hit: V3 | null = null, far = Infinity, out = !K.inside(at(0.8));

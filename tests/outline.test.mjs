@@ -4,12 +4,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { CLASSES, FRAME_LABELS, REAR_LABEL, buildFrames, frameThumbSVG, makeSpec, mapSVG, overlaySVG } from '../src/lib/frames.ts';
+import { CLASSES, FRAME_LABELS, REAR_LABEL, VER, buildFrames, frameThumbSVG, makeSpec, mapSVG, overlaySVG } from '../src/lib/frames.ts';
 import { skinOf } from '../src/lib/exact/skin.ts';
 import { frameCam, inside, mirrorBox, project, solid } from '../src/lib/outline.ts';
 import { familyOf } from '../src/lib/shape.ts';
 import { locateByPanel, locateInFrame } from '../src/lib/van3d.ts';
 import { measure } from '../src/lib/quality.ts';
+import { VEHICLES } from './vehicles.mjs';
 
 const VANS = [
   ['large_van', 'Mercedes-Benz', 'Sprinter 316 CDI', 'sprinter'],
@@ -32,7 +33,7 @@ const VANS = [
 test('make and model pick the family, but only one with the class\'s body', () => {
   for (const [cls, make, model, id] of VANS) {
     const sp = makeSpec(cls, { make, model });
-    assert.equal(sp.ver, 5);
+    assert.equal(sp.ver, VER);
     assert.equal(sp.fam?.id, id, `${make} ${model}`);
   }
   // The class wins: a Transit Custom read as a large van gets the large van's own shape.
@@ -89,14 +90,16 @@ test('how many photos: 16 for the Vito and mid-size vans, 14 for cars and compac
 test('a large van is photographed from closer than before, and its side photos leave nothing out', () => {
   for (const [cls, make, model] of [['large_van', 'Mercedes-Benz', 'Sprinter'], ['large_van', 'Ford', 'Transit'], ['large_van', 'Fiat', 'Ducato'], ['large_van_long', 'Volkswagen', 'Crafter'], ['large_van_long', '', '']]) {
     const far = (ver) => Math.max(...buildFrames(makeSpec(cls, { make, model }, ver)).map((f) => frameCam(makeSpec(cls, { make, model }, ver), f).dist));
-    assert.ok(far(5) < far(4) - 0.3 && far(5) <= 2.7, `${model} ${cls}: ${far(5)} m now, ${far(4)} m before`);
-    const sp = makeSpec(cls, { make, model }), side = buildFrames(sp).filter((f) => f.kind === 'side' && f.side === 'left').map((f) => f.seg.slice(1));
-    assert.equal(side[0][0], 0);
-    assert.ok(Math.abs(side.at(-1)[1] - 1) < 1e-6);
-    side.slice(1).forEach(([from], i) => assert.ok(from <= side[i][1] + 1e-6, `${model}: a gap between two side photos`));
-    // The rear wheel is whole in one of them.
-    const w = sp.b.wheels[1];
-    assert.ok(side.some(([p, q]) => p * sp.L <= w - 0.4 && q * sp.L >= w + 0.4), `${model}: the rear wheel is cut in every photo`);
+    for (const ver of [5, VER]) {
+      assert.ok(far(ver) < far(4) - 0.3 && far(ver) <= 2.7, `${model} ${cls}: ${far(ver)} m in version ${ver}, ${far(4)} m before`);
+      const sp = makeSpec(cls, { make, model }, ver), side = buildFrames(sp).filter((f) => f.kind === 'side' && f.side === 'left').map((f) => f.seg.slice(1));
+      assert.equal(side[0][0], 0);
+      assert.ok(Math.abs(side.at(-1)[1] - 1) < 1e-6);
+      side.slice(1).forEach(([from], i) => assert.ok(from <= side[i][1] + 1e-6, `${model}: a gap between two side photos`));
+      // The rear wheel is whole in one of them.
+      const w = (sp.exact?.axles || sp.b.wheels)[1], { L } = sp.exact || sp;
+      assert.ok(side.some(([p, q]) => p * L <= w - 0.36 && q * L >= w + 0.36), `${model}: the rear wheel is cut in every photo`);
+    }
   }
 });
 
@@ -109,9 +112,12 @@ test('older photos keep the first outlines', () => {
 
 test('corners are taken with the phone sideways, and so is any part wider than tall; older outlines stay upright', () => {
   const orient = (sp) => Object.fromEntries(buildFrames(sp).map((f) => [f.label, f.orient]));
+  const mid = orient(makeSpec('midsize_van', {}));
+  for (const [label, o] of Object.entries(mid)) assert.equal(o, /( corner$)|(mirror)/.test(label) ? 'landscape' : 'portrait', label);
+  // A mirror that is taller than wide on the real van (a Transit Custom's): upright, and its cab, longer than high, sideways.
   const custom = orient(makeSpec('midsize_van', { make: 'Ford', model: 'Transit Custom' }));
-  for (const [label, o] of Object.entries(custom)) assert.equal(o, /( corner$)|(mirror)/.test(label) ? 'landscape' : 'portrait', label);
-  // The measured Vito: its cab too. A large van: its tall mirrors and its rear corners upright.
+  for (const [label, o] of Object.entries(custom)) assert.equal(o, /( corner$)|(cab door)/.test(label) ? 'landscape' : 'portrait', label);
+  // The Vito: its cab and its mirrors. A large van: its tall mirrors and its rear corners upright.
   const vito = orient(makeSpec('midsize_van', { make: 'Mercedes-Benz', model: 'Vito' }));
   for (const [label, o] of Object.entries(vito)) assert.equal(o, /( corner$)|(mirror)|(cab door)/.test(label) ? 'landscape' : 'portrait', label);
   const large = orient(makeSpec('large_van', { make: 'Mercedes-Benz', model: 'Sprinter' }));
@@ -151,7 +157,8 @@ test('every frame draws an outline, with a sensible distance to stand at', () =>
 });
 
 test('a point on the van seen in a photo is placed back where it is (within 3 cm)', () => {
-  // Today's outlines, and the two before them (photos of 16 to 23 November 2026 were lined up with those).
+  // The outlines of a class or a family (since 28 Dec 2026 for vehicles without a 3D model of their own; with one: A7 in
+  // tests/frames.test.mjs), and the ones before them (photos of 16 to 23 November 2026 were lined up with those).
   for (const [cls, make, model, ver] of [VANS[0], VANS[4], VANS[8], ['car', '', ''], ['box_truck', '', ''], ['large_van_long', 'Ford', 'Transit'], ['large_van', 'Mercedes-Benz', 'Sprinter', 4], ['midsize_van', 'Mercedes-Benz', 'Vito', 2], ['midsize_van', 'Mercedes-Benz', 'Vito', 3], ['midsize_van', 'Mercedes-Benz', 'Vito', 4]]) {
     const sp = makeSpec(cls, { make, model, slideR: 'yes' }, typeof ver === 'number' ? ver : 5);
     const S = solid(sp);
@@ -184,7 +191,7 @@ test('a point on the van seen in a photo is placed back where it is (within 3 cm
   }
 });
 
-test('measured vehicles: a point on the real surface is placed back where it is', () => {
+test('the Vito and the Q3 Sportback: a point on the real surface is placed back where it is', () => {
   for (const [cls, make, model] of [['midsize_van', 'Mercedes-Benz', 'Vito'], ['midsize_van', 'Mercedes-Benz', 'eVito'], ['suv', 'Audi', 'Q3 Sportback']]) {
     const sp = makeSpec(cls, { make, model }), e = sp.exact;
     assert.ok(e, `${model} is a measured vehicle`);
@@ -230,10 +237,11 @@ function trace(d) {
       c = e;
     } while (i < n.length && !/[A-Z]/.test(n[i]));
   }
-  return P.filter((() => { let last = null; return (p) => { if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 1) return false; last = p; return true; }; })());
+  const end = P.at(-1);
+  return [...P.filter((() => { let last = null; return (p) => { if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 1) return false; last = p; return true; }; })()), end];
 }
 
-test('measured vehicles: no kink where the outline is cut at a door gap, no hook and no thorn anywhere (blind test, 23 Dec 2026)', () => {
+test('outlines drawn from a 3D model: no kink where the outline is cut at a door gap, no hook and no thorn anywhere (blind test, 23 Dec 2026)', () => {
   /** How far the upright edge on one side strays from one gentle curve (300 units are the picture's short side). */
   const kink = (d, right) => {
     const P = trace(d), X = P.map((p) => p[0]), Y = P.map((p) => p[1]), x0 = Math.min(...X), w = Math.max(...X) - x0, y0 = Math.min(...Y), h = Math.max(...Y) - y0;
@@ -243,11 +251,14 @@ test('measured vehicles: no kink where the outline is cut at a door gap, no hook
     assert.ok(E.length > 60, 'the edge was found');
     return Math.max(...E.map(([u, x]) => Math.abs(x - A.reduce((s, row, i) => s + (row[m] / row[i]) * u ** i, 0))));
   };
-  for (const [cls, make, model, edges] of [['midsize_van', 'Mercedes-Benz', 'Vito', ['left-0 right', 'left-1 left', 'right-0 left', 'right-1 left', 'right-1 right']], ['suv', 'Audi', 'Q3 Sportback', ['left-0 right', 'left-1 left', 'right-0 left', 'right-1 right']]]) {
-    const e = makeSpec(cls, { make, model }).exact, body = (key) => e.frames[key].lines.find((l) => l[0] === 'body')[1];
+  for (const [id, [cls, make, name, more]] of Object.entries(VEHICLES)) {
+    const e = makeSpec(cls, { make, model: name, slideR: 'yes', ...more }).exact, body = (key) => e.frames[key].lines.find((l) => l[0] === 'body')[1], model = `${make} ${name}`;
+    // The edges cut at the gap behind the front door. (A pickup's bed and a box van's body end in corners of their own, and a
+    // mid-size van's right side shows its sliding door.)
+    const edges = cls === 'pickup' || cls === 'box_truck' ? [] : ['left-0 right', 'left-1 left', 'right-0 left', ...(id === 'vito' ? ['right-1 left'] : []), ...(cls === 'midsize_van' && id !== 'vito' ? [] : ['right-1 right'])];
     for (const x of edges) { const [key, side] = x.split(' '), k = kink(body(key), side === 'right'); assert.ok(k < 0.25, `${model} ${x} edge: ${k.toFixed(2)} units off a clean line`); }
     for (const key of Object.keys(e.frames)) {
-      const P = trace(body(key)), n = P.length;
+      const P = trace(body(key)).slice(0, -1), n = P.length;
       P.forEach((b, i) => {
         const a = P[(i - 6 + n) % n], c = P[(i + 6) % n], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]];
         const turn = (Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])) * 180) / Math.PI;

@@ -244,8 +244,9 @@ How far to trust it (also on the screen):
 
 ### Walk-around photos: outline and photo check
 
-Each walk-around (`orgs/{org}/walkarounds/{id}`) says which frames its photos were lined up with (`overlay: 5`: with
-two close-ups of each mirror, large vans from closer, exact frames for measured vehicles; 4: the van's silhouette
+Each walk-around (`orgs/{org}/walkarounds/{id}`) says which frames its photos were lined up with (`overlay: 6`:
+drawn from the vehicle's own 3D model where it has one; 5: the same photos, but only the Vito and the Q3 Sportback drawn
+from their models; with two close-ups of each mirror and large vans from closer since then; 4: the van's silhouette
 from its model, corners taken sideways; 3: the same with every frame upright; 2: the first outlines in perspective; missing on older ones), so a damage spot in an older photo is still placed on
 the van with the shapes of its time. Each photo can carry `q`: what the photo check on the phone warned about (too
 dark, too bright, glare, blurred) and its three measures (brightness, edge strength, share of pure white). It's kept
