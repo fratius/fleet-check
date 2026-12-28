@@ -165,6 +165,9 @@ export function alreadyThere(c: Change, there: Record<string, unknown> | null): 
   if (c.kind !== 'write') return false;
   if (c.op === 'delete') return there == null;
   const data = c.data || {};
+  // A "Done" in Review that came after someone else's: the rules keep the first one's name and time. The item is
+  // cleared, which is what was asked, so nothing stopped and there is nothing to try again.
+  if (c.path[2] === 'reviewDone' && data.done === true && there?.done === true) return true;
   return there != null && Object.keys(data).length > 0 && Object.keys(data).every((k) => same(data[k], valueAt(there, k)));
 }
 

@@ -366,6 +366,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
   tours without a dashboard photo ("Dashboard photos") are folded away and not counted.
 - MUST 6.28 (28 Dec 2026, product owner) A follow-up from 28 Dec 2026 or later stays until "Done", 30 days at most. An
   older one goes as before: a warning light after 3 days, the others after 7.
+- MUST 6.29 (28 Dec 2026, blind test) Two people clearing the same item, one of them without a connection: the first
+  one's name and time stay.
 
 ## 7. Refuel, wash and parts
 

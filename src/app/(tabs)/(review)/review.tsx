@@ -6,6 +6,7 @@ import { dur } from '@/components/history';
 import { Button, Card, F, Screen, T, Tabs, fmtWhen, frame, hs, useColors } from '@/components/ui';
 import { useNameOf } from '@/lib/names';
 import { useNow } from '@/lib/now';
+import { useUnsent } from '@/lib/outbox';
 import { useSession } from '@/lib/session';
 import { approvedDamage, type Check, type FollowAbout, type FollowKind, type ReviewDone } from '@/lib/types';
 import { pressing } from '@/lib/fleet';
@@ -37,6 +38,9 @@ export default function ReviewQueue() {
   const [allDone, setAllDone] = useState(false);
   // Names by account id: vans and checks keep only who, since drivers read them (lib/names.ts).
   const nameOf = useNameOf();
+  // "Done" and "Undo" still on this phone (no connection): said on the item, in place of its button, so it doesn't
+  // look sent (blind test, 28 Dec 2026).
+  const held = new Set(useUnsent().map((j) => (j.change?.kind === 'write' && j.change.path[2] === 'reviewDone' ? j.change.path[3] : '')));
   // The same lists and counts as the tab's badge (lib/reviewqueue.ts).
   const q = useReviewQueue();
   if (!s.staff) return <Screen><T v="h1">{t('Review')}</T><Card dashed><T v="hint">{t('Fleet managers and owners review damage checks.')}</T></Card></Screen>;
@@ -48,6 +52,8 @@ export default function ReviewQueue() {
   // The station is named only to someone who sees more than one.
   const where = (stationId: string | null | undefined) => (s.myStations.length > 1 ? s.stationName(stationId) : '');
   const facts = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(comma());
+  // A sentence and what follows it ("…, 22 Dec"): without its full stop when something does.
+  const after = (sentence: string, ...rest: (string | null | undefined)[]) => facts(rest.some(Boolean) ? sentence.replace(/[.\u0964]$/, '') : sentence, ...rest);
   const day = (ms: number) => new Date(ms).toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
   // The automatic comparison: whose photos they were (nobody ran it); at a pick-up or drop-off they take the close-ups.
   const byOf = (k: Check) => (k.auto === 'compare' ? nameOf(k.walkBy) || null : nameOf(k.createdBy) || k.createdByName || null);
@@ -160,9 +166,10 @@ export default function ReviewQueue() {
                   const x = says(f);
                   // The day, when it isn't today's (a car still out already says for how long).
                   const when = sameDay(f.at, now) || f.about.what === 'still-out' ? '' : day(f.at);
+                  const waits = held.has(f.id);
                   return (
-                    <Item key={f.id} first={i === 0} title={x.title} line={facts(x.line, when, where(f.stationId))} bad={x.bad} onPress={() => go(f)}
-                      right={<DoneButton label={facts(t('Done'), x.title, x.line)} onPress={() => clear(f)} />} />
+                    <Item key={f.id} first={i === 0} title={x.title} line={after(x.line, when, where(f.stationId))} bad={x.bad} onPress={() => go(f)}
+                      note={waits ? t('Waiting to be sent') : ''} right={waits ? null : <DoneButton label={facts(t('Done'), x.title, x.line)} onPress={() => clear(f)} />} />
                   );
                 })}
               </Box>
@@ -234,10 +241,11 @@ export default function ReviewQueue() {
               {shownCleared.map((m, i) => {
                 const x = says(m);
                 const by = (nameOf(m.by) || m.byName || '').split(' ')[0];
+                const waits = held.has(m.id);
                 return (
                   <Item key={m.id} first={i === 0} title={x.title} onPress={() => go(m)}
                     line={facts(x.short, `${by} ${sameDay(m.at, now) ? fmtTime(m.at) : day(m.at)}`.trim(), where(m.stationId))}
-                    right={<Button small v="link" title={t('Undo')} onPress={() => undo(m)} style={{ alignSelf: 'center' }} />} />
+                    note={waits ? t('Waiting to be sent') : ''} right={waits ? null : <Button small v="link" title={t('Undo')} onPress={() => undo(m)} style={{ alignSelf: 'center' }} />} />
                 );
               })}
               {cleared.length > shownCleared.length ? <More n={cleared.length} onPress={() => setAllCleared(true)} /> : null}

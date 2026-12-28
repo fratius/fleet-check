@@ -291,7 +291,8 @@ their own. Money on receipts is a running cost; the van's fixed costs stay in `v
 
 `orgs/{org}/reviewDone/{id}`: when an owner or the station's fleet manager taps "Done" on a follow-up (or "Undo"),
 who did it and when, the van, and what the item said (the driver, the warning light, the km typed, the problem or
-the refuel's flags). Only they read it; drivers never do. It only hides the item in Review; nothing is deleted.
+the refuel's flags). Only they read it; drivers never do. It only hides the item in Review; nothing is deleted. The
+first "Done" stays: a later one made without a connection doesn't replace who and when.
 
 ### The Data tab (owners and managers)
 
