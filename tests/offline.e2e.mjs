@@ -3171,3 +3171,268 @@ test('A1, A3: the same after a drop-off with a video; given the same van again, 
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
+
+/* ---------- The new Review: To do and Done (product owner, 28 Dec 2026; qa/FEATURES.md 6.21 to 6.27) ---------- */
+// A company of its own with one of everything the Review tab lists at station RV 1, and a second station with its
+// own fleet manager and nothing to do.
+const RV_ORG = 'rvOrg1', RV_ST = 'rvSt1', RV_ST2 = 'rvSt2';
+const RV_OWNER = { email: 'olga.review@example.com', password: 'review-pass-1', name: 'Olga Owner' };
+const RV_MGR = { email: 'mia.review@example.com', password: 'review-pass-2', name: 'Mia Manager' };
+const RV_MGR2 = { email: 'max.review@example.com', password: 'review-pass-3', name: 'Max Manager' };
+const RV_D1 = { email: 'dora.review@example.com', password: 'review-pass-4', name: 'Dora Driver' };
+const RV_D2 = { email: 'finn.review@example.com', password: 'review-pass-5', name: 'Finn Driver' };
+// The five follow-ups, each by a text only its row has.
+const RV_FOLLOW = ['No pick-up video or photos', 'Warning light: Check engine', 'Tyre pressure: Front left looks low',
+  '81 l is more than the 70 l tank holds.', 'Km typed lower: 30,100 (van has 30,450)'];
+const RV_COUNT = 8; // 2 to decide (a damage check, a sign-up), the 5 follow-ups, 1 due within 7 days.
+const rvDoc = (path) => db.doc(`orgs/${RV_ORG}/${path}`);
+/** A dashboard photo's tour of RV 2 with the engine light on, ended at `at`. */
+const rvTour = (id, at) => rvDoc(`tours/${id}`).set({ driverId: RV_D2.uid, driverName: RV_D2.name, vehicleId: 'rvV2', vehicleName: 'RV 2', plate: 'RV 2', stationId: RV_ST,
+  model: null, cls: 'large_van', fuel: 'diesel', assignmentId: null, start: { at: at - 3600_000, by: RV_D2.uid }, end: { at, by: RV_D2.uid }, endedHow: 'photo',
+  refuel: null, km: 40, hours: 1, used: null, unit: null, warnings: ['Check engine'], createdAt: at - 3600_000, startAt: at - 3600_000 });
+const rvProblem = (id, at) => rvDoc(`routineDone/${id}`).set({ routineId: 'rvRt', key: 'Tyre pressure', name: 'Tyre pressure', vehicleId: 'rvV2', vehicleName: 'RV 2', plate: 'RV 2',
+  stationId: RV_ST, by: RV_D2.uid, byName: RV_D2.name, driverId: RV_D2.uid, ok: false, note: 'Front left looks low', path: null, at, createdAt: at });
+const rvKm = (at) => ({ typed: 30100, kept: 30450, at, by: RV_D2.uid });
+let rvReady = null, rvKmAt = 0;
+function rvWorld() {
+  rvReady ??= (async () => {
+    const now = Date.now();
+    rvKmAt = now - 3600_000;
+    for (const p of [RV_OWNER, RV_MGR, RV_MGR2, RV_D1, RV_D2]) p.uid = (await auth.createUser({ email: p.email, password: p.password, displayName: p.name })).uid;
+    const b = db.batch();
+    b.set(db.doc(`orgs/${RV_ORG}`), { name: 'Review DSP', createdBy: RV_OWNER.uid, createdAt: now, stationsReady: true, aiTier: 'quick', aiCompare: false });
+    b.set(rvDoc(`stations/${RV_ST}`), { name: 'Review station', code: 'DRV1', createdAt: now });
+    b.set(rvDoc(`stations/${RV_ST2}`), { name: 'Other station', code: 'DRV2', createdAt: now + 1 });
+    for (const [p, role, st] of [[RV_OWNER, 'owner', []], [RV_MGR, 'manager', [RV_ST]], [RV_MGR2, 'manager', [RV_ST2]], [RV_D1, 'driver', [RV_ST]], [RV_D2, 'driver', [RV_ST]]]) {
+      b.set(rvDoc(`members/${p.uid}`), { role, stationIds: st, email: p.email, name: p.name, joinedAt: now });
+      b.set(rvDoc(`names/${p.uid}`), { name: p.name, at: now });
+      b.set(db.doc(`users/${p.uid}`), { orgIds: [RV_ORG], orgId: RV_ORG, email: p.email, name: p.name });
+    }
+    const van = (id, plate, extra = {}) => b.set(rvDoc(`vehicles/${id}`), { name: '', plate, cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', fuel: 'diesel',
+      stationId: RV_ST, createdAt: now, createdBy: RV_OWNER.uid, scanId: null, ...extra });
+    van('rvV1', 'RV 1', { assignedTo: { assignmentId: 'rvA1', driverId: RV_D1.uid, since: now - 3 * 3600_000, kmStart: null, kmEnd: null } });
+    van('rvV2', 'RV 2', { assignedTo: { assignmentId: 'rvA2', driverId: RV_D2.uid, since: now - 3600_000, kmStart: null, kmEnd: null },
+      todo: [{ id: 'rvRt2', key: 'Oil level', name: 'Oil level', photo: false, since: now - 5 * 3600_000, period: 'now' }] });
+    van('rvV3', 'RV 3', { kmLower: rvKm(rvKmAt) });
+    const asg = (id, vehicleId, plate, driver, start, extra = {}) => b.set(rvDoc(`assignments/${id}`), { vehicleId, vehicleName: plate, plate, driverId: driver.uid, driverName: driver.name,
+      stationId: RV_ST, start, end: null, startedBy: RV_MGR.uid, startedByName: RV_MGR.name, endedBy: null, endedByName: null, endReason: null, createdAt: start, ...extra });
+    // Given 3 hours ago and still no pick-up photos: a follow-up. (RV 2's driver was not asked for them.)
+    asg('rvA1', 'rvV1', 'RV 1', RV_D1, now - 3 * 3600_000, { pickupRequested: true });
+    asg('rvA2', 'rvV2', 'RV 2', RV_D2, now - 3600_000);
+    b.set(rvDoc('purchases/rvP1'), { kind: 'fuel', status: 'done', vehicleId: 'rvV2', vehicleName: 'RV 2', plate: 'RV 2', stationId: RV_ST, vanFuel: 'diesel', tankL: 70,
+      by: RV_D2.uid, byName: RV_D2.name, role: 'driver', vanDriverId: RV_D2.uid, notTheirVan: false,
+      dash: { path: 'x', at: now - 3600_000, ai: null, confidence: null, readable: true, issue: null, done: true }, lastKm: null,
+      card: { needed: false, expected: null, result: null, read: null, tries: 0, why: null, expired: null, at: null }, decision: null, receipt: null, parts: [], note: null,
+      litres: 81, total: 130, currency: 'EUR', merchant: 'Shell', odometerKm: 12000, corrected: [], createdAt: now - 3600_000,
+      flags: [{ key: 'litres', text: '81 l is more than the 70 l tank holds.', t: '{litres} l is more than the {tank} l tank holds.', v: { litres: 81, tank: 70 } }] });
+    const check = { vehicleName: 'RV 1', cls: 'large_van', stationId: RV_ST, tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '' };
+    const spot = { photo: 0, photoLabel: 'Front', box: [0.3, 0.35, 0.5, 0.5], panel: 'front bumper', type: 'scratch', sizeCm: 6, conf: 0.8, mightBe: null,
+      closeup: '', refPath: null, closeups: [], verdict: { verdict: 'damage', reason: 'x', type: 'scratch', sizeCm: 6 }, feedback: null, markPath: null };
+    b.set(rvDoc('checks/rvK1'), { ...check, vehicleId: 'rvV1', walkId: 'rvW1', createdBy: RV_D1.uid, walkBy: RV_D1.uid, spots: [spot],
+      createdAt: now - 1800_000, status: 'submitted', submittedAt: now - 1700_000, review: null });
+    b.set(rvDoc('checks/rvK2'), { ...check, vehicleId: 'rvV2', vehicleName: 'RV 2', walkId: 'rvW2', createdBy: RV_D2.uid, walkBy: RV_D2.uid, spots: [{ ...spot, verdict: null }],
+      createdAt: now - 900_000, status: 'checking', submittedAt: null, review: null });
+    b.set(rvDoc('checks/rvK3'), { ...check, vehicleId: 'rvV3', vehicleName: 'RV 3', walkId: 'rvW3', createdBy: RV_D2.uid, walkBy: RV_D2.uid, spots: [spot],
+      createdAt: now - 2 * 86400_000, status: 'reviewed', submittedAt: now - 2 * 86400_000, reviewedAt: now - 86400_000,
+      review: { decisions: { 0: { damage: true, note: '', by: RV_MGR.uid, byName: RV_MGR.name, at: now - 86400_000, known: null } }, manual: [], by: RV_MGR.uid, byName: RV_MGR.name, at: now - 86400_000 } });
+    b.set(rvDoc('joinRequests/rvJoiner'), { uid: 'rvJoiner', name: 'Jonas Join', firstName: 'Jonas', lastName: 'Join', email: 'jonas.join@example.com', phone: '', transporterId: '',
+      stationId: RV_ST, stationName: 'Review station', link: 'rvLink', createdAt: now - 3600_000, expiresAt: now + 13 * 86400_000, status: 'pending', sameTransporterId: null, decidedByName: null, decidedAt: null });
+    const day = (d) => new Date(now + d * 86400_000).toISOString().slice(0, 10);
+    b.set(rvDoc('vehicleDetails/rvV1'), { stationId: RV_ST, insuranceRenewal: day(3), createdAt: now });
+    b.set(rvDoc('vehicleDetails/rvV2'), { stationId: RV_ST, insuranceRenewal: day(20), createdAt: now });
+    await b.commit();
+    await rvTour('rvT1', now - 3600_000);
+    await rvProblem('rvR1', now - 3600_000);
+  })();
+  return rvReady;
+}
+/** As the world was made: nothing cleared, and without what a test added. */
+async function rvReset() {
+  await rvWorld();
+  for (const d of (await db.collection(`orgs/${RV_ORG}/reviewDone`).get()).docs) await d.ref.delete();
+  await rvDoc('routineDone/rvR2').delete();
+  await rvDoc('tours/rvT2').delete();
+  await rvDoc('vehicles/rvV3').update({ kmLower: rvKm(rvKmAt) });
+}
+async function rvOpen(who) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await signIn(page, who);
+  await page.goto(`${URL0}/review`);
+  await tab(page, 'To do').waitFor({ timeout: 30_000 });
+  return { ctx, page, errors };
+}
+const rvRow = (page, text) => page.locator('[data-testid="review-row"] >> visible=true').filter({ hasText: text });
+const rvDone = (page, text) => rvRow(page, text).locator('[role=button] >> text="Done"');
+/** The number on the "To do" tab, and the one on the Review tab of the app's menu. */
+const rvTodo = async (page) => Number(((await page.locator('[role=tab] >> visible=true').filter({ hasText: 'To do' }).first().innerText()).match(/\d+/) || [0])[0]);
+const rvBadge = (page) => page.evaluate(() => {
+  const t = [...document.querySelectorAll('[role=tab]')].find((e) => /Review/.test(e.textContent));
+  return Number(t?.innerText.match(/\b\d+\b/)?.[0] || 0);
+});
+const rvShows = (page, n) => until(async () => (await rvTodo(page)) === n && (await rvBadge(page)) === n, 60_000, `"To do ${n}", the same as on the Review tab`);
+const rvMarks = async () => (await db.collection(`orgs/${RV_ORG}/reviewDone`).get()).docs.map((d) => d.data()).filter((d) => d.done);
+
+test('Review A1: "To do" lists what is open, with its number; "Done" shows what was cleared and the damage reviewed', async () => {
+  await rvReset();
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  try {
+    await rvShows(page, RV_COUNT);
+    for (const h of ['Decide', 'Follow up', 'Due soon']) await words(page, `"${h}"`).first().waitFor({ timeout: 10_000 });
+    for (const text of ['1 new damage, waiting', ...RV_FOLLOW, 'Insurance renewal']) await rvRow(page, text).first().waitFor({ timeout: 10_000 });
+    await words(page, '"Jonas Join"').first().waitFor({ timeout: 10_000 });
+    await tab(page, 'Done').click();
+    await visible(page, 'Nothing cleared yet.').waitFor({ timeout: 10_000 });
+    await rvRow(page, '1 damage, Mia').first().waitFor({ timeout: 10_000 });
+    assert.equal(await rvRow(page, 'Check engine').count(), 0, 'nothing open is listed on Done');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('Review A2: every follow-up has "Done", and "Undo" brings it back; what to decide and what is due have none', async () => {
+  await rvReset();
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  try {
+    await rvShows(page, RV_COUNT);
+    for (const text of RV_FOLLOW) assert.equal(await rvDone(page, text).count(), 1, `a Done on "${text}"`);
+    assert.equal(await page.locator('[role=button] >> text="Done" >> visible=true').count(), RV_FOLLOW.length, 'and on nothing else');
+    for (const text of RV_FOLLOW) {
+      await rvDone(page, text).click();
+      await until(async () => (await rvRow(page, text).count()) === 0, 10_000, `"${text}" to leave To do`);
+      await rvShows(page, RV_COUNT - 1);
+      await tab(page, 'Done').click();
+      await rvRow(page, text).locator('[role=button] >> text="Undo"').click();
+      await visible(page, 'Nothing cleared yet.').waitFor({ timeout: 10_000 });
+      await tab(page, 'To do').click();
+      await rvRow(page, text).first().waitFor({ timeout: 10_000 });
+      await rvShows(page, RV_COUNT);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('Review A3: "Done" only hides the alert: nothing on the van or the driver changes', async () => {
+  await rvReset();
+  const paths = ['vehicles/rvV1', 'vehicles/rvV2', 'vehicles/rvV3', 'assignments/rvA1', 'assignments/rvA2', 'tours/rvT1', 'routineDone/rvR1', 'purchases/rvP1'];
+  const snap = () => Promise.all(paths.map(async (p) => [p, (await rvDoc(p).get()).data()]));
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  try {
+    await rvShows(page, RV_COUNT);
+    const before = await snap();
+    for (const text of RV_FOLLOW) {
+      await rvDone(page, text).click();
+      await until(async () => (await rvRow(page, text).count()) === 0, 10_000, `"${text}" to leave To do`);
+    }
+    await until(async () => (await rvMarks()).length === RV_FOLLOW.length, 30_000, 'the five Done marks on the server');
+    await page.waitForTimeout(3000);
+    assert.deepEqual(await snap(), before);
+    await rvShows(page, RV_COUNT - RV_FOLLOW.length);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('Review A4: a cleared item is cleared for the owner and that station\'s managers, with name and time; nothing is deleted', async () => {
+  await rvReset();
+  const mgr = await rvOpen(RV_MGR);
+  try {
+    await rvShows(mgr.page, RV_COUNT);
+    await rvDone(mgr.page, 'Warning light: Check engine').click();
+    await until(async () => (await rvMarks()).length === 1, 30_000, 'the Done mark on the server');
+    assert.deepEqual(mgr.errors, []);
+  } finally { await mgr.ctx.close(); }
+  const [mark] = await rvMarks();
+  assert.equal(mark.by, RV_MGR.uid);
+  assert.equal(mark.stationId, RV_ST);
+  assert.ok(Math.abs(mark.at - Date.now()) < 10 * 60_000, 'with the time it was cleared');
+  const owner = await rvOpen(RV_OWNER);
+  try {
+    await rvShows(owner.page, RV_COUNT - 1);
+    assert.equal(await rvRow(owner.page, 'Warning light: Check engine').count(), 0, 'not open for the owner either');
+    await tab(owner.page, 'Done').click();
+    const row = rvRow(owner.page, 'Check engine').first();
+    await row.waitFor({ timeout: 10_000 });
+    assert.match(await row.innerText(), /Mia \d{1,2}:\d{2}/, 'who and when');
+    assert.deepEqual(owner.errors, []);
+  } finally { await owner.ctx.close(); }
+  const other = await rvOpen(RV_MGR2);
+  try {
+    await visible(other.page, 'Nothing to do right now.').waitFor({ timeout: 60_000 });
+    await tab(other.page, 'Done').click();
+    await visible(other.page, 'Nothing cleared yet.').waitFor({ timeout: 10_000 });
+    assert.equal(await visible(other.page, 'RV 2').count(), 0, 'nothing of the other station');
+    assert.deepEqual(other.errors, []);
+  } finally { await other.ctx.close(); }
+  assert.ok((await rvDoc('tours/rvT1').get()).exists, 'the photo with the light is still there');
+});
+
+test('Review A5: the same problem happening again shows up again', async () => {
+  await rvReset();
+  const again = ['Warning light: Check engine', 'Tyre pressure: Front left looks low', 'Km typed lower: 30,100 (van has 30,450)'];
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  try {
+    await rvShows(page, RV_COUNT);
+    for (const text of again) {
+      await rvDone(page, text).click();
+      await until(async () => (await rvRow(page, text).count()) === 0, 10_000, `"${text}" to leave To do`);
+    }
+    await until(async () => (await rvMarks()).length === again.length, 30_000, 'the Done marks on the server');
+    await rvShows(page, RV_COUNT - again.length);
+    const now = Date.now();
+    await rvTour('rvT2', now);
+    await rvProblem('rvR2', now);
+    await rvDoc('vehicles/rvV3').update({ kmLower: rvKm(now) });
+    for (const text of again) await rvRow(page, text).first().waitFor({ timeout: 30_000 });
+    await rvShows(page, RV_COUNT);
+    await tab(page, 'Done').click();
+    await until(async () => (await page.locator('[role=button] >> text="Undo" >> visible=true').count()) === again.length, 10_000, 'the earlier ones still cleared');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('Review A6: "Done" works without signal and reaches the server later', async () => {
+  await rvReset();
+  const text = 'Km typed lower: 30,100 (van has 30,450)';
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  try {
+    await rvShows(page, RV_COUNT);
+    // The app keeps its files and what it saw (a few seconds after the data arrived).
+    await page.waitForTimeout(6000);
+    await ctx.setOffline(true);
+    await rvDone(page, text).click();
+    await until(async () => (await rvRow(page, text).count()) === 0, 10_000, 'the item to go at once');
+    await rvShows(page, RV_COUNT - 1);
+    // Closed and opened again, still without signal: still cleared.
+    await page.reload();
+    await tab(page, 'To do').waitFor({ timeout: 30_000 });
+    await visible(page, 'No connection').waitFor({ timeout: 30_000 });
+    await rvRow(page, 'Warning light: Check engine').first().waitFor({ timeout: 30_000 });
+    assert.equal(await rvRow(page, text).count(), 0, 'still cleared after reopening');
+    assert.equal((await rvMarks()).length, 0, 'nothing reached the server yet');
+    await ctx.setOffline(false);
+    await until(async () => (await rvMarks()).length === 1, 90_000, 'the Done mark to reach the server');
+    assert.equal((await rvMarks())[0].by, RV_MGR.uid);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('Review A7: drivers\' unfinished checks and later due dates are folded away and not counted', async () => {
+  await rvReset();
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  try {
+    await rvShows(page, RV_COUNT);
+    const later = rvRow(page, 'Insurance renewal').filter({ hasText: 'RV 2' });
+    assert.equal(await rvRow(page, 'Oil level').count(), 0, 'the driver\'s check is folded away');
+    assert.equal(await rvRow(page, 'started').count(), 0, 'the check still at the van too');
+    assert.equal(await later.count(), 0, 'the renewal in 20 days too');
+    await button(page, 'Waiting on drivers').click();
+    await rvRow(page, 'Oil level').first().waitFor({ timeout: 10_000 });
+    await rvRow(page, 'started').first().waitFor({ timeout: 10_000 });
+    await button(page, 'Later').click();
+    await later.first().waitFor({ timeout: 10_000 });
+    assert.equal(await page.locator('[role=button] >> text="Done" >> visible=true').count(), RV_FOLLOW.length, 'no Done on any of them');
+    await rvShows(page, RV_COUNT);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});

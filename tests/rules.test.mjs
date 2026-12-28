@@ -184,6 +184,36 @@ describe('van history', () => {
   test('the app creator cannot delete history either', () => assertFails(deleteDoc(doc(as('boss', { creator: true }), `orgs/${O}/assignments/a2`))));
 });
 
+// Product owner, 28 Dec 2026: a follow-up in Review is cleared with "Done" (and Undo) by an owner or the station's fleet
+// manager. The record says who and when; nothing is deleted.
+describe('follow-ups cleared in Review', () => {
+  const mark = (by, extra = {}) => ({ vehicleId: 'v1', stationId: S1, kind: 'problem', done: true, by, byName: by, at: Date.now(), createdAt: Date.now(), about: { note: 'x' }, ...extra });
+  const rd = (db, id) => doc(db, `orgs/${O}/reviewDone/${id}`);
+  test('a fleet manager marks one done at their station', () => assertSucceeds(setDoc(rd(as('mgr1'), 'v1~problem~r1'), mark('mgr1'))));
+  test('an owner marks one done at any station', () => assertSucceeds(setDoc(rd(as('own'), 'v2~problem~r2'), mark('own', { vehicleId: 'v2', stationId: S2 }))));
+  test('and it can be undone', async () => {
+    await setDoc(rd(as('mgr1'), 'v1~problem~r3'), mark('mgr1'));
+    await assertSucceeds(setDoc(rd(as('mgr1'), 'v1~problem~r3'), mark('mgr1', { done: false })));
+  });
+  test('a driver can\'t mark one', () => assertFails(setDoc(rd(as('drv1'), 'v1~problem~r4'), mark('drv1'))));
+  test('nor a fleet manager of another station', () => assertFails(setDoc(rd(as('mgr2'), 'v1~problem~r5'), mark('mgr2'))));
+  test('nobody in someone else\'s name', () => assertFails(setDoc(rd(as('mgr1'), 'v1~problem~r6'), mark('own'))));
+  test('it is at the van\'s station', () => assertFails(setDoc(rd(as('own'), 'v1~problem~r7'), mark('own', { stationId: S2 }))));
+  test('and named after the van', () => assertFails(setDoc(rd(as('mgr1'), 'v2~problem~r8'), mark('mgr1'))));
+  test('with nothing else on it', () => assertFails(setDoc(rd(as('mgr1'), 'v1~problem~r9'), mark('mgr1', { hidden: true }))));
+  test('nobody deletes one, not even the owner', async () => {
+    await setDoc(rd(as('mgr1'), 'v1~problem~r10'), mark('mgr1'));
+    await assertFails(deleteDoc(rd(as('own'), 'v1~problem~r10')));
+  });
+  test('owners and the station\'s managers read them; drivers and other stations don\'t', async () => {
+    await setDoc(rd(as('mgr1'), 'v1~problem~r11'), mark('mgr1'));
+    await assertSucceeds(getDoc(rd(as('own'), 'v1~problem~r11')));
+    await assertSucceeds(getDocs(query(collection(as('mgr1'), `orgs/${O}/reviewDone`), where('stationId', 'in', [S1]), orderBy('createdAt', 'desc'))));
+    await assertFails(getDoc(rd(as('drv1'), 'v1~problem~r11')));
+    await assertFails(getDoc(rd(as('mgr2'), 'v1~problem~r11')));
+  });
+});
+
 describe('walk-arounds and checks', () => {
   // Drivers read the walk-arounds they took and those of the van they have, the checks of their photos and of their
   // van; nothing else of the station (blind test, cause 3a).
