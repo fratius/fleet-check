@@ -24,7 +24,7 @@ export interface Look {
   /** Make and model (a name: not translated). */
   name: string;
   L: number; W: number; H: number;
-  /** The middle of the front and the rear wheels, back from the front bumper (not on `Exact`: its frames have the same). */
+  /** The middle of the front and the rear wheels, back from the front bumper (not on the Vito and the Q3 Sportback: their frames have the same). */
   axles?: number[];
   /** The left mirror, folded out (the right one is its mirror image). */
   mirror: MirrorBox;
@@ -56,4 +56,28 @@ export interface Exact extends Look {
   sections: number[][];
   /** By place: front, fl, left-0 (the cab), left-cover, left-glass, left-1, …, rl, rear, rr, …, right-0, fr. */
   frames: Record<string, ExactFrame>;
+  /**
+   * The app's 3D model (lib/looks) its frames were drawn from. What a photo shows is found on it and then carried over to
+   * the shape the app has for the van by itself (Spec.b), as for every other vehicle, so damage from its older photos
+   * stays where it was. Not on the Vito and the Q3 Sportback: their shape is the measured one.
+   */
+  from?: Look;
+  /** The van's roof is lower than its model's: what the model has above the first height is pressed together, up to the second. */
+  roof?: number[];
+}
+/**
+ * The frames of a vehicle as they come from its 3D model (one file each in this folder, written by a program), to be
+ * read by drawn.ts: the left side and the middle; the right side is its mirror image.
+ */
+export interface Drawn {
+  gap: number;
+  sections: number[][];
+  /**
+   * By place, left side only. `door`: a mid-size van's `left-1` where it has a sliding door. The lines, one after the
+   * other with a bar between: what it is, `<` or `>` when only the left or the right photo has it, `*` and where its two
+   * ends go on to when the lights are left out, `!` closed or `:` open, and its points in tenths of a unit, each from the
+   * one before (a start, then three per curve), as numbers in base64 (drawn.ts).
+   */
+  frames: Record<string, Omit<ExactFrame, 'lines'> & { lines: string }>;
+  roof?: number[];
 }

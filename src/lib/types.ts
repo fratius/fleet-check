@@ -600,7 +600,7 @@ export interface Walkaround {
   skipped: number;
   retakes: number;
   photos: Photo[];
-  /** The frames the photos were lined up with: 5 = with both mirrors' close-ups, and exact frames for measured vehicles (lib/exact); 4 = the van's silhouette from its model, corners taken sideways (lib/outline.ts); 3 = the same, every frame upright; 2 = the first ones in perspective; missing = the flat ones. */
+  /** The frames the photos were lined up with: 6 = drawn from the vehicle's own 3D model where it has one (lib/exact); 5 = with both mirrors' close-ups, drawn from their models for the Vito and the Q3 Sportback only; 4 = the van's silhouette from its model, corners taken sideways (lib/outline.ts); 3 = the same, every frame upright; 2 = the first ones in perspective; missing = the flat ones. */
   overlay?: Ver;
   /** Set by the server when these photos were taken to pick up or drop off the van. */
   /** The photos of a pick-up or drop-off (set by the server); late: added after the handover, not by the driver at pick-up. */

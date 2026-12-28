@@ -1139,7 +1139,7 @@ test('new frames (23 Dec 2026), A1, A6: both mirrors are asked for; a walk-aroun
       localStorage.setItem(k, JSON.stringify({ ...d, slots: [...d.slots.slice(0, 2), ...Array(10).fill(null)] }));
       return ver;
     });
-    assert.equal(was, 5);
+    assert.equal(was, 6);
     await page.reload();
     const f = await frameNow(page);
     assert.deepEqual([f.n, f.total], [3, 12], 'goes on with the frames it was started with');
@@ -1360,6 +1360,53 @@ test('All in 3D, A1, A4: without a connection a van opened for the first time sh
     await modelOn(page);
     assert.deepEqual(errors, []);
   } finally { cut = false; await gl.close(); }
+});
+
+test('Outlines from the 3D models (28 Dec 2026), A1, A4, A5, A6, A8: the camera shows the van\'s own outline and how far to stand, also without a connection; the same van of another brand has no lights and grille; a low one keeps its outline', async () => {
+  await modelWorld();
+  const van = (plate, make, more = {}) => ({ name: '', plate, cls: 'large_van', make, model: make === 'Fiat' ? 'Ducato' : 'Boxer', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: M.st, createdAt: Date.now(), createdBy: M.who.uid || 'qa', scanId: null, ...more });
+  const vans = { outlineDucato: van('QUIET 71', 'Fiat'), outlineBoxer: van('QUIET 72', 'Peugeot'), outlineLow: van('QUIET 73', 'Fiat', { roof: 'low' }) };
+  for (const [id, v] of Object.entries(vans)) await db.doc(`orgs/${M.org}/vehicles/${id}`).set(v);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', permissions: ['camera'] });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  /** The lines over the camera's picture, each once (they're drawn twice, dark and yellow), and what it says about the distance. */
+  const outline = async () => {
+    await frameNow(page);
+    const lines = await until(() => page.evaluate(() => {
+      const svg = [...document.querySelectorAll('svg')].find((x) => x.getAttribute('viewBox') === '0 0 300 400' && x.getBoundingClientRect().width > 200);
+      const d = svg ? [...new Set([...svg.querySelectorAll('path')].map((x) => x.getAttribute('d')))] : [];
+      return d.length ? d : null;
+    }), 30_000, 'the outline');
+    return { lines, says: (await page.locator('text=/About [\\d.]+ m away/ >> visible=true').first().innerText()).match(/About ([\d.]+) m/)[1] };
+  };
+  try {
+    await signIn(page, M.who);
+    await visible(page, 'Model DSP').waitFor({ timeout: 60_000 });
+    await visible(page, 'QUIET 71').waitFor({ timeout: 60_000 });
+    // No connection from here on, before the camera was ever opened.
+    await ctx.setOffline(true);
+    await visible(page, 'QUIET 71').click();
+    await button(page, 'Start scanning').click();
+    await button(page, 'Photos').click();
+    const own = await outline();
+    // The van, its windscreen, both headlights and the grille; from as near as this van needs (2.5 m before).
+    assert.deepEqual([own.lines.length, own.says], [5, '1.6']);
+    assert.equal((await frameNow(page)).total, 16);
+    await ctx.setOffline(false);
+    await page.goto(`${URL0}/scan/outlineBoxer`);
+    const twin = await outline();
+    assert.deepEqual([twin.lines, twin.says], [own.lines.filter((d) => twin.lines.includes(d)), own.says]);
+    assert.equal(twin.lines.length, 2, 'the van and its windscreen');
+    await page.goto(`${URL0}/scan/outlineLow`);
+    const low = await outline();
+    assert.equal(low.says, '2.5');
+    assert.ok(!low.lines.some((d) => own.lines.includes(d)), 'its outline is the one it had');
+    assert.deepEqual(errors, []);
+  } finally {
+    await ctx.close();
+    for (const id of Object.keys(vans)) await db.doc(`orgs/${M.org}/vehicles/${id}`).delete();
+  }
 });
 
 /**

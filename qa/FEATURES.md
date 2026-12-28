@@ -284,6 +284,25 @@ a decision about what the app must do, so it goes in a pull request of its own t
   away than about 2.7 m.
 - MUST 5.36 (23 Dec 2026) The outlines of a Mercedes Vito (normal roof) and an Audi Q3 Sportback are drawn from that
   vehicle's own 3D model; every other vehicle has smooth lines in its shape. No outline has wobbles or steps.
+- MUST 5.50 (28 Dec 2026, product owner) Every vehicle with its own 3D model gets outlines drawn from that model in the
+  camera (and in the list of photos on Add vehicle): they have that vehicle's own shape, and every thin line ends on
+  another line or leaves the picture. The Vito and the Q3 Sportback keep theirs. (5.36 had this for those two only.)
+- MUST 5.51 (28 Dec 2026, product owner) The camera says for each photo how far away to stand, worked out for that van.
+  With these outlines the driver stands closer: about 1.6 m from a Sprinter's front (2.4 m before).
+- MUST 5.52 (28 Dec 2026, product owner) The same van from another brand (Peugeot Boxer, MAN TGE) gets the same outlines
+  without the lines for lights and grille, because those look different. The front bumper's edge, which ends at the lights,
+  goes with them.
+- MUST 5.53 (28 Dec 2026, product owner) Vans without their own 3D model, older versions, low roofs and other lengths keep
+  the outlines and distances from before (a Sprinter of 2015: 2.4 m from its front).
+- MUST 5.54 (28 Dec 2026, product owner) The photos, their order and their names are the same as before. Only a large van
+  whose length on record isn't the one its type assumes gets as many as its real length needs (5.35).
+- MUST 5.55 (28 Dec 2026, product owner) Damage marked on a photo shows on the same spot of the 3D model. Damage from older
+  walk-arounds stays where it was.
+- MUST 5.56 (28 Dec 2026, product owner) The outlines are there without a connection, also for a van opened for the first
+  time.
+- LIMIT 5.57 (28 Dec 2026) Some photos that were upright are now taken sideways (a Transit Custom's cab) or the other way
+  round (its mirrors). Until a van has a photo of that frame the same way up, the automatic comparison skips it (5.33).
+- LIMIT 5.58 (28 Dec 2026) A Ford Transit of 6.0 m gets the lower of its two high roofs, unless its name says H3.
 - LIMIT 5.39 (23 Dec 2026) The outline goes round a wheel arch and a mirror's arm as the real vehicle does; the corner at
   each end of an arch is the vehicle's own. The dip behind the Audi's roof spoiler is bridged on purpose.
 - LIMIT 5.40 (23 Dec 2026) The test system's made-up camera counts as a front camera: its live picture is mirrored, the

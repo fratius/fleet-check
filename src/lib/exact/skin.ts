@@ -2,7 +2,7 @@
 import type { Look } from './types';
 
 type V3 = [number, number, number];
-const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+export const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 function bytes(s: string): Uint8Array {
   const n = Math.floor((s.replace(/=+$/, '').length * 3) / 4), out = new Uint8Array(n);
   let acc = 0, bits = 0, k = 0;

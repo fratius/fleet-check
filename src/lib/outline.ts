@@ -14,7 +14,7 @@
  * The shapes and cameras of each earlier version stay as they were (2: sharp corners; 3: every frame upright; 4: no
  * mirrors, large vans' sides cut by share of the length): photos taken with them are placed on the van by them.
  *
- * A vehicle that was measured (Spec.exact, lib/exact) has every frame's camera and lines drawn from its 3D model.
+ * A vehicle with its own 3D model (Spec.exact, lib/exact) has every frame's camera and lines drawn from that.
  *
  * Only types come from frames.ts (it imports this file).
  */
@@ -186,9 +186,9 @@ export function ray(c: FrameCam, u: number, v: number): V3 {
   return norm(add(c.fwd, add(mul(c.right, X), mul(c.up, Y))));
 }
 
-/** The left mirror as a box (the right one is its mirror image): measured, or where the van's drawing has it. */
+/** The left mirror as a box (the right one is its mirror image), on the vehicle's shape (Spec.b): the measured one, or where its drawing has it. */
 export function mirrorBox(sp: Spec): MirrorBox | null {
-  if (sp.exact) return sp.exact.mirror;
+  if (sp.exact && !sp.exact.from) return sp.exact.mirror;
   const m = sp.b.x?.mirror;
   if (!m) return null;
   const z = solid(sp).hw(m.y0);
@@ -265,7 +265,7 @@ function camAt(target: V3, dir: V3, d: number, land: boolean, y = EYE_Y, aim = t
   return { eye, fwd, right, up, land, fx: land ? LONG : SHORT, fy: land ? SHORT : LONG, du: 0, dv: 0, dist: d };
 }
 const cams = new WeakMap<Spec, Map<string, FrameCam>>();
-/** The camera that sees the frame's part of the van filling its share of the box, centred; a measured vehicle's own. */
+/** The camera that sees the frame's part of the van filling its share of the box, centred; or the one its exact frame was drawn with. */
 export function frameCam(sp: Spec, f: Place): FrameCam {
   const key = `${f.kind}:${f.side}:${f.seg?.[1]}:${f.seg?.[2]}:${f.corner}:${f.part}`;
   let m = cams.get(sp);
@@ -325,8 +325,9 @@ function runsOf(sp: Spec, f: Place, c: FrameCam): Run[] {
   const hit = runsCache.get(c);
   if (hit) return hit;
   const e = sp.exact && f.key ? sp.exact.frames[f.key] : null;
-  // Measured: its lines as they are (a tailgate has no joint between two doors, and no handle strip across them).
-  const runs: Run[] = e ? e.lines.filter(([k]) => sp.rear === 'barn' || (k !== 'doors_rear' && k !== 'strip')).map(([k, d]) => ({ d, w: k === 'body' ? 0 : 1 }))
+  // Its own lines as they are (a tailgate has no joint between two doors, no handle strip across them, and no shutter).
+  const shut = sp.rear === 'barn' ? ['shutter'] : sp.rear === 'roller' ? ['doors_rear', 'strip'] : ['doors_rear', 'strip', 'shutter'];
+  const runs: Run[] = e ? e.lines.filter(([k]) => !shut.includes(k)).map(([k, d]) => ({ d, w: k === 'body' ? 0 : 1 }))
     : f.kind === 'mirror' ? mirrorRuns(sp, f, c)
       : [...silhouette(sp, c).map((d) => ({ d, w: 0 as const })), ...landmarkRuns(sp, c), ...(f.kind === 'side' ? doorGap(sp, f, c) : [])];
   runsCache.set(c, runs);

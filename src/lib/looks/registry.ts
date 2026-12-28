@@ -65,14 +65,14 @@ const KINDS: Record<string, Kind> = {
   custom: { of: [CUSTOM, CUSTOM_LONG], l: [5.05, 5.45] },
   t6: { of: [T6, T6_LONG], l: [4.9, 5.3] },
   transporter: { of: [TRANSPORTER, TRANSPORTER_LONG], l: [5.05, 5.45] },
-  buzz: { of: [BUZZ] },
+  buzz: { of: [BUZZ], l: [4.71, 4.96] },
   trafic: { of: [TRAFIC, TRAFIC_LONG], l: [5.0, 5.4] },
   expert: { of: [EXPERT, EXPERT_LONG], l: [4.61, 4.98, 5.33] },
   caddy: { of: [CADDY, CADDY_LONG], l: [4.5, 4.85] },
   connect: { of: [CONNECT, CONNECT_LONG], l: [4.5, 4.85] },
   berlingo: { of: [BERLINGO, BERLINGO_LONG], l: [4.4, 4.75] },
   kangoo: { of: [KANGOO, KANGOO_LONG], l: [4.49, 4.91] },
-  edv: { of: [EDV, EDV_LONG], usual: 1 },
+  edv: { of: [EDV, EDV_LONG], usual: 1, l: [6.31, 7.06] },
   transitbox: { of: [TRANSITBOX] },
   dailybox: { of: [DAILYBOX] },
   amarok: { of: [AMAROK] },
@@ -100,22 +100,33 @@ const SMALL_CAR = /\b(up!?|panda|500e?|aygo|twingo|spring|i10|picanto|10[78]|c1|
 
 /** What of a vehicle's record says how it looks (Vehicle in lib/types.ts). */
 export interface LookOf { make?: string | null; model?: string | null; lengthM?: number | null; modelYear?: number | null; firstReg?: string | null }
-export interface Shown { look: Look; own: boolean; /** The model's years, when only the generation is another one ("2010–2024"). */ years?: string }
+export interface Shown {
+  look: Look; own: boolean;
+  /** The model's years, when only the generation is another one ("2010–2024"). */
+  years?: string;
+  /** The model has the vehicle's own body: the same van (also under another name), generation and length (lib/exact/registry.ts). */
+  same: boolean;
+}
 
 /** The look for a vehicle of this class. */
 export function lookFor(cls: string, v: LookOf): Shown {
   const s = `${v.make || ''} ${v.model || ''}`.toLowerCase(), has = (re: RegExp) => re.test(s);
   const { type, own, years } = whichModel(cls, v.make, v.model, yearOf(v));
   const kind = (type && KINDS[type]) || NEAREST[cls] || NEAREST.large_van;
+  // Its length: the one on record, else what the model's name says ("L3"). A number that isn't the length of any version
+  // this vehicle is built in is wrong, so it isn't used (blind test, 28 Dec 2026: an EDV 700 of 5.93 m).
+  const n = kind.l ? [1, 2, 3, 4, 5].find((k) => has(new RegExp(`\\bl${k}(h\\d)?\\b`))) : undefined;
+  let metres = v.lengthM && v.lengthM > 2.5 && v.lengthM < 9 ? v.lengthM : null;
+  if (metres && type && kind.l) { const made = kind.l.reduce((a, b) => (Math.abs(b - metres!) < Math.abs(a - metres!) ? b : a)); metres = Math.abs(made - metres) <= 0.2 ? made : null; }
+  if (!metres && n) metres = kind.l![Math.min(n, kind.l!.length) - 1];
   // The first eSprinter (until 2023) is a front-wheel drive van: another wheelbase at the same length.
-  if (type === 'sprinter' && has(/e-?sprinter/) && cls !== 'large_van_long' && !((v.lengthM || 0) > 6.4) && (yearOf(v) || 0) < 2024) return { look: SPRINTER, own, years };
-  return { look: inLength(kind, cls, v.lengthM, has), own, years };
+  const first = type === 'sprinter' && has(/e-?sprinter/) && cls !== 'large_van_long' && !((v.lengthM || 0) > 6.4) && (yearOf(v) || 0) < 2024;
+  const look = first ? SPRINTER : inLength(kind, cls, metres, has);
+  return { look, own, years, same: !!type && !years && !(metres && Math.abs(look.L - metres) > 0.15) };
 }
-/** The one of a kind that is as long as the vehicle: its length on record, else what the model's name says, else the class. */
-function inLength({ of, usual = 0, l }: Kind, cls: string, lengthM: number | null | undefined, has: (re: RegExp) => boolean): Look {
+/** The one of a kind that is as long as the vehicle; where nobody said how long it is, by the class. */
+function inLength({ of, usual = 0 }: Kind, cls: string, metres: number | null, has: (re: RegExp) => boolean): Look {
   if (of.length === 1) return of[0];
-  const n = l ? [1, 2, 3, 4, 5].find((k) => has(new RegExp(`\\bl${k}(h\\d)?\\b`))) : undefined;
-  const metres = lengthM && lengthM > 2.5 && lengthM < 9 ? lengthM : n ? l![Math.min(n, l!.length) - 1] : null;
   if (metres) return of.reduce((a, b) => (Math.abs(b.L - metres) < Math.abs(a.L - metres) ? b : a));
   if (cls === 'large_van_long' || has(/\b(xl|lwb|maxi|long|lang|lungo|largo|700)\b/)) return of[of.length - 1];
   if (has(/\b(swb|kurz|short|corto|court|compact|500)\b/) || (cls === 'car' && has(SMALL_CAR))) return of[0];

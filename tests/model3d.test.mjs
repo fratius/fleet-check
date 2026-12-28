@@ -14,47 +14,32 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { plates } from '../src/components/model3d/plates.ts';
 import { buildDamages } from '../src/lib/damage.ts';
-import { buildFrames, makeSpec } from '../src/lib/frames.ts';
+import { VER, buildFrames, makeSpec } from '../src/lib/frames.ts';
 import { LOOKS } from '../src/lib/looks/registry.ts';
 import { PLATE, plateArt, plateDrawing } from '../src/lib/plate.ts';
 import { HOME_VIEW, STILLS, VIEWS, WHOLE, camera, locateByPanel, locateInFrame, onLook, pinch, plateOn, shows, viewOf, yawTo } from '../src/lib/van3d.ts';
+import { VEHICLES } from './vehicles.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-/** A vehicle that has each of the models. */
-const NAMES = {
-  'sprinter-rwd': ['large_van', 'Mercedes-Benz', 'Sprinter'], sprinter: ['large_van', 'Mercedes-Benz', 'eSprinter'], 'sprinter-long': ['large_van_long', 'Mercedes-Benz', 'Sprinter'],
-  transit: ['large_van', 'Ford', 'Transit'], 'transit-long': ['large_van_long', 'Ford', 'Transit'], crafter: ['large_van', 'VW', 'Crafter'], 'crafter-long': ['large_van_long', 'VW', 'Crafter'],
-  'ducato-l2': ['large_van', 'Fiat', 'Ducato L2H2'], ducato: ['large_van', 'Fiat', 'Ducato'], 'ducato-long': ['large_van_long', 'Fiat', 'Ducato'],
-  master: ['large_van', 'Renault', 'Master L2H2'], 'master-long': ['large_van', 'Renault', 'Master'], 'master-l4': ['large_van_long', 'Renault', 'Master'],
-  vito: ['midsize_van', 'Mercedes-Benz', 'Vito'], custom: ['midsize_van', 'Ford', 'Transit Custom'], 'custom-long': ['midsize_van', 'Ford', 'Transit Custom L2'],
-  t6: ['midsize_van', 'VW', 'Transporter'], 't6-long': ['midsize_van', 'VW', 'Transporter L2'], trafic: ['midsize_van', 'Renault', 'Trafic'], 'trafic-long': ['midsize_van', 'Renault', 'Trafic L2'],
-  expert: ['midsize_van', 'Peugeot', 'Expert'], 'expert-long': ['midsize_van', 'Peugeot', 'Expert L3'],
-  caddy: ['compact_van', 'VW', 'Caddy'], 'caddy-long': ['compact_van', 'VW', 'Caddy Maxi'], berlingo: ['compact_van', 'Citroën', 'Berlingo'], 'berlingo-long': ['compact_van', 'Citroën', 'Berlingo XL'],
-  kangoo: ['compact_van', 'Renault', 'Kangoo'], 'kangoo-long': ['compact_van', 'Renault', 'Kangoo L2'],
-  daily: ['large_van', 'Iveco', 'Daily'], 'daily-long': ['large_van_long', 'Iveco', 'Daily'], connect: ['compact_van', 'Ford', 'Transit Connect'], 'connect-long': ['compact_van', 'Ford', 'Transit Connect L2'],
-  transporter: ['midsize_van', 'VW', 'Transporter', { modelYear: 2025 }], 'transporter-long': ['midsize_van', 'VW', 'Transporter L2', { modelYear: 2026 }], buzz: ['midsize_van', 'VW', 'ID. Buzz Cargo'],
-  edv: ['step_van', 'Rivian', 'EDV 500'], 'edv-long': ['step_van', 'Rivian', 'EDV 700'], transitbox: ['box_truck', 'Ford', 'Transit'], dailybox: ['box_truck', 'Iveco', 'Daily'],
-  amarok: ['pickup', 'VW', 'Amarok'], golf: ['car', 'VW', 'Golf'], ignis: ['car', 'Suzuki', 'Ignis'], 'q3-sportback': ['suv', 'Audi', 'Q3 Sportback'],
-};
 const spec = (cls, make, model, extra = {}) => makeSpec(cls, { make, model, ...extra });
-const ALL = Object.fromEntries(Object.entries(NAMES).map(([id, v]) => [id, spec(...v)]));
+const ALL = Object.fromEntries(Object.entries(VEHICLES).map(([id, v]) => [id, spec(...v)]));
 const { vito, 'q3-sportback': q3, 'sprinter-rwd': sprinter } = ALL;
 const W = 354, H = 336;
 
 test('A2: every model of the app belongs to a vehicle, by its make and model, and every vehicle has one', () => {
-  assert.deepEqual(LOOKS.map((l) => l.id).sort(), Object.keys(NAMES).sort());
-  for (const [id, sp] of Object.entries(ALL)) assert.deepEqual([sp.look.id, sp.like], [id, null], NAMES[id].join(' '));
+  assert.deepEqual(LOOKS.map((l) => l.id).sort(), Object.keys(VEHICLES).sort());
+  for (const [id, sp] of Object.entries(ALL)) assert.deepEqual([sp.look.id, sp.like], [id, null], VEHICLES[id].join(' '));
   for (const cls of ['car', 'suv', 'pickup', 'compact_van', 'midsize_van', 'large_van', 'large_van_long', 'step_van', 'box_truck']) assert.ok(makeSpec(cls).look && makeSpec(cls).like, cls);
 });
 
-test('which vehicles have walk-around lines from their own 3D model: the Vito with the normal roof and the Q3 Sportback, no others', () => {
+test('which vehicles have walk-around lines from their own 3D model: every one that has a model, of its generation, length and roof', () => {
   const id = (cls, make, model, extra = {}) => makeSpec(cls, { make, model, ...extra }).exact?.id ?? null;
-  assert.equal(id('midsize_van', 'Mercedes-Benz', 'Vito'), 'vito');
+  for (const [k, v] of Object.entries(VEHICLES)) assert.equal(id(...v), k, v.join(' '));
   assert.equal(id('midsize_van', 'Mercedes', 'eVito 114'), 'vito');
-  assert.equal(id('suv', 'Audi', 'Q3 Sportback'), 'q3-sportback');
   assert.equal(id('car', 'AUDI', 'q3 sportback 45 TFSI e'), 'q3-sportback');
-  // The ordinary Q3 has another roof and rear; a Vito read as a large van gets the large van's frames.
-  for (const v of [['suv', 'Audi', 'Q3'], ['suv', 'Audi', 'Q5 Sportback'], ['large_van', 'Mercedes-Benz', 'Vito'], ['midsize_van', 'Ford', 'Transit Custom'], ['large_van', 'Mercedes-Benz', 'Sprinter']]) assert.equal(id(...v), null, v.join(' '));
+  assert.equal(id('large_van', 'Peugeot', 'Boxer'), 'ducato');
+  // The ordinary Q3 has another roof and rear; a Vito read as a large van gets the large van's frames. (More: A6 in tests/frames.test.mjs.)
+  for (const v of [['suv', 'Audi', 'Q3'], ['suv', 'Audi', 'Q5 Sportback'], ['large_van', 'Mercedes-Benz', 'Vito'], ['pickup', 'Ford', 'Ranger']]) assert.equal(id(...v), null, v.join(' '));
   assert.equal(id('midsize_van', 'Mercedes-Benz', 'Vito', { roof: 'high' }), null);
 });
 
@@ -125,7 +110,7 @@ test('A3: damage on a mirror: its dot shows from the mirror\'s own side, and not
 test('the damage record puts a mirror photo\'s spot on that mirror, and other spots on the measured body', () => {
   const v = { id: 'v1', name: '', plate: 'M-FR 1', cls: 'midsize_van', make: 'Mercedes-Benz', model: 'Vito', roof: 'unknown', slideL: 'no', slideR: 'yes', rear: 'unknown', stationId: 's1', createdAt: 1, createdBy: 'o' };
   const frames = buildFrames(vito);
-  const walk = { id: 'w1', vehicleId: 'v1', vehicleName: 'M-FR 1', cls: v.cls, stationId: 's1', source: 'camera', createdAt: 5, createdBy: 'd', totalMs: null, frames: frames.length, taken: frames.length, skipped: 0, retakes: 0, overlay: 5,
+  const walk = { id: 'w1', vehicleId: 'v1', vehicleName: 'M-FR 1', cls: v.cls, stationId: 's1', source: 'camera', createdAt: 5, createdBy: 'd', totalMs: null, frames: frames.length, taken: frames.length, skipped: 0, retakes: 0, overlay: VER,
     photos: frames.map((f) => ({ n: f.n, label: f.label, path: `p/${f.n}.jpg`, takenAt: 5 })) };
   const spot = (label, box) => ({ photo: frames.findIndex((f) => f.label === label), photoLabel: label, box, panel: 'x', type: 'crack', sizeCm: 5, conf: 0.9, mightBe: null, closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null });
   const spots = [spot('Right mirror, glass', [0.45, 0.45, 0.55, 0.55]), spot('Left cargo side panel', [0.45, 0.45, 0.55, 0.55])];

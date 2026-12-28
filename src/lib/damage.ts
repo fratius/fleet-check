@@ -57,14 +57,16 @@ export interface Damage {
 
 /**
  * The shapes and cameras a walk-around's photos were lined up with, so damage stays where it was placed: today's
- * frames (`overlay` 5: mirrors, exact frames), the ones before with corners taken sideways (4), the silhouettes with
- * every frame upright (3), the first ones in perspective (2), or the flat ones before.
+ * frames (`overlay` 6: exact ones for every vehicle with its own 3D model), the ones before with the mirrors (5), with
+ * corners taken sideways (4), the silhouettes with every frame upright (3), the first ones in perspective (2), or the
+ * flat ones before.
  */
 function specsFor(v: Vehicle, current: Spec) {
   const old: Partial<Record<Ver, Spec>> = {};
   return (w: Walkaround | null): Spec => {
-    if (!w || w.overlay === current.ver) return current;
-    const ver: Ver = w.overlay === 2 || w.overlay === 3 || w.overlay === 4 ? w.overlay : 1;
+    const ver: Ver = w ? w.overlay || 1 : current.ver;
+    // (Also one that is newer than this app: the latest it knows.)
+    if (ver >= current.ver) return current;
     return (old[ver] ??= makeSpec(v.cls, v, ver));
   };
 }
