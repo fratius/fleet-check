@@ -320,10 +320,12 @@ test('A1: the AI test isn\'t there for a fleet manager or a driver, also not by 
     const { ctx, page, errors } = await signIn(who);
     try {
       for (const path of ['/aitest', '/aipair/x1']) {
+        // Like the Test log's address: they land on their own first page.
         await page.goto(`${URL0}${path}`);
-        await visible(page, 'Only the app creator sees the AI test.').first().waitFor({ timeout: 30_000 });
+        await visible(page, who === MGR ? 'Search by plate or fleet number' : 'Account').first().waitFor({ timeout: 30_000 });
+        await page.waitForTimeout(3000);
         const text = await bodyText(page);
-        for (const x of ['Claude', 'Gemini', 'Add photos', 'Start the test']) assert.ok(!text.includes(x), `${who.name} reads "${x}" on ${path}`);
+        for (const x of ['AI test', 'Claude', 'Gemini', 'Add photos', 'Start the test']) assert.ok(!text.includes(x), `${who.name} reads "${x}" on ${path}`);
       }
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }

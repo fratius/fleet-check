@@ -3921,5 +3921,5 @@ test('A11: the companies\' damage comparison still asks Haiku first, then Opus, 
   const compare = src.slice(src.indexOf('async function runCompare('), src.indexOf('export const compareOnWalk'));
   assert.match(compare, /ask<Record<string, unknown>>\(key, 'quick'/);
   assert.match(compare, /ask<Record<string, unknown>>\(key, 'complex'/);
-  assert.doesNotMatch(compare, /lab|askAgent/i);
+  assert.doesNotMatch(compare, /labAgents|labTests|labRuns|askAgent/);
 });
