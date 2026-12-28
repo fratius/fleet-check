@@ -3584,3 +3584,49 @@ test('Review A2: "Undo" is there only while it brings the item back', async () =
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
+
+/* ---------- Checks started by hand get the 30 minutes too (product owner, 2026-12-28; A2, A3) ---------- */
+
+const htTime = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+/** RV 2's waiting check (started by hand, one spot, no close-up), as a copy a test can change and delete. */
+const htCheck = async (id, extra) => {
+  await rvReset();
+  const k = (await rvDoc('checks/rvK2').get()).data();
+  await rvDoc(`checks/${id}`).set({ ...k, createdAt: Date.now() - 10 * 60_000, ...(extra ? extra(k) : {}) });
+};
+
+test('Timer A2: a check started by hand says on its page by when it goes by itself', async () => {
+  const by = Date.now() + 20 * 60_000;
+  await htCheck('rvT1', () => ({ closeupBy: by }));
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  try {
+    await signIn(page, RV_D2);
+    await page.goto(`${URL0}/check/rvT1`);
+    await visible(page, 'Send to the fleet manager').waitFor({ timeout: 30_000 });
+    await visible(page, `If it isn't sent by ${htTime(by)}, it goes to the fleet manager automatically.`).waitFor({ timeout: 10_000 });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); await rvDoc('checks/rvT1').delete(); }
+});
+
+test('Timer A3: a check sent without close-ups says how many spots nobody checked, not that the AI found no damage', async () => {
+  // As the server writes one it sent by itself.
+  const skipped = { verdict: 'skipped', type: null, sizeCm: null, severity: null, confidence: null, reason: '', closeupBox: null };
+  await htCheck('rvT2', (k) => ({ status: 'submitted', submittedAt: Date.now() - 60_000, submittedBy: null, sentLate: true, noCloseups: true,
+    closeupBy: Date.now() - 60_000, spots: k.spots.map((p) => ({ ...p, verdict: skipped })) }));
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  try {
+    const row = rvRow(page, '1 spot not checked').filter({ hasText: 'RV 2' });
+    await row.first().waitFor({ timeout: 30_000 });
+    assert.equal(await rvRow(page, 'AI found no damage').count(), 0);
+    await new Promise((r) => setTimeout(r, 800));  // the list takes no tap right after it moved
+    await row.first().click();
+    await visible(page, 'Nobody sent this within 30 minutes, so it was sent automatically.').waitFor({ timeout: 30_000 });
+    await visible(page, '1 spot not checked').waitFor({ timeout: 10_000 });
+    await page.goto(`${URL0}/vehicle/rvV2`);
+    await words(page, '/1 spot not checked/').first().waitFor({ timeout: 30_000 });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); await rvDoc('checks/rvT2').delete(); }
+});
