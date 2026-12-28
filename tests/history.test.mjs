@@ -3672,8 +3672,8 @@ test('cause 3a (1d): a van another driver has now is taken over only once the dr
     // Dora hears it (without Emil's name); the manager hears who took it from whom.
     const dn = await waitFor(async () => doraPhone.notes().find((m) => m.title === 'QUIET P1 was taken over'), 'Dora\'s notification');
     assert.ok(!/Emil/.test(JSON.stringify(dn)), JSON.stringify(dn));
-    const mn = await waitFor(async () => mgrPhone.notes().find((m) => m.title === 'QUIET P1 taken over'), 'the manager\'s notification');
-    assert.equal(mn.body, 'Emil Driver took it over from Dora Driver.');
+    const mn = await waitFor(async () => mgrPhone.notes().find((m) => m.title === 'QUIET P1'), 'the manager\'s notification');
+    assert.equal(mn.body, 'Dora Driver didn\'t drop it off. Emil Driver picked it up.');
     // Dora no longer reads the van, Emil does.
     await fails(getDoc(doc(P.d1.db, 'orgs', P.org, 'vehicles', P.van.id)), 'permission-denied');
     assert.equal((await getDoc(doc(P.d2.db, 'orgs', P.org, 'vehicles', P.van.id))).data().assignedTo.driverId, P.d2.uid);
@@ -3740,6 +3740,36 @@ test('cause 3b (1): a give or make-free from an out-of-date screen changes nothi
   await P.mgr.call('assignVan', { orgId: P.org, vehicleId: P.van.id, driverId: P.d1.uid, expect: emil });
   assert.equal((await van()).driverId, P.d1.uid);
   await P.mgr.call('assignVan', { orgId: P.org, vehicleId: P.van.id, driverId: null, expect: (await van()).assignmentId });
+});
+
+// ---------- A missed drop-off doesn't stop the next driver (product owner, 28 Dec 2026) ----------
+/** A new van the manager gave to Dora, who doesn't drop it off, and Emil's take-over of it from "Pick up a van". */
+async function leftWithDora(plate) {
+  const van = await plateVan(plate);
+  await P.mgr.call('assignVan', { orgId: P.org, vehicleId: van.id, driverId: P.d1.uid });
+  const f = await P.d2.call('vanByPlate', { orgId: P.org, plate });
+  return { van, take: { orgId: P.org, vehicleId: van.id, plate, takeOver: true, expect: f.expect } };
+}
+
+test('A2: a van whose last driver didn\'t drop it off is picked up with photos only: a video is refused', async () => {
+  const { van, take } = await leftWithDora('QUIET M2');
+  const e = await fails(P.d2.call('pickUpVan', { ...take, videoId: await video(P.d2) }), 'failed-precondition');
+  assert.match(e.message, /^Another driver has this van now\. Pick it up with the photos, not a video\./);
+  assert.equal((await pVan(van.id)).assignedTo.driverId, P.d1.uid, 'nothing changed');
+  await P.d2.call('pickUpVan', { ...take, walkId: await photos(P.d2, P.org, van, { real: true }) });
+  assert.equal((await pVan(van.id)).assignedTo.driverId, P.d2.uid);
+  await P.d2.call('dropOffVan', { orgId: P.org, vehicleId: van.id, walkId: await photos(P.d2, P.org, van) });
+});
+
+test('A3: the fleet manager is told who didn\'t drop the van off and who picked it up', async () => {
+  const mgrPhone = await phoneOf(P.mgr, 'a3missed');
+  try {
+    const { van, take } = await leftWithDora('QUIET M3');
+    await P.d2.call('pickUpVan', { ...take, walkId: await photos(P.d2, P.org, van, { real: true }) });
+    const n = await waitFor(async () => mgrPhone.notes().find((m) => m.title === 'QUIET M3'), 'the manager\'s notification');
+    assert.equal(n.body, 'Dora Driver didn\'t drop it off. Emil Driver picked it up.');
+    await P.d2.call('dropOffVan', { orgId: P.org, vehicleId: van.id, walkId: await photos(P.d2, P.org, van) });
+  } finally { await mgrPhone.close(); }
 });
 
 // ---------- All vehicles in 3D (27 Dec 2026), A7: a type without a 3D model of its own ----------

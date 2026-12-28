@@ -194,6 +194,14 @@ a decision about what the app must do, so it goes in a pull request of its own t
   says "You dropped off …" and offers no "Drop off", without a reload, also while the app's list of vans is behind.
 - MUST 4.17 (27 Dec 2026) The Vans tab then no longer shows it as the driver's van.
 - MUST 4.18 (27 Dec 2026) Given the same van again by a manager, it shows as the driver's again.
+- MUST 4.19 (28 Dec 2026, product owner) **Missed drop-off.** A van its last driver didn't drop off: the next driver
+  gets the normal pick-up button on "Pick up a van", with no "Take it over?" question, just one line: "The last driver
+  didn't drop it off. Your fleet manager will be told."
+- MUST 4.20 (28 Dec 2026) Such a pick-up is with photos only, no video.
+- MUST 4.21 (28 Dec 2026) The fleet manager gets a notification titled with the van's plate: "{previous driver} didn't
+  drop it off. {new driver} picked it up." The previous driver still gets theirs, without the new driver's name.
+- MUST 4.22 (28 Dec 2026) Review lists it under "Follow up" ("No drop-off video or photos.") until "Done", and Data
+  counts it against the previous driver ("Handovers without video").
 
 ## 5. Walk-around and the AI damage check
 
