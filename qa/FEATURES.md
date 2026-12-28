@@ -308,6 +308,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
   sample one in demo companies included.
 - MUST 5.48 (28 Dec 2026) A check started with "Check for damage" notifies nobody, whether it is sent by hand or by
   itself. The automatic pick-up and drop-off checks work as before.
+- MUST 5.50 (28 Dec 2026) Where a check is listed (on the van, on the walk-around), spots nobody has checked with
+  close-ups are never counted as "0 damage": it says how many spots are to check, or weren't checked.
 - LIMIT 5.49 (28 Dec 2026) On the test system nothing runs on a timer: a check whose 30 minutes are up stays where it
   is. That's correct.
 

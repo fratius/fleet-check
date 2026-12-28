@@ -3593,7 +3593,11 @@ const htCheck = async (id, extra) => {
   await rvReset();
   const k = (await rvDoc('checks/rvK2').get()).data();
   await rvDoc(`checks/${id}`).set({ ...k, createdAt: Date.now() - 10 * 60_000, ...(extra ? extra(k) : {}) });
+  await rvDoc('walkarounds/rvW2').set({ vehicleId: 'rvV2', vehicleName: 'RV 2', cls: 'large_van', stationId: RV_ST, source: 'camera',
+    createdAt: Date.now() - 15 * 60_000, createdBy: RV_D2.uid, totalMs: null, frames: 1, taken: 1, skipped: 0, retakes: 0,
+    photos: [{ n: 1, label: 'Front', w: 900, h: 1200, takenAt: Date.now() - 15 * 60_000 }] });
 };
+const htClean = async (id) => { await rvDoc(`checks/${id}`).delete(); await rvDoc('walkarounds/rvW2').delete(); };
 
 test('Timer A2: a check started by hand says on its page by when it goes by itself', async () => {
   const by = Date.now() + 20 * 60_000;
@@ -3607,8 +3611,12 @@ test('Timer A2: a check started by hand says on its page by when it goes by itse
     await page.goto(`${URL0}/check/rvT1`);
     await visible(page, 'Send to the fleet manager').waitFor({ timeout: 30_000 });
     await visible(page, `If it isn't sent by ${htTime(by)}, it goes to the fleet manager automatically.`).waitFor({ timeout: 10_000 });
+    // Its walk-around says there is a spot to check, not "0 damage" (blind test, 28 Dec 2026).
+    await page.goto(`${URL0}/walk/rvW2`);
+    await words(page, '/Damage check, 1 spot to check/').first().waitFor({ timeout: 30_000 });
+    assert.equal(await words(page, '/0 damage/').count(), 0);
     assert.deepEqual(errors, []);
-  } finally { await ctx.close(); await rvDoc('checks/rvT1').delete(); }
+  } finally { await ctx.close(); await htClean('rvT1'); }
 });
 
 test('Timer A3: a check sent without close-ups says how many spots nobody checked, not that the AI found no damage', async () => {
@@ -3627,6 +3635,31 @@ test('Timer A3: a check sent without close-ups says how many spots nobody checke
     await visible(page, '1 spot not checked').waitFor({ timeout: 10_000 });
     await page.goto(`${URL0}/vehicle/rvV2`);
     await words(page, '/1 spot not checked/').first().waitFor({ timeout: 30_000 });
+    await words(page, '/1 spot to check/').first().waitFor({ timeout: 10_000 });  // the other one, still waiting
+    assert.equal(await words(page, '/0 damage/').count(), 0);
+    await page.goto(`${URL0}/walk/rvW2`);
+    await words(page, '/Damage check, 1 spot not checked/').first().waitFor({ timeout: 30_000 });
+    assert.equal(await words(page, '/0 damage/').count(), 0);
     assert.deepEqual(errors, []);
-  } finally { await ctx.close(); await rvDoc('checks/rvT2').delete(); }
+  } finally { await ctx.close(); await htClean('rvT2'); }
+});
+
+// Blind test, 28 Dec 2026: a double tap on "Check for damage" made two checks, each with its own 30 minutes.
+test('MUST 14.4: a double tap on "Check for damage" starts one check', async () => {
+  await htCheck('rvT3');
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  const asked = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/findDamage')) asked.push(r.url()); });
+  try {
+    await page.goto(`${URL0}/walk/rvW2`);
+    await button(page, 'Check for damage again').dblclick({ timeout: 30_000 });
+    await until(async () => asked.length > 0, 30_000, 'the search to be asked for');
+    await new Promise((r) => setTimeout(r, 2000));
+    assert.equal(asked.length, 1);
+    // One page on top of the walk-around: one step back is the walk-around again, not a second search.
+    await page.goBack();
+    await button(page, 'Check for damage again').waitFor({ timeout: 30_000 });
+    assert.match(page.url(), /\/walk\/rvW2$/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); await htClean('rvT3'); }
 });
