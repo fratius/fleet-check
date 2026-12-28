@@ -1609,6 +1609,8 @@ test('A4: a van taken over is a missed drop-off: Review lists it under "Follow u
   b.set(db.doc(`orgs/${CAM_ORG}/members/${uid}`), { role: 'manager', stationIds: [CAM_ST], email: MGR4.email, name: MGR4.name, joinedAt: ago });
   b.set(db.doc(`users/${uid}`), { orgIds: [CAM_ORG], orgId: CAM_ORG, email: MGR4.email, name: MGR4.name });
   b.set(db.doc(`orgs/${CAM_ORG}/members/camNils`), { role: 'driver', stationIds: [CAM_ST], email: 'nils@example.com', name: 'Nils Nodrop', joinedAt: ago });
+  // The van itself, so the history row could offer a drop-off video for it.
+  b.set(db.doc(`orgs/${CAM_ORG}/vehicles/camVanGone`), { name: '', plate: 'QUIET 4', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: CAM_ST, createdAt: ago, createdBy: OWNER.uid, scanId: null, retired: true });
   // As the server records a take-over: the end carries the next driver's pick-up photos.
   b.set(db.doc(`orgs/${CAM_ORG}/assignments/camA4`), {
     vehicleId: 'camVanGone', vehicleName: 'QUIET 4', plate: 'QUIET 4', driverId: 'camNils', driverName: 'Nils Nodrop', stationId: CAM_ST, start: ago, end: now - 60_000,
