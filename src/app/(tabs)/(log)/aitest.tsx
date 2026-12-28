@@ -32,7 +32,8 @@ function Lab() {
   const [part, setPart] = useState<Part>('photos');
   const [keys, setKeys] = useState<Keys | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const agents = useAgents(), pairs = usePairs();
+  // The tests too, whichever part is open: Results is there at once, also when the connection goes meanwhile.
+  const agents = useAgents(), pairs = usePairs(), runs = useRuns();
   useEffect(() => {
     let live = true;
     lab.open().then((r) => { if (live) setKeys(r.keys); }, (e) => { if (live) setErr(failText(e, 'Opening the AI test')); });
@@ -44,7 +45,7 @@ function Lab() {
       <Segmented<Part> label={t('Show')} value={part} onChange={setPart} options={[
         ['photos', pairs?.length ? t('Photos ({n})', { n: pairs.length }) : t('Photos')], ['agents', on ? t('Agents ({n})', { n: on }) : t('Agents')], ['results', t('Results')]]} />
       {err ? <Notice tone="bad" text={err} /> : null}
-      {part === 'photos' ? <Photos pairs={pairs} /> : part === 'agents' ? <Agents agents={agents} keys={keys} /> : <Results agents={agents} pairs={pairs} keys={keys} />}
+      {part === 'photos' ? <Photos pairs={pairs} /> : part === 'agents' ? <Agents agents={agents} keys={keys} /> : <Results runs={runs} agents={agents} pairs={pairs} keys={keys} />}
     </>
   );
 }
@@ -259,8 +260,7 @@ function AgentForm({ a, onDone }: { a?: LabAgent; onDone: () => void }) {
 
 /* ---------- Results ---------- */
 
-function Results({ agents, pairs, keys }: { agents: LabAgent[] | null; pairs: LabPair[] | null; keys: Keys | null }) {
-  const runs = useRuns();
+function Results({ runs, agents, pairs, keys }: { runs: LabRun[] | null; agents: LabAgent[] | null; pairs: LabPair[] | null; keys: Keys | null }) {
   const [picked, setPicked] = useState<string | null>(null);
   const newest = runs?.length ? runs.slice().reverse() : [];
   const run = newest.find((r) => r.id === picked) || newest[0];
