@@ -254,10 +254,14 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
   one is given out by its fleet manager or owner. The pick-up photos must show that plate (the AI reads the front and
   rear photos): another plate is refused, naming both; unreadable goes through, marked `plateUnread` on the
   assignment, and the station's managers are notified.
-- **Taking over needs the driver's yes.** A van another driver has (also one they got after the photos were taken)
-  is refused with "Another driver has this van now. Take it over?" (`already-exists`, with the handover it saw) until
-  the driver says so (`takeOver`), on the plate page or on the stopped upload. Their assignment then ends as taken
-  over; they get a notification without the new driver's name, and the managers are told who took it from whom.
+- **A missed drop-off doesn't stop the next driver** (product owner, 2026-12-28). A van another driver still has is
+  picked up on the plate page without a question: the page says "The last driver didn't drop it off. Your fleet manager
+  will be told." and the pick-up sends `takeOver` with the handover it saw. Photos only, the server refuses a video
+  (the automatic comparison needs photos). Their assignment ends as taken over and counts as their missed drop-off
+  (Review "Follow up" until "Done", and Data), although its proof is the next driver's pick-up photos. They get a
+  notification without the new driver's name, and the managers are told who didn't drop it off and who picked it up.
+  A van another driver got only **after** the photos were taken is refused with "Another driver has this van now. Take
+  it over?" (`already-exists`, with that handover) until the driver says so (`takeOver`) on the stopped upload.
 - **What the screen showed** (`expect`): giving out a van (`assignVan`), retiring or moving it, removing a person or
   changing their station, and a pick-up send the handover the screen showed, and the server refuses when it changed
   (`needSameHandover`; tests/permissions.mjs `HANDOVER`). A give or make-free from an out-of-date screen asks instead,
@@ -316,8 +320,8 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
   of the last 7 days that ended without the driver's drop-off (taken over, or ended by a manager) and vans a driver
   has had for more than 14 hours. This part is in the app only.
 - A driver who has a van drops it off before picking up another.
-- A van another driver still has (they didn't drop it off) can be taken over after a confirmation; their
-  assignment ends as "taken over" with the new driver's photos.
+- A van another driver still has (they didn't drop it off) can be picked up by the next driver; their assignment
+  ends as "taken over" with the new driver's photos and counts as a missed drop-off.
 - Pick-ups and drop-offs are ordinary assignments in the same permanent history, marked as done by the driver.
 
 ### Tests that guard these rules

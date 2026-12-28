@@ -158,8 +158,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 4.2 **Pick-up and drop-off need proof**: the full walk-around photo set (every photo, none skipped, taken with
   the camera) or one video of 8 seconds to 5 minutes. No proof, no handover. The same proof can't be used twice.
 - MUST 4.3 A driver who has a van drops it off before picking up another.
-- SHOULD 4.4 A van another driver still has can be taken over after a confirmation; the other driver's handover ends
-  as taken over.
+- SHOULD 4.4 (changed 28 Dec 2026, product owner) A van another driver still has can be picked up by the next driver;
+  the other driver's handover ends as taken over.
 - SHOULD 4.5 A van given by a manager or owner asks the driver for pick-up photos or a video (a card on the driver's
   Vans tab). Managers see in Review when that proof is still missing after 2 hours.
 - SHOULD 4.6 A missing video or photos can be added later: by the station's staff for any handover there, by a
@@ -171,15 +171,18 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 4.8 (3a) The pick-up photos must show the van's plate. Photos that show another plate are refused, and the
   message names both plates. When the plate can't be read on them, the pick-up goes through and the station's fleet
   manager gets a notification to check it's the right van.
-- MUST 4.9 (3a) A van another driver has, also one they got after the photos were taken, asks "Another driver has
-  this van now. Take it over?" before anything happens, on the plate page or on the stopped upload. Taken over, the
-  other driver gets a notification (without the new driver's name) and the fleet manager is told who took it from whom.
+- MUST 4.9 (3a; changed 28 Dec 2026, product owner) A van another driver still has is picked up on "Pick up a van"
+  without a question, with one line: "The last driver didn't drop it off. Your fleet manager will be told." A van
+  another driver got after the photos were taken asks "Another driver has this van now. Take it over?" on the stopped
+  upload before anything happens. Taken over, the other driver gets a notification (without the new driver's name) and
+  the fleet manager is told who didn't drop it off and who picked it up.
 - LIMIT 4.10 On the test system the AI's reading of plates is made up: on pick-up photos it always reads the van's own
   plate (so the refusals of 4.8 can't be tried there), and a photo of a plate on "Pick up a van" always reads B-FR 1234.
   Type the plate instead.
-- MUST 4.11 (23 Dec 2026, product owner) **Photos first.** Where a driver picks up a van ("Pick up a van", the card
-  for a van a manager or owner gave them), the photos are offered first; the video is behind a small "More options"
-  button. A driver who was asked for the pick-up isn't offered a video anywhere else first.
+- MUST 4.11 (23 Dec 2026, product owner; changed 28 Dec 2026) **Photos first.** Where a driver picks up a van ("Pick
+  up a van", the card for a van a manager or owner gave them), the photos are offered first; the video is behind a
+  small "More options" button. A driver who was asked for the pick-up isn't offered a video anywhere else first. A van
+  its last driver didn't drop off is picked up with photos only, no video.
 - MUST 4.12 (23 Dec 2026) **No drop-off before the pick-up.** A driver's van page shows no "Drop off" until the
   pick-up has its photos or video, and the server refuses one.
 - MUST 4.13 (23 Dec 2026) **Dropped off the way it was picked up**: photos after photos, a video after a video. The
