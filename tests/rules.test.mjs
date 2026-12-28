@@ -207,6 +207,8 @@ describe('follow-ups cleared in Review', () => {
     await assertFails(setDoc(rd(as('mgr1'), 'v1~problem~r12'), mark('mgr1')));
     await assertFails(updateDoc(rd(as('mgr1'), 'v1~problem~r12'), mark('mgr1')));
     await assertFails(setDoc(rd(as('own'), 'v1~problem~r12'), mark('own')));
+    // Tapped before the one that's there, and arriving after it (a phone without a connection): the first tap counts.
+    await assertSucceeds(setDoc(rd(as('mgr1'), 'v1~problem~r12'), mark('mgr1', { at: Date.now() - 60_000, createdAt: Date.now() - 60_000 })));
     await assertSucceeds(setDoc(rd(as('mgr1'), 'v1~problem~r12'), mark('mgr1', { done: false })));
     await assertSucceeds(setDoc(rd(as('own'), 'v1~problem~r12'), mark('own')));
   });

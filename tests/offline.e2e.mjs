@@ -3271,6 +3271,8 @@ async function rvOpen(who) {
 }
 const rvRow = (page, text) => page.locator('[data-testid="review-row"] >> visible=true').filter({ hasText: text });
 const rvDone = (page, text) => rvRow(page, text).locator('[role=button] >> text="Done"');
+/** A tap on "Done" or "Undo", then the half second in which the screen takes no next one (a double tap). */
+const rvTap = async (target) => { await target.click(); await new Promise((r) => setTimeout(r, 700)); };
 /** The number on the "To do" tab, and the one on the Review tab of the app's menu. */
 const rvTodo = async (page) => Number(((await page.locator('[role=tab] >> visible=true').filter({ hasText: 'To do' }).first().innerText()).match(/\d+/) || [0])[0]);
 const rvBadge = (page) => page.evaluate(() => {
@@ -3304,11 +3306,11 @@ test('Review A2: every follow-up has "Done", and "Undo" brings it back; what to 
     for (const text of RV_FOLLOW) assert.equal(await rvDone(page, text).count(), 1, `a Done on "${text}"`);
     assert.equal(await page.locator('[role=button] >> text="Done" >> visible=true').count(), RV_FOLLOW.length, 'and on nothing else');
     for (const [i, text] of RV_FOLLOW.entries()) {
-      await rvDone(page, text).click();
+      await rvTap(rvDone(page, text));
       await until(async () => (await rvRow(page, text).count()) === 0, 10_000, `"${text}" to leave To do`);
       await rvShows(page, RV_COUNT - 1);
       await tab(page, 'Done').click();
-      await rvRow(page, RV_SHORT[i]).locator('[role=button] >> text="Undo"').click();
+      await rvTap(rvRow(page, RV_SHORT[i]).locator('[role=button] >> text="Undo"'));
       await visible(page, 'Nothing cleared yet.').waitFor({ timeout: 10_000 });
       await tab(page, 'To do').click();
       await rvRow(page, text).first().waitFor({ timeout: 10_000 });
@@ -3327,7 +3329,7 @@ test('Review A3: "Done" only hides the alert: nothing on the van or the driver c
     await rvShows(page, RV_COUNT);
     const before = await snap();
     for (const text of RV_FOLLOW) {
-      await rvDone(page, text).click();
+      await rvTap(rvDone(page, text));
       await until(async () => (await rvRow(page, text).count()) === 0, 10_000, `"${text}" to leave To do`);
     }
     await until(async () => (await rvMarks()).length === RV_FOLLOW.length, 30_000, 'the five Done marks on the server');
@@ -3379,7 +3381,7 @@ test('Review A5: the same problem happening again shows up again', async () => {
   try {
     await rvShows(page, RV_COUNT);
     for (const text of again) {
-      await rvDone(page, text).click();
+      await rvTap(rvDone(page, text));
       await until(async () => (await rvRow(page, text).count()) === 0, 10_000, `"${text}" to leave To do`);
     }
     await until(async () => (await rvMarks()).length === again.length, 30_000, 'the Done marks on the server');
@@ -3391,7 +3393,7 @@ test('Review A5: the same problem happening again shows up again', async () => {
     for (const text of again) await rvRow(page, text).first().waitFor({ timeout: 30_000 });
     await rvShows(page, RV_COUNT);
     await tab(page, 'Done').click();
-    await until(async () => (await page.locator('[role=button] >> text="Undo" >> visible=true').count()) === again.length, 10_000, 'the earlier ones still cleared');
+    await until(async () => (await rvRow(page, /Mia \d{1,2}:\d{2}/).count()) === again.length, 10_000, 'the earlier ones still cleared');
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
@@ -3512,6 +3514,73 @@ test('Review: a row with more after its sentence has no full stop before the com
     const rows = () => page.locator('[data-testid="review-row"] >> visible=true').allInnerTexts();
     assert.match((await rows()).join('\n'), /tank holds, Review station/, 'the station is named after the sentence');
     assert.deepEqual((await rows()).filter((x) => /[.]\s*,/.test(x)), []);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+// Blind test, 28 Dec 2026 (second round, MUST 14.4): the next item moves up under the finger, and the second tap of a
+// double tap cleared it too.
+test('Review: a double tap on "Done" clears one item, not also the one that moves up', async () => {
+  await rvReset();
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  try {
+    await page.setViewportSize({ width: 390, height: 2000 });  // nothing scrolls, so the rows only move up
+    await rvShows(page, RV_COUNT);
+    const at = await rvDone(page, RV_FOLLOW[0]).boundingBox();
+    const tap = () => page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await tap();
+    await rvRow(page, RV_FOLLOW[0]).first().waitFor({ state: 'hidden', timeout: 10_000 });
+    await tap();
+    await page.waitForTimeout(3000);
+    assert.equal((await rvMarks()).length, 1);
+    await rvShows(page, RV_COUNT - 1);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+// Blind test, 28 Dec 2026 (second round): the first tap counts, not the first to reach the server.
+test('Review A4: who tapped "Done" first keeps the name, also when it arrives later', async () => {
+  await rvReset();
+  const text = 'Warning light: Check engine';
+  const mgr = await rvOpen(RV_MGR), owner = await rvOpen(RV_OWNER);
+  try {
+    await rvShows(mgr.page, RV_COUNT);
+    await rvShows(owner.page, RV_COUNT);
+    await mgr.page.waitForTimeout(6000);
+    await mgr.ctx.setOffline(true);
+    await rvDone(mgr.page, text).click();
+    await mgr.page.waitForTimeout(2000);
+    await rvDone(owner.page, text).click();
+    await until(async () => (await rvMarks())[0]?.by === RV_OWNER.uid, 30_000, 'the owner\'s later Done on the server');
+    await mgr.ctx.setOffline(false);
+    await until(async () => (await rvMarks())[0]?.by === RV_MGR.uid, 90_000, 'the manager\'s earlier Done to take its place');
+    await tab(owner.page, 'Done').click();
+    await until(async () => /Mia/.test(await rvRow(owner.page, 'Check engine').first().innerText()), 30_000, 'the owner to see it was Mia');
+    assert.deepEqual([...mgr.errors, ...owner.errors], []);
+  } finally { await mgr.ctx.close(); await owner.ctx.close(); }
+});
+
+// Blind test, 28 Dec 2026 (second round, A2): "Undo" on an older warning took the entry away and brought nothing back.
+test('Review A2: "Undo" is there only while it brings the item back', async () => {
+  await rvReset();
+  const text = 'Warning light: Check engine';
+  const { ctx, page, errors } = await rvOpen(RV_MGR);
+  try {
+    await rvShows(page, RV_COUNT);
+    await rvTap(rvDone(page, text));
+    await until(async () => (await rvMarks()).length === 1, 30_000, 'the Done on the server');
+    await rvTour('rvT2', Date.now());  // a newer dashboard photo with the same light
+    await rvRow(page, text).first().waitFor({ timeout: 30_000 });
+    await rvTap(rvDone(page, text));
+    await until(async () => (await rvMarks()).length === 2, 30_000, 'both on the server');
+    await tab(page, 'Done').click();
+    const rows = rvRow(page, 'Check engine'), undo = rows.locator('[role=button] >> text="Undo"');
+    await until(async () => (await rows.count()) === 2, 10_000, 'both under "Cleared"');
+    await until(async () => (await undo.count()) === 1, 10_000, '"Undo" only on the newer one');
+    await rvTap(undo);
+    await tab(page, 'To do').click();
+    await rvDone(page, text).waitFor({ timeout: 10_000 });
+    await rvShows(page, RV_COUNT);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
