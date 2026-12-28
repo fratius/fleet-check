@@ -608,11 +608,12 @@ a decision about what the app must do, so it goes in a pull request of its own t
   company" only for someone who left. All 31 languages; all existing tests pass.
 - MUST 14.23 (30 Nov 2026, blind test "Other" 6.1) **Version**: Account shows "1.0.0-r14 (60a2dc5), built 30 Nov,
   14:10, web app"; without a release number "1.0.0 (60a2dc5), built …"; never "[object Object]".
-- MUST 14.24 (30 Nov 2026, 6.2) **Review**: a "Sign-ups" section for drivers waiting for approval, counted in the badge.
-  The badge is the sum of the chips At the pump, To review, Sign-ups, Missing proof, Warning lights and Due soon. Due
-  soon counts what is overdue or due within 7 days; later ones are listed under "Later" and not counted. A fleet
-  manager's give, make-free or swap adds no "Missing proof": Missing proof is only a takeover without a drop-off, a van
-  still out after 14 hours, or pick-up photos missing after 2 hours.
+- MUST 14.24 (30 Nov 2026, 6.2; changed 28 Dec 2026, product owner: the new Review) **Review**: drivers waiting for
+  approval show under "Decide", with damage to review and drivers stopped at the pump, counted on the Review tab. The
+  number on the tab is what is listed under "Decide", "Follow up" and "Due soon" and not yet marked done. Due soon
+  counts what is overdue or due within 7 days; later ones are listed under "Later" and not counted. A fleet manager's
+  give, make-free or swap adds no "Missing proof": Missing proof is only a takeover without a drop-off, a van still out
+  after 14 hours, or pick-up photos missing after 2 hours.
 - MUST 14.25 (30 Nov 2026, 6.3) **Payments**: Deploy's payment step works (no "lookup_keys … maximum 10" error); the
   plans and the card form open on app.fratius.com/start.
 - MUST 14.26 (30 Nov 2026, 6.4) Someone who joined a demo company by its link never sees "Demo account"; only the demo
