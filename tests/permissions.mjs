@@ -39,6 +39,7 @@ export const ACTIONS = {
   createDemoCompany: { level: 'creator' },
   reopenCompany: { level: 'creator' },
   ownerLink: { level: 'creator' },
+  aiTest: { level: 'creator' },
 
   // About one's own account
   peekInvite: { level: 'self' },

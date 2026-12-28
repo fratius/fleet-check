@@ -16,6 +16,8 @@
 #   EXPO_TOKEN                personal access token from expo.dev/settings/access-tokens
 #   SMTP_URL                  optional: how the website's request form sends email to info@fratius.com,
 #                             e.g. smtps://info%40fratius.com:APP-PASSWORD@smtp.gmail.com:465 (requests are stored either way)
+#   OPENAI_API_KEY            optional: key from platform.openai.com, for the GPT agents of the AI test (Test log)
+#   GEMINI_API_KEY            optional: key from aistudio.google.com, for the Gemini agents of the AI test
 #   STRIPE_SECRET_KEY         optional: Stripe's secret key (sk_test_… to test, sk_live_… to take real payments);
 #                             without it payments are off and sign-up works without a card (README, "Payments")
 # Variables (same page, Variables tab), optional:
@@ -214,6 +216,27 @@ jobs:
             echo "Anthropic key updated."
           else
             echo "Anthropic key unchanged."
+          fi
+      # The AI test (functions/src/aitest.ts) asks OpenAI's and Google's models too. One secret holds both keys; without
+      # them those agents show "No key yet" and everything else works.
+      - name: Store the AI test's keys in Secret Manager
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+          OPENAI: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+          fb() { npx -y "$FIREBASE_TOOLS" "$@" --project "$PROJECT" --non-interactive; }
+          WANT=$(jq -cn --arg o "$OPENAI" --arg g "$GEMINI" '{openai: ($o | gsub("\\s"; "")), google: ($g | gsub("\\s"; ""))}')
+          CUR=$(fb functions:secrets:access AI_TEST_KEYS 2>/dev/null || true)
+          if [ "$CUR" != "$WANT" ]; then
+            F="$RUNNER_TEMP/ai-test.keys"
+            printf '%s' "$WANT" > "$F"
+            fb functions:secrets:set AI_TEST_KEYS --data-file "$F" --force
+            rm -f "$F"
+            echo "The AI test's keys updated."
+          else
+            echo "The AI test's keys unchanged."
           fi
       - name: Store the website's email sending address in Secret Manager
         env:

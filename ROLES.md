@@ -34,6 +34,10 @@ role sees and can do, then enforce it in three places (Firestore rules, Cloud Fu
    while viewing as someone): the speed and cost of each damage check are kept in `orgs/{org}/checkUsage`, type scans
    (which carry cost) in `orgs/{org}/scans`, both readable only by the app creator; the functions leave them out of
    their answers for everyone else. Older checks had them inside; the Deploy workflow moves them out.
+   **The AI test is theirs only too** (product owner, 2026-12-28; Test log, "Open the AI test"): the agents, the pairs
+   of photos, the marks and every agent's answers (`lab`, `labAgents`, `labTests`, `labRuns`; photos under `lab/` in
+   storage) are read by the app creator as themselves only, and written by the server only (`aiTest`). It belongs to no
+   company and changes nothing for one. Its photos stay until the app creator deletes them.
 2. **Fleet owner** (member role `owner`; `admin` is its old name). Owns one or more companies (DSPs).
    Sees all stations of their company. Adds and removes stations, fleet managers, drivers and vans; moves people
    and vans between stations; can review damage at any station. Turns dashboard photos on or

@@ -26,3 +26,18 @@ test('every change a screen sends shows "waiting" in place of its button while i
   assert.ok(n >= 20, `found ${n} changes`);
   assert.deepEqual([...new Set(wrong)], []);
 });
+
+// Blind test, 28 Dec 2026, F01 and F02: the AI test's changes went straight to the server, so without a connection they
+// spun and were lost with a reload.
+test('every change to the AI test goes through the outbox and shows "waiting" in place of its button', () => {
+  const data = readFileSync(join(root, 'lib/aitestdata.ts'), 'utf8');
+  const lab = data.slice(data.indexOf('export const lab = {'), data.indexOf('\n};', data.indexOf('export const lab = {')));
+  // Reads, and the one question that's asked now or not at all.
+  const direct = [...lab.matchAll(/^ {2}(\w+): .*(?:ai\.aiTest|callServer)/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(direct, ['open', 'results', 'tryAgent']);
+  const sent = new Set([...lab.matchAll(/change(?:<[^(]*>)?\([^\n]*?, '(\w+)'/g)].map((m) => m[1]));
+  assert.ok(sent.size >= 8, [...sent].join());
+  const shown = files(root).map((f) => readFileSync(f, 'utf8')).join('\n');
+  const waits = new Set([...shown.matchAll(/useLabWaiting\(\[([^\]]+)\]/g)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1])));
+  assert.deepEqual([...sent].filter((a) => !waits.has(a)), []);
+});
