@@ -64,7 +64,8 @@ export type NotCompared = 'first' | 'missing' | 'unreadable' | 'not comparable' 
 const nullable = (type: string, extra: object = {}) => ({ anyOf: [{ type, ...extra }, { type: 'null' }] });
 const when = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
-const IGNORE = `Look only at this van: its paint and panels, bumpers, glass, lights, mirrors, trim, number plates and wheels. Ignore everything around it: the ground, other vehicles, people, buildings, the sky, and reflections of those in the paint or glass.
+/** What isn't damage, for every prompt that compares two photos (also the AI test's, aitest.ts). */
+export const IGNORE = `Look only at this van: its paint and panels, bumpers, glass, lights, mirrors, trim, number plates and wheels. Ignore everything around it: the ground, other vehicles, people, buildings, the sky, and reflections of those in the paint or glass.
 These differences are normal and are not damage: a slightly different angle, distance, height or framing; daylight, night, flash, sun, shadows and glare; rain drops, wet paint, snow, frost, dirt, dust, mud, salt, bird droppings, leaves, stickers and paper; doors, windows or the shutter open or closed; things inside the van.
 Damage stays at the same place on the panel in both photos, with edges, depth or broken paint. Reflections and shadows move with the light and the angle.
 Something that is in both photos is not new, even if the light makes it look different.`;

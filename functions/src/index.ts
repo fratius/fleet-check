@@ -15,13 +15,15 @@ import { defineSecret } from 'firebase-functions/params';
 import nodemailer from 'nodemailer';
 import webpush from 'web-push';
 
+import { AgentError, FOR_GOOD, askAgent, type Keys } from './agents';
+import { FIRST_AGENTS, byPair, readAgent, readMarks, scores, type Agent, type Answer, type Mark } from './aitest';
 import { ask, type Part } from './claude';
 import {
   COMPARE_PER_VAN_DAY, MAX_CHANGES, MAX_FRAMES, cleanBox, comparePrompt, compareSchema, confirmPrompt, confirmSchema, foundIn, grow, pickRefs, pickSpots,
   type Found, type NotCompared, type Ref, type WalkLite,
 } from './compare';
 import { createDemo, deleteCompany, deleteDemo } from './demo';
-import { fit, markBox, plateCrop, refCrop, type Sent } from './images';
+import { fit, markBox, plainPhoto, plateCrop, refCrop, type Sent } from './images';
 import { MODELS, TIERS, addUsage, noUsage, round, type Tier, type Usage } from './models';
 import { CLASSES, CLASS_IDS, DAMAGE_TYPES, VERDICTS, dashPrompt, dashSchema, findPrompt, findSchema, identifyPrompt, identifySchema, platePrompt, plateSchema, spotPrompt, spotSchema, walkPlatePrompt } from './prompts';
 import { FIRST_RUN, cleanMedia, keepUntil, thisMonthsRun } from './media';
@@ -69,6 +71,8 @@ const SMTP_URL = defineSecret('SMTP_URL');
 /** Stripe's secret key (sk_test_… or sk_live_…), or "none" while payments are off; and its webhook's signing secret. */
 const STRIPE_SECRET_KEY = defineSecret('STRIPE_SECRET_KEY');
 const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
+/** The keys of the AI test's other AI companies, {"openai": "…", "google": "…"} (section 20; made by the Deploy workflow). */
+const AI_TEST_KEYS = defineSecret('AI_TEST_KEYS');
 const db = () => getFirestore();
 const bucket = () => getStorage().bucket();
 const opts = (timeoutSeconds: number) => ({ secrets: [ANTHROPIC_API_KEY], memory: '2GiB' as const, cpu: 1, timeoutSeconds, concurrency: 4 });
@@ -4798,3 +4802,311 @@ async function endPlan(orgId: string) {
   await pay.cancelNow(p.subscriptionId);
   await payDoc(orgId).update({ closedAt: Date.now() });
 }
+
+/* ---------- 20. The AI test: AI agents on the app creator's own pairs of photos (aitest.ts, agents.ts) ---------- */
+// Only the app creator, as themselves. Records (read by the app creator only, written here only):
+//   lab/state                   which AI companies have a key, and the next numbers
+//   labAgents/{id}              the agents: name, company, model, prices, on or off, and how its last try went
+//   labTests/{id}               a pair of photos (lab/{id}/before.jpg and now.jpg in storage) and the new damage marked on it
+//   labRuns/{id}                one test: its agents with their prices then, its pairs, how often each is asked
+//     lanes/{agentId}           how far one agent is, and what it cost so far
+//     turns/{agentId}-{n}       starts a worker for that agent (a long test takes several, one after another)
+//     answers/{agent}_{pair}_{n} what the agent answered, how long it took and what it cost
+// Every agent works through the pairs in its own worker, so all of them run at the same time.
+
+// (The emulators' key says the AI isn't asked, and they have no other keys: agents.ts, fakeAnswer.)
+const LAB_SECRETS = process.env.FUNCTIONS_EMULATOR === 'true' ? [ANTHROPIC_API_KEY] : [ANTHROPIC_API_KEY, AI_TEST_KEYS];
+const labFake = () => process.env.FUNCTIONS_EMULATOR === 'true' && ANTHROPIC_API_KEY.value() === 'not-used-in-tests';
+function labKeys(): Keys {
+  if (process.env.FUNCTIONS_EMULATOR === 'true') return { anthropic: ANTHROPIC_API_KEY.value(), openai: labFake() ? 'fake' : '', google: labFake() ? 'fake' : '' };
+  let k: Record<string, unknown> = {};
+  try { k = JSON.parse(AI_TEST_KEYS.value() || '{}') as Record<string, unknown>; } catch { /* no keys */ }
+  const key = (v: unknown) => (typeof v === 'string' && v.trim() && v.trim() !== 'none' ? v.trim() : '');
+  return { anthropic: ANTHROPIC_API_KEY.value(), openai: key(k.openai), google: key(k.google) };
+}
+interface LabAgent extends Agent { on: boolean; createdAt: number; check?: LabCheck | null }
+/** How the agent's last try went: null `trouble` means it answered. `said`: what the AI company answered, as it is. */
+interface LabCheck { at: number; trouble: string | null; said: string; ms: number | null }
+interface LabTest { n: number; before: string; now: string; marks: Mark[] | null; gone?: boolean }
+interface LabRun { n: number; createdAt: number; status: 'running' | 'done' | 'stopped'; agents: (Agent & { id: string })[]; tests: string[]; times: number; endedAt: number | null }
+interface LabLane { agentId: string; status: 'running' | 'done' | 'stopped' | 'failed'; turn: number; done: number; failed: number; cost: number; beat: number; trouble: string | null; said: string }
+const LAB_PAIRS = 100, LAB_AGENTS = 40, LAB_QUESTIONS = 20_000;
+
+/** One small question, to see that the key, the model's ID and photos work (two plain pictures, a few thousandths of a cent to a cent). */
+async function tryAgent(a: Agent): Promise<LabCheck> {
+  const at = Date.now();
+  try {
+    const grey = await fit(await plainPhoto());
+    const r = await askAgent(a, labKeys(), [grey, grey], { fake: labFake(), again: false });
+    return { at, trouble: null, said: '', ms: r.ms };
+  } catch (e) {
+    if (!(e instanceof AgentError)) logger.warn('Trying an AI agent failed', { model: a.model, message: String((e as Error)?.message || e) });
+    return { at, trouble: e instanceof AgentError ? e.trouble : 'busy', said: e instanceof AgentError ? e.message : '', ms: null };
+  }
+}
+
+export const aiTest = onCallOnce('aiTest', { secrets: LAB_SECRETS, timeoutSeconds: 180, memory: '1GiB', cpu: 1, concurrency: 8 }, async (req) => {
+  const uid = req.auth?.uid;
+  if (!uid || req.auth?.token?.creator !== true) throw fail('permission-denied', 'Only the app creator can do this.');
+  const d = (req.data || {}) as Record<string, unknown>;
+  const id = String(d.id || '');
+  const needId = () => { if (!ID.test(id)) throw fail('invalid-argument', 'Unknown request.'); };
+  const gone = () => fail('not-found', 'What this change was for isn\'t there any more.');
+  const agents = db().collection('labAgents'), tests = db().collection('labTests'), runs = db().collection('labRuns'), state = db().doc('lab/state');
+
+  switch (d.action) {
+    // The page opens: the first agents are put there once, and the app learns which AI companies have a key.
+    case 'open': {
+      const k = labKeys();
+      const keys = { anthropic: !!k.anthropic, openai: !!k.openai, google: !!k.google };
+      await db().runTransaction(async (tx) => {
+        const s = (await tx.get(state)).data();
+        if (!s?.seeded) FIRST_AGENTS.forEach((a, i) => tx.set(agents.doc(), { ...a, on: true, createdAt: Date.now() + i, check: null }));
+        tx.set(state, { seeded: true, keys }, { merge: true });
+      });
+      return { keys };
+    }
+    // A new agent, or changes to one. It's asked one small question at once, so a wrong model ID shows here.
+    case 'saveAgent': {
+      const a = readAgent(d);
+      if (!a) throw fail('invalid-argument', 'Fill in the model ID and both prices.');
+      if (id) needId();
+      const ref = id ? agents.doc(id) : agents.doc();
+      const was = (await ref.get()).data() as LabAgent | undefined;
+      if (id && !was) throw gone();
+      if (!id && (await agents.count().get()).data().count >= LAB_AGENTS) throw fail('resource-exhausted', 'There are {n} agents already. Remove one first.', { n: LAB_AGENTS });
+      const check = await tryAgent(a);
+      await ref.set({ ...a, on: was ? was.on : true, createdAt: was?.createdAt ?? Date.now(), check });
+      return { id: ref.id, check };
+    }
+    case 'switchAgent': {
+      needId();
+      if (!(await agents.doc(id).get()).exists) throw gone();
+      await agents.doc(id).update({ on: d.on === true });
+      return { ok: true };
+    }
+    case 'tryAgent': {
+      needId();
+      const a = (await agents.doc(id).get()).data() as LabAgent | undefined;
+      if (!a) throw gone();
+      const check = await tryAgent(a);
+      await agents.doc(id).update({ check });
+      return { check };
+    }
+    // Earlier tests keep the agent's name, model and prices.
+    case 'removeAgent': { needId(); await agents.doc(id).delete(); return { ok: true }; }
+
+    // Pairs of photos already uploaded to lab/{id}/before.jpg and now.jpg.
+    case 'addPairs': {
+      const list = (Array.isArray(d.pairs) ? d.pairs : []) as Record<string, unknown>[];
+      const size = (v: unknown) => (Number(v) > 0 && Number(v) < 20_000 ? Math.round(Number(v)) : null);
+      if (!list.length || list.length > LAB_PAIRS || !list.every((p) => ID.test(String(p?.id || '')))) throw fail('invalid-argument', 'Unknown request.');
+      await pool(list, 8, async (p) => {
+        for (const f of ['before', 'now']) if (!(await bucket().file(`lab/${p.id}/${f}.jpg`).exists())[0]) throw fail('not-found', 'A photo is missing from storage. Upload it again.');
+      });
+      await db().runTransaction(async (tx) => {
+        const s = (await tx.get(state)).data();
+        const there = await Promise.all(list.map((p) => tx.get(tests.doc(String(p.id)))));
+        let n = Number(s?.pairs) || 0;
+        list.forEach((p, i) => {
+          if (there[i].exists) return;
+          tx.create(tests.doc(String(p.id)), { n: ++n, before: `lab/${p.id}/before.jpg`, now: `lab/${p.id}/now.jpg`, bw: size(p.bw), bh: size(p.bh), w: size(p.w), h: size(p.h), marks: null, createdAt: Date.now() + i, gone: false });
+        });
+        tx.set(state, { pairs: n }, { merge: true });
+      });
+      return { ok: true };
+    }
+    // The answer key: where the new damage is on the drop-off photo; an empty list says there is none; null: not marked yet.
+    case 'mark': {
+      needId();
+      const marks = d.marks === null ? null : readMarks(d.marks);
+      if (d.marks !== null && !marks) throw fail('invalid-argument', 'Unknown request.');
+      const t = (await tests.doc(id).get()).data() as LabTest | undefined;
+      if (!t || t.gone) throw gone();
+      await tests.doc(id).update({ marks, markedAt: marks ? Date.now() : null });
+      return { ok: true };
+    }
+    // The photos go for good. What was marked stays without them, so the numbers of earlier tests don't change.
+    case 'removePairs': {
+      if (d.all !== true) needId();
+      const list = d.all !== true ? [await tests.doc(id).get()] : (await tests.where('gone', '==', false).get()).docs;
+      if (d.all !== true && !list[0].exists) throw gone();
+      if ((await runs.where('status', '==', 'running').limit(1).get()).size) throw fail('failed-precondition', 'A test is running. Wait until it\'s done, or stop it.');
+      await pool(list, 8, async (t) => {
+        await bucket().deleteFiles({ prefix: `lab/${t.id}/` });
+        await t.ref.update({ gone: true });
+      });
+      // All of them: also what was uploaded for pairs that were never saved.
+      if (d.all === true) await bucket().deleteFiles({ prefix: 'lab/' });
+      return { ok: true };
+    }
+
+    case 'start': {
+      if ((await runs.where('status', '==', 'running').limit(1).get()).size) throw fail('failed-precondition', 'A test is running. Wait until it\'s done, or stop it.');
+      const k = labKeys();
+      const on = (await agents.where('on', '==', true).get()).docs.map((x) => ({ ...(x.data() as LabAgent), id: x.id })).filter((a) => k[a.provider]).sort((a, b) => a.createdAt - b.createdAt);
+      const pairs = (await tests.where('gone', '==', false).get()).docs.map((x) => ({ ...(x.data() as LabTest), id: x.id })).filter((t) => t.marks).sort((a, b) => a.n - b.n);
+      const times = Number(d.times) === 3 ? 3 : 1;
+      if (!on.length || !pairs.length) throw fail('failed-precondition', 'Mark at least one pair, and switch on at least one agent with a key.');
+      if (on.length * pairs.length * times > LAB_QUESTIONS) throw fail('invalid-argument', 'That\'s too much for one test. Switch off some agents.');
+      const ref = runs.doc();
+      const n = await db().runTransaction(async (tx) => {
+        const s = (await tx.get(state)).data();
+        const n = (Number(s?.runs) || 0) + 1, at = Date.now();
+        const run: LabRun = { n, createdAt: at, status: 'running', agents: on.map(({ id, name, provider, model, inPerM, outPerM }) => ({ id, name, provider, model, inPerM, outPerM })), tests: pairs.map((t) => t.id), times, endedAt: null };
+        tx.set(state, { runs: n }, { merge: true });
+        tx.create(ref, run);
+        for (const a of on) {
+          const lane: LabLane = { agentId: a.id, status: 'running', turn: 1, done: 0, failed: 0, cost: 0, beat: at, trouble: null, said: '' };
+          tx.create(ref.collection('lanes').doc(a.id), lane);
+          tx.create(ref.collection('turns').doc(`${a.id}-1`), { agentId: a.id, turn: 1, at });
+        }
+        return n;
+      });
+      logger.info('AI test started', { run: ref.id, agents: on.length, pairs: pairs.length, times });
+      return { id: ref.id, n };
+    }
+    case 'stop': {
+      needId();
+      const lanes = await runs.doc(id).collection('lanes').get();
+      if (lanes.empty) throw gone();
+      // Done meanwhile (the tap waited for a connection): it stays done.
+      if ((await runs.doc(id).get()).data()?.status !== 'running') return { ok: true };
+      const b = db().batch();
+      lanes.docs.forEach((l) => { if ((l.data() as LabLane).status === 'running') b.update(l.ref, { status: 'stopped' }); });
+      b.update(runs.doc(id), { status: 'stopped', endedAt: Date.now() });
+      await b.commit();
+      return { ok: true };
+    }
+    // Goes on where a stopped or cut-off test was, and asks again what got no answer.
+    case 'resume': {
+      needId();
+      const run = (await runs.doc(id).get()).data() as LabRun | undefined;
+      if (!run) throw gone();
+      const other = (await runs.where('status', '==', 'running').limit(2).get()).docs.some((x) => x.id !== id);
+      if (other) throw fail('failed-precondition', 'A test is running. Wait until it\'s done, or stop it.');
+      if ((await db().getAll(...run.tests.map((t) => tests.doc(t)), { fieldMask: ['gone'] })).some((t) => !t.exists || t.data()?.gone)) throw fail('failed-precondition', 'Some of its photos were deleted. Start a new test.');
+      // The agents with something left to do. One still at work (another tap, or the page was behind) is left alone.
+      const lanes = (await runs.doc(id).collection('lanes').get()).docs.map((l) => ({ ref: l.ref, x: l.data() as LabLane }))
+        .filter(({ x }) => !(x.status === 'done' && !x.failed) && !(x.status === 'running' && Date.now() - x.beat < LAB_STUCK));
+      // First their new turn, so an old worker still at it stops writing; then what failed is taken away and asked again.
+      const b = db().batch();
+      lanes.forEach(({ ref, x }) => b.update(ref, { status: 'running', turn: x.turn + 1, trouble: null, said: '', beat: Date.now() }));
+      b.update(runs.doc(id), { status: 'running', endedAt: null });
+      await b.commit();
+      for (const { ref, x } of lanes) {
+        const his = (await runs.doc(id).collection('answers').where('agentId', '==', x.agentId).select('ok', 'cost').get()).docs;
+        const bad = his.filter((q) => !q.data().ok), kept = his.filter((q) => q.data().ok);
+        for (let i = 0; i < bad.length; i += 400) { const c = db().batch(); bad.slice(i, i + 400).forEach((q) => c.delete(q.ref)); await c.commit(); }
+        await ref.update({ done: kept.length, failed: 0, cost: round(kept.reduce((n, q) => n + (Number(q.data().cost) || 0), 0)) });
+        await runs.doc(id).collection('turns').doc(`${x.agentId}-${x.turn + 1}`).set({ agentId: x.agentId, turn: x.turn + 1, at: Date.now() });
+      }
+      await labEnd(id);
+      return { ok: true };
+    }
+    // The numbers of one test, worked out from its answers and what is marked now.
+    case 'results': {
+      needId();
+      const run = (await runs.doc(id).get()).data() as LabRun | undefined;
+      if (!run) throw gone();
+      const [answers, keyed] = await Promise.all([
+        runs.doc(id).collection('answers').select('agentId', 'testId', 'ok', 'ms', 'cost', 'changes').get(),
+        db().getAll(...run.tests.map((t) => tests.doc(t)), { fieldMask: ['marks'] }),
+      ]);
+      const marks = new Map<string, Mark[]>();
+      keyed.forEach((t) => { const m = t.data()?.marks as Mark[] | null | undefined; if (m) marks.set(t.id, m); });
+      const list = answers.docs.map((a) => a.data() as Answer);
+      return { agents: scores(run.agents.map((a) => a.id), list, marks), pairs: byPair(list, marks) };
+    }
+    default: throw fail('invalid-argument', 'Unknown request.');
+  }
+});
+
+/** An agent that has been silent for this long has lost its worker (longer than one worker may live). */
+const LAB_STUCK = 10 * 60_000;
+/** How many questions one agent is asked at the same time, and how long a worker takes new ones before the next takes over. */
+const LAB_AT_ONCE = 4, LAB_TURN_MS = 330_000;
+
+/** The test is over once no agent is at work any more. */
+async function labEnd(runId: string) {
+  const ref = db().doc(`labRuns/${runId}`);
+  await db().runTransaction(async (tx) => {
+    const [run, lanes] = [await tx.get(ref), await tx.get(ref.collection('lanes'))];
+    if (run.data()?.status !== 'running' || lanes.docs.some((l) => (l.data() as LabLane).status === 'running')) return;
+    tx.update(ref, { status: 'done', endedAt: Date.now() });
+  });
+}
+
+/** One agent's worker: asks what isn't answered yet, a few at a time, and hands over to the next worker before its time is up. */
+export const aiTestTurn = onDocumentCreated({
+  document: 'labRuns/{runId}/turns/{turnId}', secrets: LAB_SECRETS, timeoutSeconds: 540, memory: '2GiB', cpu: 1, concurrency: 2, maxInstances: 20,
+}, async (e) => {
+  const t0 = Date.now();
+  const { runId, turnId } = e.params;
+  const { agentId, turn } = (e.data?.data() || {}) as { agentId?: string; turn?: number };
+  const ref = db().doc(`labRuns/${runId}`), lane = ref.collection('lanes').doc(String(agentId));
+  // The same turn can be announced twice: only the first one works.
+  const mine = await db().runTransaction(async (tx) => {
+    const t = await tx.get(ref.collection('turns').doc(turnId));
+    if (!t.exists || t.data()?.taken) return false;
+    tx.update(t.ref, { taken: Date.now() });
+    return true;
+  });
+  const run = (await ref.get()).data() as LabRun | undefined;
+  const a = run?.agents.find((x) => x.id === agentId);
+  if (!mine || !run || !a) return;
+  const at = async () => { const l = (await lane.get()).data() as LabLane | undefined; return !!l && l.status === 'running' && l.turn === turn; };
+  const had = new Set((await ref.collection('answers').where('agentId', '==', a.id).select().get()).docs.map((x) => x.id));
+  const todo = run.tests.flatMap((testId) => Array.from({ length: run.times }, (_, i) => ({ testId, id: `${a.id}_${testId}_${i + 1}`, time: i + 1 }))).filter((q) => !had.has(q.id));
+  // The photos of the pairs being asked about, opened once for all of an agent's questions about them.
+  const open = new Map<string, Promise<Sent[]>>();
+  const photosOf = (testId: string) => {
+    let p = open.get(testId);
+    if (!p) {
+      p = Promise.all(['before', 'now'].map(async (f) => fit(await download(`lab/${testId}/${f}.jpg`))));
+      p.catch(() => {});
+      open.set(testId, p);
+      if (open.size > LAB_AT_ONCE + 2) open.delete(open.keys().next().value as string);
+    }
+    return p;
+  };
+  const keys = labKeys();
+  let over = false;
+  await pool(todo, LAB_AT_ONCE, async (q) => {
+    if (over || Date.now() - t0 > LAB_TURN_MS) return;
+    if (!(await at())) { over = true; return; }
+    let rec: Record<string, unknown>, ended: { trouble: string; said: string } | null = null;
+    try {
+      const r = await askAgent(a, keys, await photosOf(q.testId), { fake: labFake() });
+      rec = { ok: true, ms: r.ms, inTok: r.inTok, outTok: r.outTok, cost: r.cost, comparable: r.reading.comparable, issue: r.reading.issue, changes: r.reading.changes };
+    } catch (err) {
+      const t = err instanceof AgentError ? err : new AgentError('rejected', String((err as Error)?.message || err));
+      if (!(err instanceof AgentError)) logger.error('An AI test question failed', { runId, model: a.model, message: t.message });
+      const x = err as { cost?: number; ms?: number };
+      rec = { ok: false, trouble: t.trouble, said: t.message, ms: x.ms || 0, inTok: 0, outTok: 0, cost: x.cost || 0, comparable: null, issue: null, changes: [] };
+      if (FOR_GOOD.includes(t.trouble)) ended = { trouble: t.trouble, said: t.message };
+    }
+    // Stopped or handed over meanwhile: this answer is left out, the next worker asks again.
+    if (over || !(await at())) { over = true; return; }
+    if (ended) {
+      over = true;
+      await lane.update({ status: 'failed', ...ended, beat: Date.now() });
+      return;
+    }
+    const b = db().batch();
+    b.create(ref.collection('answers').doc(q.id), { agentId: a.id, testId: q.testId, time: q.time, at: Date.now(), ...rec });
+    b.update(lane, { done: FieldValue.increment(1), failed: FieldValue.increment(rec.ok ? 0 : 1), cost: FieldValue.increment(rec.cost as number), beat: Date.now(), ...(rec.ok ? {} : { trouble: rec.trouble, said: rec.said }) });
+    await b.commit().catch((err) => logger.warn('An AI test answer wasn\'t kept', { runId, id: q.id, message: String((err as Error)?.message || err) }));
+  });
+  if (await at()) {
+    const n = (await ref.collection('answers').where('agentId', '==', a.id).count().get()).data().count;
+    if (n < run.tests.length * run.times) {
+      const next = turn! + 1;
+      await lane.update({ turn: next, beat: Date.now() });
+      await ref.collection('turns').doc(`${a.id}-${next}`).set({ agentId: a.id, turn: next, at: Date.now() });
+      return;
+    }
+    await lane.update({ status: 'done', beat: Date.now() });
+  }
+  await labEnd(runId);
+});

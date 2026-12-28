@@ -14,6 +14,8 @@ const PEOPLE = {
   jonas: { uid: 'u-jonas', role: 'driver', stationIds: ['s1'], name: 'Jonas Weber' },
   priya: { uid: 'u-priya', role: 'driver', stationIds: ['s1'], name: 'Priya Singh' },
 };
+/** The app creator: no member of the company, sees every one of them, the Test log and the AI test. */
+const CREATOR = { uid: 'u-casey', name: 'Casey Creator', creator: true };
 const email = (p) => `${p.name.split(' ')[0].toLowerCase()}@example.com`;
 
 const sprinter = { cls: 'large_van', make: 'Mercedes-Benz', model: 'Sprinter', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn' };
@@ -69,6 +71,32 @@ Object.assign(TOURS.t3, { end: { ...TOURS.t2.start }, endedHow: 'next', km: 115,
 
 const LINK = { token: 'sample-link', createdAt: at('01', '09:00'), createdBy: PEOPLE.owner.uid, createdByName: PEOPLE.owner.name };
 
+// The AI test (app creator): agents, pairs of photos and one finished test. Its numbers are invented.
+const lane = (agentId, cost, more = {}) => ({ agentId, status: 'done', turn: 1, done: 6, failed: 0, cost, beat: at(24, '14:00'), trouble: null, said: '', ...more });
+const agent = (name, provider, model, inPerM, outPerM, n, more = {}) => ({ name, provider, model, inPerM, outPerM, on: true, createdAt: n, check: null, ...more });
+const works = { check: { at: at(24, '13:00'), trouble: null, said: '', ms: 2100 } };
+const AGENTS = {
+  a1: agent('Claude Haiku 5.5', 'anthropic', 'claude-haiku-5-5', 0.1, 0.5, 1, works),
+  a2: agent('Claude Opus 5.6', 'anthropic', 'claude-opus-5-6', 4, 20, 2, works),
+  a3: agent('GPT-6 Luna', 'openai', 'gpt-6-luna', 0.1, 0.5, 3, { check: { at: 1, trouble: 'model', said: 'The model `gpt-6-lunar` does not exist or you do not have access to it.', ms: null } }),
+  a4: agent('Gemini 3.8 Flash', 'google', 'gemini-3.8-flash', 1.5, 7.5, 4, { on: false }),
+};
+const scratch = { box: [0.24, 0.5, 0.36, 0.6], panel: 'left sliding door', type: 'scratch', confidence: 0.86, why: 'A dark scratch that is not in the first photo.' };
+const shadow = { box: [0.66, 0.62, 0.8, 0.76], panel: 'rear wheel arch', type: 'dent', confidence: 0.35, why: 'The arch looks pushed in.' };
+const answer = (agentId, testId, changes, ms, cost) => ({ agentId, testId, time: 1, ok: true, ms, cost, inTok: 10000, outTok: 300, comparable: true, issue: null, changes, at: at(24, '14:00') });
+const LAB = {
+  'lab/state': { seeded: true, keys: { anthropic: true, openai: true, google: false } },
+  ...Object.fromEntries(Object.entries(AGENTS).map(([id, a]) => [`labAgents/${id}`, a])),
+  ...Object.fromEntries([[{ x: 0.3, y: 0.55 }], [], null].map((marks, i) => [`labTests/p${i + 1}`, { n: i + 1, before: `lab/p${i + 1}/before.jpg`, now: `lab/p${i + 1}/now.jpg`, bw: 1600, bh: 1200, w: 1600, h: 1200, marks, gone: false }])),
+  'labRuns/r1': { n: 1, createdAt: at(24, '13:58'), status: 'done', agents: ['a1', 'a2', 'a3'].map((id) => ({ id, ...AGENTS[id] })), tests: ['p1', 'p2'], times: 1, endedAt: at(24, '14:01') },
+  'labRuns/r1/lanes/a1': lane('a1', 0.0026, { done: 2 }), 'labRuns/r1/lanes/a2': lane('a2', 0.1, { done: 2 }), 'labRuns/r1/lanes/a3': lane('a3', 0, { done: 0, status: 'failed', trouble: 'model', said: 'The model `gpt-6-lunar` does not exist.' }),
+  'labRuns/r1/answers/a1_p1_1': answer('a1', 'p1', [scratch, shadow], 2400, 0.0013), 'labRuns/r1/answers/a2_p1_1': answer('a2', 'p1', [scratch], 9100, 0.05),
+};
+const score = (agentId, more) => ({ agentId, answers: 40, failed: 0, damages: 12, found: 0, alarms: 0, clean: 28, cleanAlarmed: 0, ms: null, slow: null, cost: 0, ...more });
+const LAB_ANSWER = { keys: LAB['lab/state'].keys, agents: [
+  score('a2', { found: 11, alarms: 3, cleanAlarmed: 2, ms: 9100, slow: 14800, cost: 2.02 }), score('a1', { found: 8, alarms: 14, cleanAlarmed: 9, ms: 2400, slow: 3900, cost: 0.054 }), score('a3', { answers: 0, damages: 0, clean: 0 }),
+], pairs: [{ testId: 'p2', agents: 2, right: 1 }, { testId: 'p1', agents: 2, right: 1 }] };
+
 /** Every record, by its path. */
 function docs() {
   const out = {
@@ -76,6 +104,8 @@ function docs() {
     [`${ORG}/stations/s1`]: { name: 'Munich', code: 'DMU1', createdAt: 1, selfAssign: true, selfAssignBy: PEOPLE.manager.name, selfAssignAt: at('01', '09:00') },
     [`${ORG}/stations/s2`]: { name: 'Augsburg', code: 'DAU1', createdAt: 2 },
     [`${ORG}/links/drivers`]: LINK,
+    [`users/${CREATOR.uid}`]: { orgId: 'sample', orgIds: [], email: email(CREATOR), name: CREATOR.name },
+    ...LAB,
   };
   for (const p of Object.values(PEOPLE)) {
     out[`users/${p.uid}`] = { orgId: 'sample', orgIds: ['sample'], email: email(p), name: p.name };
@@ -99,10 +129,14 @@ function docs() {
 
 const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="#c9ced6"/><text x="800" y="630" font-family="sans-serif" font-size="90" text-anchor="middle" fill="#4a5160">Sample photo</text></svg>')}`;
 
-/** What the preview hands the app, signed in as `role` (owner, manager or driver). */
+/** The AI test's pair: a drawn van, and the same with a scratch on its side. */
+const van = (extra) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="#aeb6c1"/><rect y="930" width="1600" height="270" fill="#6d737c"/><path d="M150 330h980l220 250 120 60v260H150z" fill="#f4f5f6"/><path d="M1130 370l180 210h-230V370z" fill="#38424f"/><circle cx="430" cy="900" r="105" fill="#23272d"/><circle cx="1230" cy="900" r="105" fill="#23272d"/>${extra}</svg>`)}`;
+const pictures = { 'before.jpg': van(''), 'now.jpg': van('<path d="M400 690l70-40 60 30" stroke="#5a3a34" stroke-width="12" fill="none"/>') };
+
+/** What the preview hands the app, signed in as `role` (owner, manager, driver, or creator for the app creator). */
 export function world(role) {
-  const me = PEOPLE[role];
-  if (!me) throw new Error(`Nobody to be: "${role}" (${Object.keys(PEOPLE).join(', ')}).`);
+  const me = role === 'creator' ? CREATOR : PEOPLE[role];
+  if (!me) throw new Error(`Nobody to be: "${role}" (${[...Object.keys(PEOPLE), 'creator'].join(', ')}).`);
   // calls: what a server function answers, by its name, for screens that ask one. Nothing runs for real.
-  return { docs: docs(), user: { uid: me.uid, name: me.name, email: email(me) }, calls: { driverLink: LINK, syncDamageLog: { updated: 0 } }, picture };
+  return { docs: docs(), user: { uid: me.uid, name: me.name, email: email(me), creator: !!me.creator }, calls: { driverLink: LINK, syncDamageLog: { updated: 0 }, aiTest: LAB_ANSWER }, picture, pictures };
 }

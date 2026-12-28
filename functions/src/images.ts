@@ -69,3 +69,6 @@ export async function markBox(buf: Buffer, box: Box): Promise<Buffer> {
   return sharp(data).composite([{ input: boxSvg(W, H, box[0] * W, box[1] * H, (box[2] - box[0]) * W, (box[3] - box[1]) * H, Math.max(3, W / 260)), top: 0, left: 0 }])
     .jpeg({ quality: 86 }).toBuffer();
 }
+
+/** A plain grey picture, to try an AI agent with (index.ts, section 20). */
+export const plainPhoto = () => sharp({ create: { width: 320, height: 240, channels: 3, background: '#8a8f98' } }).jpeg().toBuffer();

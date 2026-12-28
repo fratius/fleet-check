@@ -7,6 +7,7 @@
 //   6.4 a driver who joined by the link doesn't see the "Demo account" card (a demo login does);
 //   6.7 a rejected driver who opens the app reads that they weren't approved and when they can ask again;
 //   and the wording: "The password is wrong." on Delete account; a driver's Account says they scan their own van.
+// And the AI test (28 Dec 2026), A1 to A10 as the app creator does it, on the made-up agents of functions/src/agents.ts.
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -49,13 +50,15 @@ const EXPIRED = { email: 'eli.other@example.com', password: 'other-pass-8', name
 // The demo company: someone who joined by its link, and one of its demo logins.
 const REAL = { email: 'rob.other@example.com', password: 'other-pass-6', name: 'Rob Real' };
 const DLOGIN = { email: 'demo.driver.other@example.com', password: 'other-pass-7', name: 'Demo Driver' };
+// The app creator (the sign-in claim, as Deploy sets it), who owns a company too.
+const BOSS = { email: 'casey.other@example.com', password: 'other-pass-9', name: 'Casey Creator' };
 const V = { v1: ['otVan1', 'H-OT 1'], v2: ['otVan2', 'H-OT 2'], v3: ['otVan3', 'H-OT 3'] };
 let browser;
 
 before(async () => {
   await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
   const now = Date.now();
-  for (const p of [MGR, D1, D2, WAITS, REJECT, EXPIRED, REAL, DLOGIN]) p.uid = (await auth.createUser({ email: p.email, password: p.password, displayName: p.name })).uid;
+  for (const p of [MGR, D1, D2, WAITS, REJECT, EXPIRED, REAL, DLOGIN, BOSS]) p.uid = (await auth.createUser({ email: p.email, password: p.password, displayName: p.name })).uid;
   const day = (d) => new Date(now + d * 86400_000).toISOString().slice(0, 10);
   const b = db.batch();
   // Dashboard photos on: the two handovers without a tour (H-OT 2, H-OT 3) are tours missing their start photo, which
@@ -106,6 +109,9 @@ before(async () => {
     b.set(db.doc(`orgs/${DEMO}/members/${p.uid}`), { role: 'driver', stationIds: [DST], email: p.email, name: p.name, joinedAt: now });
     b.set(db.doc(`users/${p.uid}`), { orgIds: [DEMO], orgId: DEMO, email: p.email, name: p.name, lang: 'en', ...(p === REAL ? { signedUpAs: 'driver' } : {}) });
   }
+  await auth.setCustomUserClaims(BOSS.uid, { creator: true });
+  b.set(db.doc(`orgs/${ORG}/members/${BOSS.uid}`), { role: 'owner', stationIds: [], email: BOSS.email, name: BOSS.name, joinedAt: now });
+  b.set(db.doc(`users/${BOSS.uid}`), { orgIds: [ORG], orgId: ORG, email: BOSS.email, name: BOSS.name, lang: 'en' });
   await b.commit();
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: process.env.CHROME_PATH ? ['--no-sandbox'] : [] });
 });
@@ -275,6 +281,230 @@ test('A2: the eye on the sign-in password shows and hides it, and signing in wor
     await page.locator('[aria-label="Show password"] >> visible=true').first().click();
     await page.locator('input[aria-label="Password"] >> visible=true').first().press('Enter');
     await page.locator('[role=tablist] >> visible=true').last().waitFor({ timeout: 60_000 });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+// ---------- The AI test (28 Dec 2026) ----------
+const btn = (page, name) => page.getByRole('button', { name, exact: true }).filter({ visible: true }).first();
+/** A photo the browser makes itself: a grey van side, with a dark scratch on it when asked for. */
+const shot = (page, scratch) => page.evaluate((scratch) => {
+  const c = document.createElement('canvas'); c.width = 800; c.height = 600;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c9ced6'; g.fillRect(0, 0, 800, 600); g.fillStyle = '#fff'; g.fillRect(80, 120, 640, 340);
+  if (scratch) { g.strokeStyle = '#333'; g.lineWidth = 6; g.beginPath(); g.moveTo(280, 230); g.lineTo(360, 270); g.stroke(); }
+  return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+}, scratch).then((x) => Buffer.from(x, 'base64'));
+
+test('A1: the AI test isn\'t there for a fleet manager or a driver, also not by its address', async () => {
+  for (const who of [MGR, D1]) {
+    const { ctx, page, errors } = await signIn(who);
+    try {
+      for (const path of ['/aitest', '/aipair/x1']) {
+        // Like the Test log's address: they land on their own first page.
+        await page.goto(`${URL0}${path}`);
+        await visible(page, who === MGR ? 'Search by plate or fleet number' : 'Account').first().waitFor({ timeout: 30_000 });
+        await page.waitForTimeout(3000);
+        const text = await bodyText(page);
+        for (const x of ['AI test', 'Claude', 'Gemini', 'Add photos', 'Start the test']) assert.ok(!text.includes(x), `${who.name} reads "${x}" on ${path}`);
+      }
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  }
+});
+
+test('A2 to A10: the app creator adds pairs of photos, marks the new damage, tests the agents that are on, and sees how each did', async () => {
+  const { ctx, page, errors } = await signIn(BOSS);
+  try {
+    // A1: from the Test log.
+    await page.goto(`${URL0}/log`);
+    await btn(page, 'Open the AI test').click();
+    // A5: two sets, side by side; an extra photo has to go before they can be saved.
+    await btn(page, 'Add photos').click();
+    const [plain, scratched] = [await shot(page, false), await shot(page, true)];
+    const pick = async (name, files) => {
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), btn(page, name).click()]);
+      await chooser.setFiles(files.map(([n, buffer]) => ({ name: n, mimeType: 'image/jpeg', buffer })));
+    };
+    await pick('Pick-up photos', [['p1.jpg', plain], ['p2.jpg', plain]]);
+    await visible(page, '2 photos').first().waitFor({ timeout: 30_000 });
+    await pick('Drop-off photos', [['d1.jpg', scratched], ['d2.jpg', plain], ['d3.jpg', plain]]);
+    await visible(page, 'Both sides need the same number of photos.').first().waitFor({ timeout: 30_000 });
+    assert.ok(await btn(page, 'Save').isDisabled());
+    await btn(page, 'Drop-off photos, Remove photo 3').click();
+    await btn(page, 'Save 2 pairs').click();
+    await visible(page, '2 pairs aren\'t marked yet.').first().waitFor({ timeout: 60_000 });
+
+    // A6: a tap marks the damage where it is, a tap on the mark takes it away; the second pair has none.
+    await btn(page, 'Pair 1').click();
+    const now = page.getByTestId('pair-now').filter({ visible: true });
+    await now.waitFor({ timeout: 30_000 });
+    const tap = async (x, y) => { const r = await now.boundingBox(); await now.click({ position: { x: r.width * x, y: r.height * y } }); };
+    await tap(0.8, 0.8);
+    await btn(page, 'Remove mark 1').click();
+    await tap(0.4, 0.42);
+    await btn(page, 'Save 1 mark').click();
+    await visible(page, '1 new damage').first().waitFor({ timeout: 30_000 });
+    const pairs = (await db.collection('labTests').where('gone', '==', false).orderBy('n').get()).docs.slice(-2);
+    const [m] = pairs[0].data().marks;
+    assert.ok(Math.abs(m.x - 0.4) < 0.02 && Math.abs(m.y - 0.42) < 0.02, `marked where it was tapped: ${JSON.stringify(m)}`);
+    await btn(page, 'Next pair').click();
+    await btn(page, 'No new damage').click();
+    for (let i = 0; !(await pairs[1].ref.get()).data().marks; i++) { assert.ok(i < 60, '"No new damage" is saved'); await page.waitForTimeout(500); }
+    await page.goto(`${URL0}/aitest`);
+
+    // A2, A3: nine agents (the emulators ask none of them); one switched off, a new one added.
+    await page.getByRole('radio', { name: /^Agents/ }).filter({ visible: true }).click();
+    await page.getByRole('switch', { name: 'GPT-6.3 Astra', checked: true }).click();
+    await page.getByRole('switch', { name: 'GPT-6.3 Astra', checked: false }).waitFor({ timeout: 30_000 });
+    await btn(page, 'Add an agent').click();
+    await page.getByLabel('Model ID').fill('gpt-9-missing');
+    await page.getByLabel('Price in, $').fill('1,5');
+    await page.getByLabel('Price out, $').fill('6');
+    await btn(page, 'Save').click();
+    await visible(page, 'There is no such model, or the key can\'t use it.').first().waitFor({ timeout: 60_000 });
+
+    // A7, A8, A12: the test, its cost before it starts, the ranking, and the agent that couldn't answer.
+    await page.getByRole('radio', { name: 'Results' }).filter({ visible: true }).click();
+    await visible(page, '9 agents, 2 marked pairs').first().waitFor({ timeout: 30_000 });
+    await visible(page, /About \$0\.\d+/).first().waitFor();
+    await btn(page, 'Start the test').click();
+    await visible(page, 'Who did best').first().waitFor({ timeout: 120_000 });
+    await page.getByText('Done', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 120_000 });
+    const board = await bodyText(page);
+    assert.match(board, /1\. Claude Haiku 5\.5\s+1\/1\s+1\s+[\d.]+ s\s+\$0\.0012/);
+    assert.ok(!board.includes('GPT-6.3 Astra'), 'the one switched off wasn\'t asked');
+    assert.match(board, /gpt-9-missing\s+Stopped/);
+    await btn(page, 'Claude Haiku 5.5').click();
+    await visible(page, 'Undamaged pairs with a false alarm').first().waitFor({ timeout: 10_000 });
+
+    // A9: what an agent marked, on the photo; A10: marked differently, the numbers follow.
+    await page.getByRole('button', { name: /^Pair 1/ }).filter({ visible: true }).first().click();
+    await visible(page, 'What the agents marked').first().waitFor({ timeout: 30_000 });
+    await btn(page, 'GPT-6 Luna').click();
+    assert.match(await bodyText(page), /GPT-6 Luna\s+1 of 1 found\s+1 false alarm/);
+    // (Blind test, 28 Dec 2026, round 3, F02: the results were asked for before a slow mark had arrived, and stayed so.)
+    await page.route(/\/aiTest$/, async (route) => { if (/"action":"mark"/.test(route.request().postData() || '')) await new Promise((r) => setTimeout(r, 4000)); await route.continue(); });
+    await btn(page, 'Remove mark 1').click();
+    await btn(page, 'No new damage').click();
+    await page.goBack();
+    await page.waitForFunction(() => /Claude Haiku 5\.5\s+–\s+2\s/.test(document.body.innerText), null, { timeout: 30_000 });
+    await page.unroute(/\/aiTest$/);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('16.14 (blind test, 28 Dec 2026, F01, F02): without a connection an agent\'s switch, a mark and "Start the test" wait visibly, survive a reload, and go through once', async () => {
+  const { ctx, page, errors } = await signIn(BOSS);
+  const tick = async (fn, what, ms = 60_000) => { for (const t0 = Date.now(); ; ) { if (await fn()) return; assert.ok(Date.now() - t0 < ms, what); await page.waitForTimeout(500); } };
+  const waits = () => visible(page, 'Waiting to be sent').first();
+  const seen = page.locator('text=/No connection\\. \\d+ items? waits? on this phone/ >> visible=true').first();
+  try {
+    const agent = (await db.collection('labAgents').where('model', '==', 'gpt-6-luna').get()).docs[0];
+    assert.equal(agent.data().on, true);
+    const runs = (await db.collection('labRuns').get()).size;
+    const pair = (await db.collection('labTests').where('gone', '==', false).orderBy('n').get()).docs.at(-1);
+    await page.goto(`${URL0}/aitest`);
+    await btn(page, `Pair ${pair.data().n}`).waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await ctx.setOffline(true);
+
+    // F01, F02: the switch moves as tapped, says that it waits, isn't offered again, and the strip counts it.
+    await page.getByRole('radio', { name: /^Agents/ }).filter({ visible: true }).click();
+    await page.getByRole('switch', { name: 'GPT-6 Luna', checked: true }).click();
+    await page.getByRole('switch', { name: 'GPT-6 Luna', checked: false }).waitFor({ timeout: 15_000 });
+    await waits().waitFor({ timeout: 30_000 });
+    assert.ok(await page.getByRole('switch', { name: 'GPT-6 Luna' }).isDisabled(), 'not offered again while it waits');
+    await seen.waitFor({ timeout: 15_000 });
+
+    // A question to an agent isn't kept for later: it says so at once.
+    await btn(page, 'Try it').click();
+    await visible(page, 'No connection. Try again when you have a signal.').first().waitFor({ timeout: 15_000 });
+
+    // A mark, on the pair's own page: shown as marked.
+    await page.getByRole('radio', { name: /^Photos/ }).filter({ visible: true }).click();
+    await btn(page, `Pair ${pair.data().n}`).click();
+    const now = page.getByTestId('pair-now').filter({ visible: true });
+    await now.waitFor({ timeout: 30_000 });
+    // (Enter on the photo marks nothing: it has no place.)
+    await now.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await btn(page, 'Remove mark 1').count(), 0);
+    const r = await now.boundingBox();
+    await now.click({ position: { x: r.width * 0.6, y: r.height * 0.5 } });
+    await btn(page, 'Save 1 mark').click();
+    await waits().waitFor({ timeout: 30_000 });
+    await visible(page, '1 new damage').first().waitFor({ timeout: 15_000 });
+    assert.equal(await btn(page, 'Save 1 mark').count(), 0);
+    await page.goBack();
+
+    // F02: "Start the test" gives way to what waits.
+    await page.getByRole('radio', { name: 'Results' }).filter({ visible: true }).click();
+    await btn(page, 'Start the test').click();
+    await tick(async () => (await btn(page, 'Start the test').count()) === 0, 'the button goes while it waits');
+    await visible(page, 'No connection. 3 items wait on this phone').first().waitFor({ timeout: 15_000 });
+
+    // F01: loaded again without a connection, all three still wait; nothing reached the server.
+    await page.reload();
+    await visible(page, 'No connection. 3 items wait on this phone').first().waitFor({ timeout: 60_000 });
+    // (Round 2, F02: the page says what was tapped, not only how much waits.)
+    for (const x of ['GPT-6 Luna: Off', `Pair ${pair.data().n}: 1 new damage`, 'Start the test: Once']) await visible(page, x).first().waitFor({ timeout: 15_000 });
+    assert.equal((await agent.ref.get()).data().on, true);
+    await ctx.setOffline(false);
+    await tick(async () => (await agent.ref.get()).data().on === false, 'the switch goes through');
+    await tick(async () => (await pair.ref.get()).data().marks?.length === 1, 'the mark goes through');
+    await tick(async () => (await db.collection('labRuns').get()).size === runs + 1, 'the test starts');
+    await page.waitForTimeout(6000);
+    const all = (await db.collection('labRuns').orderBy('n').get()).docs;
+    assert.equal(all.length, runs + 1, 'once');
+    assert.ok(!all.at(-1).data().agents.some((a) => a.id === agent.id), 'in their order: the agent was off when the test started');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+test('16.14 (blind test, 28 Dec 2026, round 2, F02, F03): without a connection a removed agent and a deleted pair are gone from the page, say that they wait, and can\'t be changed any more', async () => {
+  const { ctx, page, errors } = await signIn(BOSS);
+  const tick = async (fn, what, ms = 60_000) => { for (const t0 = Date.now(); ; ) { if (await fn()) return; assert.ok(Date.now() - t0 < ms, what); await page.waitForTimeout(500); } };
+  try {
+    // (Photos can't be deleted while a test runs.)
+    await tick(async () => !(await db.collection('labRuns').where('status', '==', 'running').get()).size, 'the test before to end', 120_000);
+    const agent = (await db.collection('labAgents').where('model', '==', 'gpt-9-missing').get()).docs[0];
+    const pair = (await db.collection('labTests').where('gone', '==', false).orderBy('n').get()).docs.at(-1), name = `Pair ${pair.data().n}`;
+    await page.goto(`${URL0}/aitest`);
+    await btn(page, name).waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await ctx.setOffline(true);
+    // The agent: no card with a switch any more, a line that says it waits.
+    await page.getByRole('radio', { name: /^Agents/ }).filter({ visible: true }).click();
+    // (Round 3, F01: an agent changed without a connection shows as changed.)
+    await btn(page, 'Edit').click();
+    await page.getByLabel('Name', { exact: true }).filter({ visible: true }).fill('Haiku Offline');
+    await btn(page, 'Save').click();
+    await page.getByRole('switch', { name: 'Haiku Offline' }).waitFor({ timeout: 30_000 });
+    assert.equal(await page.getByRole('switch', { name: 'Claude Haiku 5.5' }).count(), 0);
+    const sw = page.getByRole('switch', { name: 'gpt-9-missing' });
+    await sw.waitFor({ timeout: 15_000 });
+    await btn(page, 'Remove').waitFor();
+    await page.getByRole('button', { name: 'Remove', exact: true }).filter({ visible: true }).last().click();
+    await btn(page, 'Tap again to remove').click();
+    await visible(page, 'gpt-9-missing: Remove').first().waitFor({ timeout: 30_000 });
+    assert.equal(await sw.count(), 0);
+    // The pair: deleted, so there is nothing left to mark.
+    await page.getByRole('radio', { name: /^Photos/ }).filter({ visible: true }).click();
+    await btn(page, name).click();
+    await btn(page, 'Delete these photos').click();
+    await btn(page, 'Tap again to delete').click();
+    await visible(page, 'These photos were deleted.').first().waitFor({ timeout: 30_000 });
+    await visible(page, `${name}: Delete these photos`).first().waitFor({ timeout: 15_000 });
+    assert.equal(await btn(page, 'No new damage').count() + await page.getByTestId('pair-now').filter({ visible: true }).count(), 0);
+    // Loaded again: both still say what waits.
+    await page.goto(`${URL0}/aitest`);
+    for (const x of ['Haiku Offline', 'gpt-9-missing: Remove', `${name}: Delete these photos`]) await visible(page, x).first().waitFor({ timeout: 60_000 });
+    await ctx.setOffline(false);
+    await tick(async () => (await db.collection('labAgents').where('name', '==', 'Haiku Offline').get()).size === 1, 'the changed agent goes through');
+    await tick(async () => !(await agent.ref.get()).exists, 'the agent goes');
+    await tick(async () => (await pair.ref.get()).data().gone === true, 'the photos go');
+    await tick(async () => (await page.locator('text=/items? (waits?|stopped)/ >> visible=true').count()) === 0, 'nothing waits or stopped');
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });

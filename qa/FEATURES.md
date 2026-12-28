@@ -747,3 +747,41 @@ included."
   addresses and links of the English one. Arabic and Persian read right to left.
 - MUST 15.29 (A30) The legal pages load nothing from other websites. This changes where the footer's terms and data
   processing agreement links go (15.10): /terms and /dpa, which show themselves in the visitor's language.
+
+## 16. The AI test (app creator only, 28 Dec 2026)
+
+The product owner: "only from my account to be able to upload photos from pick up and drop off and run multiple agents
+on them. And then see the metrics that I'm interested in." and "I want all agents mentioned with toggle on/off option.
+Plus to be able to add new agents as they are released very often."
+
+- MUST 16.1 (A1) Only the app creator, as themselves, sees and uses the AI test (Test log, "Open the AI test"). A fleet
+  owner, a fleet manager, a driver, and the app creator viewing as one of them don't see it or anything in it, also not
+  by its address (/aitest).
+- MUST 16.2 (A2) Agents lists Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6, GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol and
+  GPT-6.3 Astra, Gemini 3.1 Flash-Lite and Gemini 3.8 Flash, each with a switch. An agent switched off isn't asked in the
+  next test.
+- MUST 16.3 (A3) The app creator adds an agent with its company, model ID, name and prices, and changes and removes
+  agents. A new or changed agent is tried at once and says "Works", or why not.
+- MUST 16.4 (A4) An agent whose company has no key says "No key yet" and isn't asked. (LIMIT: in the test system every
+  company has a key.)
+- MUST 16.5 (A5) Photos are added as two sets, pick-up and drop-off, each in the order of its file names, put side by
+  side. A wrong one can be removed; two sets of different length can't be saved.
+- MUST 16.6 (A6) On each pair the app creator taps the new damage on the drop-off photo, taps a mark to remove it, or
+  says there is no new damage. Only marked pairs are tested.
+- MUST 16.7 (A7) A test asks every agent that is on about every marked pair, all agents at the same time, once or 3
+  times. It says about what it costs before it starts, and the answers and the cost so far while it runs. It can be
+  stopped and gone on with.
+- MUST 16.8 (A8) The results show for every agent the damage found, false alarms, time and cost, the best first, and more
+  when it's tapped: false alarms and cost per walk-around of 16 photos, the slowest answers, cost per van
+  and month.
+- MUST 16.9 (A9) A pair's page shows what each agent marked: on the photo, green on a mark, red beside it.
+- MUST 16.10 (A10) Marking a pair differently changes the numbers of tests already run. Deleting photos doesn't.
+- MUST 16.11 (A11) Nothing changes for companies: the damage comparison after a walk-around works as before.
+- MUST 16.12 (A12) An agent that can't answer doesn't stop the others, and the page says why it couldn't.
+- LIMIT 16.13 In the test system no AI is asked: the agents' answers are made up (a spot at the same place on every pair;
+  GPT-6 Luna one more in a wrong place). Their numbers say nothing about the real agents.
+- MUST 16.14 (28 Dec 2026, blind test) Without a connection a change to the AI test (an agent's switch, a new or changed
+  agent, marks, photos, starting or stopping a test, deleting) waits like every other change: it shows as tapped and as
+  waiting, survives a reload, and goes through once. "Try it" says at once that there's no connection.
+- LIMIT 16.15 The AI test's lists aren't kept on the phone: loaded again without a connection, the page says they come once
+  back online, and shows only what waits to be sent.

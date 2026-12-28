@@ -229,6 +229,8 @@ jobs:
         run: node --import ./tests/alias.mjs --test tests/fleetfile.test.mjs tests/vans.test.mjs
       - name: The automatic damage comparison, before and after the AI's part (functions/src/compare.ts)
         run: node --import ./tests/alias.mjs --test tests/compare.test.mjs
+      - name: The AI test - what each agent is asked, how it's read, and the scores (functions/src/aitest.ts, agents.ts)
+        run: node --import ./tests/alias.mjs --test tests/aitest.test.mjs
       - name: Who may call each server action and write each collection (tests/permissions.mjs, ROLES.md)
         run: node --test tests/permissions.test.mjs
       - name: Numbers that can't be right, the same in the app, the server and the rules (src/lib/numbers.ts)
