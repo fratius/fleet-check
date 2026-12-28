@@ -23,7 +23,7 @@ test('A2: the vehicles in the app today get their own model, long versions too',
     ['large_van_long', 'Mercedes-Benz', 'Sprinter', 'sprinter-long'], ['large_van', 'Mercedes-Benz', 'eSprinter', 'sprinter'], ['large_van', 'Mercedes-Benz', 'Sprinter', 'sprinter-rwd'],
     ['large_van_long', 'Renault', 'Master', 'master-l4'], ['large_van', 'Renault', 'Master', 'master-long'], ['large_van', 'Fiat', 'Ducato', 'ducato'], ['large_van', 'Ford', 'Transit', 'transit'],
     ['large_van', 'Volkswagen', 'Crafter', 'crafter'], ['midsize_van', 'Mercedes-Benz', 'Vito', 'vito'], ['step_van', 'Rivian', 'EDV 700', 'edv-long'], ['box_truck', 'Iveco', 'Daily', 'dailybox'],
-    ['suv', 'Audi', 'Q3 Sportback', 'q3-sportback'],
+    ['suv', 'Audi', 'Q3 Sportback', 'q3-sportback'], ['car', 'Volkswagen', 'Golf 1.5 TSI', 'golf'], ['car', 'VW', 'Golf 8', 'golf'], ['box_truck', 'Ford', 'Transit Luton', 'transitbox'], ['large_van', 'Iveco', '35S14 V', 'daily'],
     // The four that were still missing (A7): the Daily as a van, the Transit Connect, the ID. Buzz and the new Transporter.
     ['large_van', 'Iveco', 'Daily', 'daily'], ['large_van_long', 'IVECO', 'eDaily 35S14', 'daily-long'], ['compact_van', 'Ford', 'Transit Connect', 'connect'], ['compact_van', 'Ford', 'Transit Connect', 'connect-long', { lengthM: 4.87 }],
     ['midsize_van', 'Volkswagen', 'ID. Buzz Cargo', 'buzz'], ['compact_van', 'VW', 'ID.Buzz', 'buzz'], ['midsize_van', 'VW', 'ID Buzz Cargo Pro', 'buzz'], ['midsize_van', 'VW', 'Transporter', 'transporter', { modelYear: 2025 }], ['midsize_van', 'VW', 'eTransporter', 'transporter-long', { firstReg: '2026-02-01', lengthM: 5.45 }],
@@ -40,6 +40,8 @@ test('A7: any other vehicle shows the model closest in size and shape, and its n
     ['pickup', 'Ford', 'Ranger', 'amarok ~ VW Amarok'], ['large_van', 'Maxus', 'eDeliver 9', 'sprinter-rwd ~ Mercedes-Benz Sprinter'], ['large_van', 'Maxus', 'eDeliver 9', 'ducato-l2 ~ Fiat Ducato', { lengthM: 5.55 }],
     ['car', 'Fiat', 'Panda', 'ignis ~ Suzuki Ignis'], ['car', 'VW', 'up!', 'ignis ~ Suzuki Ignis'], ['car', 'Tesla', 'Model 3', 'golf ~ VW Golf'], ['suv', 'Audi', 'Q3', 'q3-sportback ~ Audi Q3 Sportback'],
     ['midsize_van', 'Hyundai', 'Staria', 'vito ~ Mercedes-Benz Vito'], ['box_truck', 'MAN', 'TGE', 'dailybox ~ Iveco Daily'], ['step_van', 'Ford', 'E-450', 'edv-long ~ Rivian EDV 700'],
+    // The same maker's other vehicles, and an older one told by its name.
+    ['box_truck', 'Iveco', 'Eurocargo', 'dailybox ~ Iveco Daily'], ['box_truck', 'Ford', 'Cargo', 'dailybox ~ Iveco Daily'], ['car', 'VW', 'Golf 7', 'golf ~ VW Golf'], ['car', 'VW', 'e-Golf', 'golf ~ VW Golf'],
     // The same van under another name has another front; one with seats has windows all round.
     ['large_van', 'Peugeot', 'Boxer', 'ducato ~ Fiat Ducato'], ['large_van_long', 'Citroën', 'Jumper', 'ducato-long ~ Fiat Ducato'], ['midsize_van', 'Opel', 'Vivaro', 'expert ~ Peugeot Expert'],
     ['compact_van', 'Mercedes-Benz', 'eCitan', 'kangoo ~ Renault Kangoo'], ['midsize_van', 'Ford', 'Tourneo Custom', 'custom ~ Ford Transit Custom'], ['compact_van', 'Ford', 'Tourneo Connect', 'connect ~ Ford Transit Connect'], ['midsize_van', 'VW', 'ID. Buzz Pro', 'buzz ~ VW ID. Buzz Cargo'], ['midsize_van', 'VW', 'Caravelle', 'transporter ~ VW Transporter', { modelYear: 2026 }], ['midsize_van', 'VW', 'Multivan T7', 't6 ~ VW Transporter'], ['midsize_van', 'Mercedes-Benz', 'V-Klasse', 'vito ~ Mercedes-Benz Vito'],
