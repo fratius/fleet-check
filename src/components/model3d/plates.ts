@@ -5,9 +5,7 @@
 import * as THREE from 'three';
 
 import type { Look } from '@/lib/exact/types';
-import { PLATE, plateArt } from '@/lib/plate';
-
-const BLACK = '#15171A', BLUE = '#1F4FB4';
+import { PLATE, PLATE_PAINT, plateArt } from '@/lib/plate';
 
 /** The plate's picture, or null when there's no number to show. `k`: picture points per millimetre. */
 export function platePicture(number: string, k = 3): HTMLCanvasElement | null {
@@ -19,14 +17,14 @@ export function platePicture(number: string, k = 3): HTMLCanvasElement | null {
   const g = c.getContext('2d');
   if (!g) return null;
   g.scale(k, k);
-  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h);
+  g.fillStyle = PLATE_PAINT.white; g.fillRect(0, 0, w, h);
   // The black line just inside the white edge, and the blue field inside the line.
   const edge = new Path2D(), r = round - 3.5;
   edge.moveTo(3.5 + r, 3.5); edge.arcTo(w - 3.5, 3.5, w - 3.5, h - 3.5, r); edge.arcTo(w - 3.5, h - 3.5, 3.5, h - 3.5, r); edge.arcTo(3.5, h - 3.5, 3.5, 3.5, r); edge.arcTo(3.5, 3.5, w - 3.5, 3.5, r); edge.closePath();
-  g.save(); g.clip(edge); g.fillStyle = BLUE; g.fillRect(0, 0, band, h); g.restore();
-  g.strokeStyle = BLACK; g.lineWidth = 2.6; g.stroke(edge);
+  g.save(); g.clip(edge); g.fillStyle = PLATE_PAINT.blue; g.fillRect(0, 0, band, h); g.restore();
+  g.strokeStyle = PLATE_PAINT.black; g.lineWidth = 2.6; g.stroke(edge);
   // Twelve stars, and the country's letter where the number says it.
-  g.fillStyle = '#FFD200';
+  g.fillStyle = PLATE_PAINT.stars;
   const mid = (band + 4) / 2, high = a.country ? 36 : h / 2;
   for (let i = 0; i < 12; i++) {
     const t = (i * Math.PI) / 6, x = mid + 13.5 * Math.sin(t), y = high - 13.5 * Math.cos(t);
@@ -45,14 +43,14 @@ export function platePicture(number: string, k = 3): HTMLCanvasElement | null {
     }
     g.restore();
   };
-  if (a.country) { const d = plateArt(a.country)!.chars; letters(d, mid - d[0].w * 0.15, 72, 0.3, 0.3, '#FFFFFF'); }
+  if (a.country) { const d = plateArt(a.country)!.chars; letters(d, mid - d[0].w * 0.15, 72, 0.3, 0.3, PLATE_PAINT.white); }
   if (a.seal !== null) {
     const x = a.x + a.seal * a.squeeze, q = Math.min(1, a.squeeze * 1.1);
-    g.fillStyle = '#C9CED4'; g.strokeStyle = '#8F969E'; g.lineWidth = 1.2;
+    g.fillStyle = PLATE_PAINT.seal; g.strokeStyle = PLATE_PAINT.edge; g.lineWidth = 1.2;
     g.beginPath(); g.arc(x, sealY, (seal / 2) * q, 0, 2 * Math.PI); g.fill(); g.stroke();
     g.beginPath(); g.arc(x, sealY, (seal / 2 - 6) * q, 0, 2 * Math.PI); g.stroke();
   }
-  letters(a.chars, a.x, top, a.squeeze, 1, BLACK);
+  letters(a.chars, a.x, top, a.squeeze, 1, PLATE_PAINT.black);
   return c;
 }
 
@@ -75,7 +73,7 @@ export function plates(number: string, at: Look['model']['plates'], sharp: numbe
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / W + 0.5, uv.getY(i) / H + 0.5);
   // A real plate throws light back: a little brighter than the paint round it, so the number reads well in the shade too.
   const paint = new THREE.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0, emissive: '#FFFFFF', emissiveMap: map, emissiveIntensity: 0.2 });
-  const black = new THREE.MeshStandardMaterial({ color: '#0E0F11', roughness: 0.75, metalness: 0, envMapIntensity: 0.5 });
+  const black = new THREE.MeshStandardMaterial({ color: PLATE_PAINT.holder, roughness: 0.75, metalness: 0, envMapIntensity: 0.5 });
   const group = new THREE.Group(), backs: THREE.BufferGeometry[] = [];
   for (const p of at) {
     const n = new THREE.Vector3(...(p.n as [number, number, number])).normalize(), x = new THREE.Vector3(0, 1, 0).cross(n).normalize();

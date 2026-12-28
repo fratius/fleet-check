@@ -332,8 +332,9 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 6.12 (27 Dec 2026, product owner) Turning, zooming and the numbered damage dots work on every vehicle as 6.7 says,
   and each dot sits on the model where the damage is.
 - MUST 6.13 (27 Dec 2026, product owner) While the model loads, or when it can't (no connection, an old phone), Front,
-  Left, Rear, Right and Top still show each side of the vehicle, as a picture, with its dots. The line under the vehicle
-  says so: "Loading the 3D model…" or "Pictures only: use the buttons to turn the van."
+  Left, Rear, Right and Top still show each side of the vehicle, as a picture, with its dots and its number plate. The
+  line under the vehicle says so: "Loading the 3D model…" or "Pictures only: use the buttons to turn the van." With the
+  connection back, the model comes by itself, on this vehicle and on the next one.
 - SHOULD 6.14 (27 Dec 2026, product owner) The models' files are about 0.8 MB each, a third of what they were.
 - MUST 6.15 (27 Dec 2026, product owner) The Fleet list shows a small picture of each vehicle's model, from the left and
   all at the same scale, instead of a line drawing.
@@ -342,8 +343,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
   another generation, told by its model year or first registration, is such a vehicle too.
 - MUST 6.17 (27 Dec 2026, product owner) The app creator gets a notification the first time a type without its own model
   is added, once per type, and nobody else gets it (0.4: not to be seen on the test system).
-- LIMIT 6.18 (27 Dec 2026) The models are white, without lettering, and have a plain disc where the maker's badge is,
-  whatever the real vehicle looks like. That's meant so.
+- LIMIT 6.18 (27 Dec 2026) The models are white (only the Rivian EDV is dark blue, as Amazon's are), without lettering,
+  and have a plain disc where the maker's badge is, whatever the real vehicle looks like. That's meant so.
+- LIMIT 6.19 (28 Dec 2026) Make and model come from the scan, a photographed document or a fleet list. A van added by hand
+  has neither (the form has no field for them), so it shows the similar model for its type.
 
 ## 7. Refuel, wash and parts
 

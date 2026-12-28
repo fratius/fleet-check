@@ -10,6 +10,7 @@ import { skinOf, type Skin } from './exact/skin';
 import type { Look, StillView } from './exact/types';
 import { frameCam, inside, mirrorBox, ray, solid } from './outline';
 import { N_ } from './i18n';
+import { PLATE, plateDrawing } from './plate';
 
 export type V3 = [number, number, number];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -404,4 +405,31 @@ export function stillNear(yaw: number, pitch: number): StillView {
   let best: StillView = 'home', most = -2;
   for (const k of Object.keys(STILLS) as StillView[]) { const q = dot(d, way(STILLS[k].yaw, STILLS[k].pitch)); if (q > most) { most = q; best = k; } }
   return best;
+}
+
+/** A number plate for one of the pictures: its drawing (an SVG), and what it covers, as the camera sees it (Look.still). */
+export interface PlateOn { xml: string; box: number[] }
+/**
+ * The van's own plate for the picture of a view, where the model has it (components/model3d/plates.ts), so nothing
+ * appears when the model takes over: the front one at the start and from the front, the rear one from the rear. None
+ * from the sides and above, or without a number. From as far away as the camera is, both ends of a plate look the same
+ * size, so a flat drawing set at an angle is right to a fraction of a pixel.
+ */
+export function plateOn(sp: Spec, view: StillView, number: string | null | undefined): PlateOn | null {
+  const cam = camera(sp, STILLS[view].yaw, STILLS[view].pitch, 1000, 1000), [mx, my] = cam.place(0, 0), focal = cam.place(1, 0)[0] - mx, { w, h } = PLATE;
+  const p = sp.look.model.plates.find((q) => cam.facing(q.at as V3, norm(q.n as V3)) > 0.3);
+  const art = p ? plateDrawing(number, p.n[0] < 0 ? 0.84 : 0.8, p.rim * 1000) : null;
+  if (!p || !art) return null;
+  const n = norm(p.n as V3), along = norm(cross([0, 1, 0], n)), up = cross(n, along);
+  /** A point of the plate, in millimetres from its top left corner: how far across and up from the middle of the view. */
+  const seen = (x: number, y: number): [number, number] => {
+    const [u, v] = cam.project(add(p.at as V3, add(mul(along, (x - w / 2) / 1000), mul(up, (h / 2 - y) / 1000))));
+    return [(u - mx) / focal, (my - v) / focal];
+  };
+  const mid = seen(w / 2, h / 2), [l, r, t, b] = [seen(0, h / 2), seen(w, h / 2), seen(w / 2, 0), seen(w / 2, h)];
+  const [a, c, d, e] = [(r[0] - l[0]) / w, (r[1] - l[1]) / w, (b[0] - t[0]) / h, (b[1] - t[1]) / h];
+  const at = (x: number, y: number) => [mid[0] + (x - w / 2) * a + (y - h / 2) * d, mid[1] + (x - w / 2) * c + (y - h / 2) * e];
+  const m = Math.max(0, p.rim * 1000) + 3, ends = [at(-m, -m), at(w + m, -m), at(-m, h + m), at(w + m, h + m)], [us, vs] = [ends.map((q) => q[0]), ends.map((q) => q[1])];
+  const box = [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], o = at(0, 0), k = 1e4, f = (v: number) => Math.round(v * k * 1e4) / 1e4;
+  return { box, xml: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(box[2] - box[0])} ${f(box[3] - box[1])}"><g transform="matrix(${f(a)},${f(-c)},${f(d)},${f(-e)},${f(o[0] - box[0])},${f(box[3] - o[1])})">${art}</g></svg>` };
 }

@@ -1208,6 +1208,8 @@ const pictureOn = (page, want, ms = 20_000) => until(async () => ((await picture
 const modelOn = (page) => until(async () => ((await page.locator('canvas').count()) === 1 && (await picturesOf(page)).length === 0 && (await page.locator('text=/^Drag to turn/ >> visible=true').count()) > 0) || null, 90_000, 'the 3D model');
 /** Nothing of the old drawing: it was made of polygons. */
 const oldDrawing = (page) => page.locator('svg polygon').count();
+/** The number plates drawn on the picture (on the model itself they're part of the canvas): the Q of "QUIET". */
+const platesOn = (page) => page.locator('svg path[d$="ZM21 51L38 79"] >> visible=true').count();
 
 test('All in 3D, A6, A2, A7: the Fleet list shows a small picture of each vehicle\'s model; a long Sprinter opens as a long one, a Ford Ranger as the similar model, which is named', async () => {
   const { gl, page, errors } = await modelBrowser();
@@ -1236,6 +1238,7 @@ test('All in 3D, A1, A3: a van\'s page shows its model at once, first as a pictu
     await visible(page, 'QUIET 4').click();
     await visible(page, 'Loading the 3D model…').waitFor({ timeout: 30_000 });
     await pictureOn(page, 'vito', 4000);
+    assert.equal(await platesOn(page), 1, 'its number is on the picture too');
     let old = 0;
     const watch = setInterval(() => { oldDrawing(page).then((n) => { old += n; }, () => {}); }, 150);
     await modelOn(page);
@@ -1286,19 +1289,20 @@ test('All in 3D, A1, A3: a van\'s page shows its model at once, first as a pictu
   } finally { await van.update({ plate: 'QUIET 4', name: '' }); await gl.close(); }
 });
 
-/** Presses each view button and tells which picture shows and which damages have a dot there. */
+/** Presses each view button and tells which picture shows, which damages have a dot there, and whether its number plate shows. */
 async function eachSide(page) {
   const out = {};
   for (const k of ['Front', 'Left', 'Rear', 'Right', 'Top']) {
     await button(page, k).click();
     await pictureOn(page, `sprinter-long-${k.toLowerCase()}`);
     await page.waitForTimeout(600);
-    out[k] = (await page.locator('[role=button][aria-label^="Damage "] >> visible=true').evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')))).sort().join();
+    const dots = (await page.locator('[role=button][aria-label^="Damage "] >> visible=true').evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')))).sort();
+    out[k] = [...dots, ...((await platesOn(page)) ? ['plate'] : [])].join();
   }
   return out;
 }
 /** (From above the left side's dot shows at the edge.) */
-const SIDES_WITH_DOTS = { Front: 'Damage 2', Left: 'Damage 1', Rear: '', Right: '', Top: 'Damage 1' };
+const SIDES_WITH_DOTS = { Front: 'Damage 2,plate', Left: 'Damage 1', Rear: 'plate', Right: '', Top: 'Damage 1' };
 
 test('All in 3D, A4: without the model every button still shows that side with its damage dots; once there\'s a connection the model comes by itself', async () => {
   const { gl, page, errors } = await modelBrowser();
@@ -1332,7 +1336,7 @@ test('All in 3D, A4: on a device that can\'t draw in 3D the pictures of each sid
   } finally { await gl.close(); }
 });
 
-test('All in 3D, A1, A4: without a connection a van opened for the first time shows its model and each side, once the Fleet list was open', async () => {
+test('All in 3D, A1, A4: without a connection a van opened for the first time shows its model and each side, once the Fleet list was open; back online the models come by themselves', async () => {
   const { gl, ctx, page, errors } = await modelBrowser({ keep: true });
   try {
     // The Fleet list keeps the pictures of its vans ahead (the second time the app's own store answers for them).
@@ -1346,6 +1350,14 @@ test('All in 3D, A1, A4: without a connection a van opened for the first time sh
     await pictureOn(page, 'sprinter-long');
     assert.equal(await oldDrawing(page), 0);
     assert.deepEqual(await eachSide(page), SIDES_WITH_DOTS);
+    // The connection is back: this van's model comes by itself, and the next van has its own at once (blind test, 28 Dec
+    // 2026: what draws the models had failed to load once, and was never asked for again).
+    cut = false;
+    await ctx.setOffline(false);
+    await modelOn(page);
+    await page.goBack();
+    await visible(page, 'QUIET 6').click();
+    await modelOn(page);
     assert.deepEqual(errors, []);
   } finally { cut = false; await gl.close(); }
 });

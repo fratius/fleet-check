@@ -16,8 +16,8 @@ import { plates } from '../src/components/model3d/plates.ts';
 import { buildDamages } from '../src/lib/damage.ts';
 import { buildFrames, makeSpec } from '../src/lib/frames.ts';
 import { LOOKS } from '../src/lib/looks/registry.ts';
-import { PLATE, plateArt } from '../src/lib/plate.ts';
-import { HOME_VIEW, STILLS, VIEWS, WHOLE, camera, locateByPanel, locateInFrame, onLook, pinch, shows, yawTo } from '../src/lib/van3d.ts';
+import { PLATE, plateArt, plateDrawing } from '../src/lib/plate.ts';
+import { HOME_VIEW, STILLS, VIEWS, WHOLE, camera, locateByPanel, locateInFrame, onLook, pinch, plateOn, shows, yawTo } from '../src/lib/van3d.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 /** A vehicle that has each of the models. */
@@ -166,7 +166,14 @@ test('number plates: the number as saved, every letter and digit drawn, and it f
     assert.ok(Math.abs(from - PLATE.band - (PLATE.w - to)) < 0.01, `${n}: not in the middle`);
     assert.equal(a.squeeze < 1, n.length > 10, `${n}: ${a.squeeze}`);
   }
-  for (const n of ['', '  ', ' - ', null, undefined]) assert.equal(plateArt(n), null);
+  for (const n of ['', '  ', ' - ', null, undefined]) { assert.equal(plateArt(n), null); assert.equal(plateDrawing(n), null); }
+  // Drawn for the pictures: every character once, in its place; a letter without lines of its own is written, never as code.
+  for (const n of ['M-FR 2026', 'WWWWWWWWWWWWWW', 'B 123 ABC']) {
+    const a = plateArt(n), d = plateDrawing(n);
+    for (const q of a.chars) assert.ok(d.includes(`<path transform="translate(${q.x},0)" d="${q.d}"/>`), `${n}: ${q.ch}`);
+    assert.equal(d.match(/<path transform/g).length, a.chars.length + (a.country ? 1 : 0), n);
+  }
+  assert.match(plateDrawing('<Я&'), />&#60;<.*>Я<.*>&#38;</);
 });
 
 /** Every triangle of a model as the app loads it (metres: x from the front bumper back, y up from the ground, z across). */
@@ -216,7 +223,7 @@ function offModel(t, p) {
 const models = new Map();
 const modelOf = async (e) => { if (!models.has(e.id)) models.set(e.id, await triangles(e)); return models.get(e.id); };
 
-test('A2: number plates on every model: at the front and the rear, on the body, and they read the right way round from outside', async () => {
+test('A1, A2: number plates on every model: at the front and the rear, on the body, and they read the right way round from outside; its pictures have them in the same place', async () => {
   // Only where the plates are is looked at here; what is painted on them needs a browser (tests/offline.e2e.mjs, A9).
   globalThis.Path2D = class { moveTo() {} arcTo() {} closePath() {} };
   globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };
@@ -238,6 +245,21 @@ test('A2: number plates on every model: at the front and the rear, on the body, 
         assert.ok(behind[1] < 0.005 && behind[0] < 0.02, `${name}: the body is ${behind.slice(0, 2).map((d) => (d * 1000).toFixed(0))} mm in front of the plate`);
         assert.ok(behind[1] > -0.04, `${name}: the plate is ${(-behind[1] * 1000).toFixed(0)} mm off the body`);
       });
+      // The pictures have it too, exactly where the model has it (nothing appears when the model takes over): the front one
+      // at the start and from the front, the rear one from the rear; none where neither shows, or without a number.
+      for (const view of Object.keys(STILLS)) {
+        const on = plateOn(sp, view, 'M-FR 2026'), one = made.group.children[{ home: 0, front: 0, rear: 1 }[view]];
+        assert.equal(!!on, !!one, `${e.id} ${view}`);
+        assert.equal(plateOn(sp, view, ''), null);
+        if (!on) continue;
+        const cam = camera(sp, STILLS[view].yaw, STILLS[view].pitch, W, H), [x0, y0] = cam.place(on.box[0], on.box[3]), [x1, y1] = cam.place(on.box[2], on.box[1]);
+        const [wide, high] = on.xml.match(/viewBox="0 0 (\S+) (\S+)"/).slice(1).map(Number), m = on.xml.match(/matrix\(([^)]+)\)/)[1].split(',').map(Number);
+        for (const [a, b] of [[0, 0], [PLATE.w, 0], [0, PLATE.h], [PLATE.w, PLATE.h]]) {
+          const x = x0 + ((m[0] * a + m[2] * b + m[4]) / wide) * (x1 - x0), y = y0 + ((m[1] * a + m[3] * b + m[5]) / high) * (y1 - y0);
+          const [u, v] = cam.project(new THREE.Vector3(a / 1000 - W2, H2 - b / 1000, 0).applyMatrix4(one.matrixWorld).toArray());
+          assert.ok(Math.hypot(x - u, y - v) < 0.6, `${e.id} ${view}: a corner of the plate is ${Math.hypot(x - u, y - v).toFixed(2)} px off`);
+        }
+      }
       made.free();
       assert.equal(plates('', e.model.plates, 1), null);
     }

@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, type ImageStyle } from 'expo-image';
+import { Image } from 'expo-image';
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { ModelView, canShowModel, stillUrl } from '@/components/model3d';
 import type { Mark, StageState } from '@/components/model3d/stage';
-import { F, MARKER, T, useColors, hs, frame } from '@/components/ui';
+import { F, MARKER, Svg, T, useColors, hs, frame } from '@/components/ui';
 import type { Look, StillView } from '@/lib/exact/types';
 import type { Spec } from '@/lib/frames';
 import { t } from '@/lib/i18n';
 import { PICTURES } from '@/lib/looks/pictures';
-import { HOME_VIEW, STILLS, VIEWS, WHOLE, camera, onLook, pinch, shows, stillNear, yawTo, type Pos, type V3, type Zoom } from '@/lib/van3d';
+import { HOME_VIEW, STILLS, VIEWS, WHOLE, camera, onLook, pinch, plateOn, shows, stillNear, yawTo, type Pos, type V3, type Zoom } from '@/lib/van3d';
 
 export interface Dot { key: string; label: string; pos: Pos }
 
@@ -37,7 +37,8 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
  *
  * Until the model is loaded a picture of it shows, from the same place, so nothing changes when the model takes over; it
  * is part of the app, so it's there at once. Where the model can't be shown (no connection, an old phone) the pictures
- * stay: the start view, and one for each view button. The dots are always where the picture shows them.
+ * stay: the start view, and one for each view button. The dots are always where the picture shows them, and so is the
+ * vehicle's own plate.
  */
 export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, height = 340 }: {
   sp: Spec; plate?: string | null; dots: Dot[]; selected: string | null; onSelect: (key: string | null) => void;
@@ -71,6 +72,8 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
   const [last, setLast] = useState<StillView>('home');
   const still = have(near) ? near : last;
   useEffect(() => { if (have(near) && last !== near) setLast(near); }, [near, got]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The plate on the picture (the start picture is there at once, but not before it: a plate alone would show).
+  const [begun, setBegun] = useState<string | null>(null), tag = useMemo(() => (gone ? null : plateOn(sp, still, plate)), [gone, sp, still, plate]);
   const placed = useMemo(() => dots.map((d) => ({ ...d, pos: onLook(sp, d.pos) })), [dots, sp]);
   const anim = useRef<number | null>(null);
 
@@ -175,11 +178,12 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
       );
     }
   }
-  /** Where a picture goes, so that the van in it is exactly where the model draws it. */
-  const place = (k: StillView): ImageStyle => {
-    const q = camera(sp, STILLS[k].yaw, STILLS[k].pitch, cw, ch, zoom), [u0, v0, u1, v1] = look.still[k], [x0, y0] = q.place(u0, v1), [x1, y1] = q.place(u1, v0);
-    return { position: 'absolute', left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+  /** Where a picture goes (or a part of it, `box`), so that the van in it is exactly where the model draws it. */
+  const place = (k: StillView, box = look.still[k]) => {
+    const q = camera(sp, STILLS[k].yaw, STILLS[k].pitch, cw, ch, zoom), [u0, v0, u1, v1] = box, [x0, y0] = q.place(u0, v1), [x1, y1] = q.place(u1, v0);
+    return { position: 'absolute', left: x0, top: y0, width: x1 - x0, height: y1 - y0 } as const;
   };
+  const tagAt = tag && w && (still !== 'home' || begun === look.id) ? place(still, tag.box) : null;
   const sel = selected ? dots.find((d) => d.key === selected) : null;
   const anchor = at[0] || null;
   const bw = Math.min(310, cw - 12);
@@ -202,11 +206,12 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
       <Pressable accessible={false} onPress={() => onSelect(null)} style={StyleSheet.absoluteFill}>
         {w && !gone ? (
           <Animated.View style={{ width: cw, height: ch, backgroundColor: c.paper, borderRadius: 2, overflow: 'hidden', opacity: veil }}>
-            <Image source={PICTURES[look.id]} style={[place('home'), still === 'home' ? null : { opacity: 0 }]} contentFit="fill" priority="high" loading="eager" />
+            <Image source={PICTURES[look.id]} style={[place('home'), still === 'home' ? null : { opacity: 0 }]} contentFit="fill" priority="high" loading="eager" onLoad={() => setBegun(look.id)} />
             {(near === 'home' ? [still] : [still, near]).filter((k, i, all) => k !== 'home' && all.indexOf(k) === i).map((k) => (
               <Image key={k} source={{ uri: stillUrl(file, k) }} style={[place(k), still === k ? null : { opacity: 0 }]} contentFit="fill" loading="eager"
                 onLoad={() => setGot((g) => (g.file === file ? { file, views: [...new Set([...g.views, k])] } : { file, views: [k] }))} />
             ))}
+            {tag && tagAt ? <Svg xml={tag.xml} width={tagAt.width} height={tagAt.height} style={tagAt} /> : null}
           </Animated.View>
         ) : null}
       </Pressable>

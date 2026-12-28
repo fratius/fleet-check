@@ -5,7 +5,8 @@
 //   (createDemoCompany): two stations, managers, drivers, vans, a month of history, tours, refuels and damage.
 // - The demo's own two logins (a fleet manager and a driver at Berlin Spandau), a fleet manager and a driver at
 //   Potsdam, and a fleet owner who isn't the app creator.
-// - A Mercedes Vito and an Audi Q3 Sportback, the vehicles with a measured 3D model, one of them without a plate.
+// - A Mercedes Vito and an Audi Q3 Sportback, one of them without a plate, and other makes and models the demo company
+//   has none of: the app can't be told them by hand, and each shows its own 3D model or a similar one.
 // - A second company ("Rival DSP") with its own owner, station, van and driver, to try what must stay apart.
 // - The app's public address (config/web) set to the local web app, so invite and driver links open it.
 // - Payments on with the emulators' stand-in for Stripe (platform/stripe mode 'fake', as the tests use; no real
@@ -109,6 +110,14 @@ await db.doc(`orgs/${demo}/vehicles/qaVito1`).set({ ...vito, plate: 'M-FR 2026',
 await db.doc(`orgs/${demo}/vehicles/qaAudi1`).set({ ...q3, plate: 'M-QS 300', stationId: stA.id });
 await db.doc(`orgs/${demo}/vehicles/qaVito2`).set({ ...vito, name: 'Spare Vito', plate: '', stationId: stA.id });
 await db.doc(`orgs/${demo}/vehicles/qaVito3`).set({ ...vito, plate: 'GAP-DX 1234E', stationId: stB.id });
+for (const [id, plate, cls, make, model, more] of [
+  ['qaDaily1', 'B-QN 11', 'large_van', 'Iveco', 'Daily', { roof: 'high' }],
+  ['qaConnect1', 'B-QN 12', 'compact_van', 'Ford', 'Transit Connect', { modelYear: 2025 }],
+  ['qaBuzz1', 'B-QN 13E', 'midsize_van', 'Volkswagen', 'ID. Buzz Cargo', { rear: 'tailgate' }],
+  ['qaTransporter1', 'B-QN 14', 'midsize_van', 'Volkswagen', 'Transporter', { modelYear: 2025 }],
+  ['qaBoxer1', 'B-QN 15', 'large_van', 'Peugeot', 'Boxer', { roof: 'high' }],
+  ['qaRanger1', 'B-QN 16', 'pickup', 'Ford', 'Ranger', { roof: 'unknown', slideR: 'no', rear: 'open_bed' }],
+]) await db.doc(`orgs/${demo}/vehicles/${id}`).set({ ...vito, cls, make, model, plate, stationId: stA.id, ...more });
 
 // 4. Invite and driver links open the local web app.
 await db.doc('config/web').set({ url: APP_URL, updatedAt: now });
