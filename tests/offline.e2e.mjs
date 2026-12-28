@@ -3184,6 +3184,8 @@ const RV_D2 = { email: 'finn.review@example.com', password: 'review-pass-5', nam
 // The five follow-ups, each by a text only its row has.
 const RV_FOLLOW = ['No pick-up video or photos', 'Warning light: Check engine', 'Tyre pressure: Front left looks low',
   '81 l is more than the 70 l tank holds.', 'Km typed lower: 30,100 (van has 30,450)'];
+// The few words each one has under "Done", in the same order.
+const RV_SHORT = ['No pick-up video', 'Check engine', 'Tyre pressure', 'Refuel 81 l', 'Km typed lower'];
 const RV_COUNT = 8; // 2 to decide (a damage check, a sign-up), the 5 follow-ups, 1 due within 7 days.
 const rvDoc = (path) => db.doc(`orgs/${RV_ORG}/${path}`);
 /** A dashboard photo's tour of RV 2 with the engine light on, ended at `at`. */
@@ -3298,12 +3300,12 @@ test('Review A2: every follow-up has "Done", and "Undo" brings it back; what to 
     await rvShows(page, RV_COUNT);
     for (const text of RV_FOLLOW) assert.equal(await rvDone(page, text).count(), 1, `a Done on "${text}"`);
     assert.equal(await page.locator('[role=button] >> text="Done" >> visible=true').count(), RV_FOLLOW.length, 'and on nothing else');
-    for (const text of RV_FOLLOW) {
+    for (const [i, text] of RV_FOLLOW.entries()) {
       await rvDone(page, text).click();
       await until(async () => (await rvRow(page, text).count()) === 0, 10_000, `"${text}" to leave To do`);
       await rvShows(page, RV_COUNT - 1);
       await tab(page, 'Done').click();
-      await rvRow(page, text).locator('[role=button] >> text="Undo"').click();
+      await rvRow(page, RV_SHORT[i]).locator('[role=button] >> text="Undo"').click();
       await visible(page, 'Nothing cleared yet.').waitFor({ timeout: 10_000 });
       await tab(page, 'To do').click();
       await rvRow(page, text).first().waitFor({ timeout: 10_000 });

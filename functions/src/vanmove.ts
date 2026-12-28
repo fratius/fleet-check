@@ -13,7 +13,7 @@ import type { DocumentReference, WriteBatch } from 'firebase-admin/firestore';
  */
 export const VAN_RECORDS = [
   'assignments', 'walkarounds', 'checks', 'videos', 'damageNotes', 'damageLog', 'tours', 'readings', 'purchases', 'routineDone',
-  'incidents', 'kmCorrections', 'services', 'serviceAppointments', 'vanMoves',
+  'incidents', 'kmCorrections', 'services', 'serviceAppointments', 'vanMoves', 'reviewDone',
 ] as const;
 
 /** Moves every record of a van to its station. Safe to run again: records already there aren't touched. */
