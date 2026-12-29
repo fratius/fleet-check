@@ -4,6 +4,7 @@ name: Diagnose phones
 on:
   push:
     branches: ['diag/model-stays-put']
+    paths: ['diag/ios/**']
 permissions:
   contents: read
 jobs:

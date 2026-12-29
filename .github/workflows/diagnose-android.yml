@@ -1,0 +1,40 @@
+# Temporary (pull request 96): as diagnose-phones.yml, on a simulated Android phone.
+name: Diagnose Android
+on:
+  push:
+    branches: ['diag/model-stays-put']
+    paths: ['diag/android/**']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - name: Two copies, today's app and the changed one, and Expo Go
+        run: |
+          npm ci --no-audit --no-fund
+          git worktree add --detach "$RUNNER_TEMP/base" origin/main
+          cp -R node_modules "$RUNNER_TEMP/base/node_modules"
+          diag/patch.sh "$RUNNER_TEMP/base"; diag/patch.sh "$PWD"
+          pip install --break-system-packages uiautomator2 pillow
+          URL=$(curl -sS https://exp.host/--/api/v2/versions | jq -r '(.data // .).sdkVersions["58.0.0"].androidClientUrl'); echo "$URL"
+          curl -sSL "$URL" -o expogo.apk; ls -la expogo.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 6144M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: diag/android/run.sh
