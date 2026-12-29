@@ -79,6 +79,8 @@ before(async () => {
   one(4, { said: NEW, hand: true });                  // started with "Check for damage", reviewed
   one(5, { said: NEW });                              // reviewed: opened again in the test
   one(6);                                             // still to review: reviewed without signal
+  one(7, { said: NEW });                              // the comparison is reviewed, a check started by hand isn't yet
+  rows.push(check(ORG, ST, 'rdK70', 'rdV7', 'RD 7', 'rdW7', at + 120_000, DRV, { hand: true }));
   // Two old walk-arounds of one van, one reviewed, and 505 newer checks of another van.
   rows.push(van(BIG, BST, 'rdOldV', 'RD 70'), van(BIG, BST, 'rdNewV', 'RD 71'));
   rows.push(walk(BIG, BST, 'rdOldW1', 'rdOldV', 'RD 70', now - 40 * DAY, BMGR, 'rdOldK1'), check(BIG, BST, 'rdOldK1', 'rdOldV', 'RD 70', 'rdOldW1', now - 40 * DAY, BMGR, { said: NEW }));
@@ -279,6 +281,25 @@ test('A6: a review finished without signal shows at once, also after a reload, a
     assert.equal(k.review.decisions['0'].damage, false);
     await page.goto(`${URL0}/walk/rdW6`);
     await walkReviewed(page, 'No damage');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+// Blind test, 29 Dec 2026, F01: the van's list knew only the comparison's check.
+test('A4 (F01): a reviewed check started by hand shows in the van\'s list too; with another check still waiting it doesn\'t say "Reviewed"', async () => {
+  const { ctx, page, errors } = await as(MGR);
+  try {
+    await page.goto(`${URL0}/vehicle/rdV4`);
+    await vanRow(page, ['1 new damage', 'Reviewed']);
+    // The comparison's check is reviewed, the one started by hand waits: what is known, and that something waits.
+    await page.goto(`${URL0}/vehicle/rdV7`);
+    assert.doesNotMatch(await vanRow(page, ['1 new damage', 'Waiting for review']), /Reviewed|to review/);
+    await page.goto(`${URL0}/check/rdK70`);
+    await button(page, 'Not damage').click();
+    await button(page, 'Finish review').click();
+    await button(page, 'Change the review').waitFor({ timeout: 30_000 });
+    await page.goto(`${URL0}/vehicle/rdV7`);
+    assert.doesNotMatch(await vanRow(page, ['1 new damage', 'Reviewed']), /Waiting|to review/);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });
