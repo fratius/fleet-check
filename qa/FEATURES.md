@@ -366,9 +366,10 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 6.6 (2026-11-26) After "Finish review", nothing can change until someone presses "Change the review". The
   reopening is recorded with who and when, and the van's damage record only changes through such a change.
 - MUST 6.7 (23 Dec 2026, product owner) The page of a Mercedes Vito (normal roof) or an Audi Q3 Sportback shows its real
-  3D model. One finger sideways turns it, Front, Left, Rear, Right and Top turn it, two fingers zoom, and one finger up
-  or down still scrolls the page. The numbered damage dots sit where the damage is, also on the mirrors, and work as
-  before. Every other vehicle keeps the drawing.
+  3D model. One finger turns and tilts it, whichever way it's dragged, and the page stays where it is while the finger is
+  on the model: it doesn't scroll and never goes back (29 Dec 2026, product owner; before, up and down scrolled the page).
+  Front, Left, Rear, Right and Top turn it, two fingers zoom. The numbered damage dots sit where the damage is, also on
+  the mirrors, and work as before. Every other vehicle keeps the drawing.
 - MUST 6.8 (23 Dec 2026) Without a connection before the model was ever loaded, or on a phone that can't show it, the
   van's page shows the drawing instead, and everything on it works.
 - MUST 6.9 (23 Dec 2026, product owner) The 3D model has the van's own number plates, front and rear, where the real
