@@ -130,7 +130,8 @@ plates): `fratius-store-screenshots.zip`, made by the **Store screenshots** work
 
 Upload them in the numbered order (fleet, damage on the van, the AI check, the driver's phone, history, review,
 fuel card, data): the App Store shows the first three in search results. Google Play also needs the feature
-graphic 1024 × 500 (`store/feature-graphic.png`).
+graphic 1024 × 500 (`store/feature-graphic.png`) and the app icon 512 × 512 (`store/icon-512.png`, made by
+`node scripts/icons.mjs` from the Fratius icon, like every other icon).
 
 To make them again after the app changes: run **Store screenshots** in the Actions tab (or push to the branch
 `diag/store-shots`), then `node store/compose.mjs <the downloaded PNGs> <output folder>`. Captions are in

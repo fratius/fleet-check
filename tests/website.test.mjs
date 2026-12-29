@@ -296,7 +296,7 @@ test('A20: Sign up is one yellow panel with the van', () => {
   const start = section('start');
   assert.match(start, /<div class="panel reveal">\s*<svg class="van" viewBox="0 0 880 450" aria-hidden="true"><use href="#van"\/><\/svg>\s*<h2>Start your 30 days<\/h2>/);
   assert.match(start, /<a class="btn btn-ink btn-lg" href="https:\/\/app\.fratius\.com\/start" data-signup>Create your account<\/a>/);
-  assert.match(home, /<symbol id="van" viewBox="60 290 880 450">/);
+  assert.match(home, /<symbol id="van" viewBox="34 152 448 229">/, "the van of the Fratius icon (scripts/icons.mjs)");
   assert.match(rule('.panel'), /background: var\(--marker\); color: var\(--on-marker\)/);
   assert.match(rule('.btn-ink'), /background: #000; color: var\(--marker\)/);
   assert.match(css, /\.panel :focus-visible \{ outline-color: #000; \}/, 'the focus ring shows on yellow');

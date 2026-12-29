@@ -1,0 +1,21 @@
+{
+  "master": "503ab6e9e9f1599ee2643fb0609baf7bb8c8362fdd7416effc554cce311d451d",
+  "files": {
+    "assets/images/icon.png": "2d24f0853dd211a754698c9122d070cc3880a4c5b629c083fca059357aea5ef1",
+    "assets/images/android-icon-foreground.png": "45f2dab67a35ee0cdc0eb6a55433db41fe27989ca253578e99f310426ad49599",
+    "assets/images/android-icon-background.png": "bd93c7951740d0d9c39aeacef5f38680cdf71f1f0527b0567b705d75571e8ee6",
+    "assets/images/android-icon-monochrome.png": "f064d5114323dd973670d49e09162ce71d4cbc021ba4c33d761d7d2e1ac2f665",
+    "assets/images/notification-icon.png": "cd12ad5409be935534ce6f2098514cd10a8b3943784d004c8fd35b7e51c74097",
+    "assets/images/splash-icon.png": "2f0a35c726714589a3d8aa76291746ec46e20b9e4a72521e975ea45d9a2f2fad",
+    "assets/images/favicon.png": "f29c550c5b615b0aaef5d07336ec61ac88221000e71276c5366b01d4b94e8f4c",
+    "public/icons/icon-192.png": "7145d6b31f9c443007a1ad70f97386aa7a9acea98bbc91723423ce2e2f334be3",
+    "public/icons/icon-512.png": "d4f3f06ae9fd05220349636b789b8b4372648e25922458c71d0d719e6f7b0b68",
+    "public/icons/icon-maskable-512.png": "493d88ea9b7994865f6f29925bd91a41e0022b2871673e4e6a0f56da03560370",
+    "public/icons/apple-touch-icon.png": "f94906967212b77b3e573fd9f4e4867adb0c4b3da0cf0f6e2978ae237b9688ff",
+    "website/favicon.png": "644bda1100d8f0aed6de87d1c6460d41ca7bdff0d7b30c7a442c7a5c85e33e51",
+    "website/apple-touch-icon.png": "f94906967212b77b3e573fd9f4e4867adb0c4b3da0cf0f6e2978ae237b9688ff",
+    "store/icon-512.png": "d4f3f06ae9fd05220349636b789b8b4372648e25922458c71d0d719e6f7b0b68",
+    "website/og.png": "24d9bd4592fc0eb71601f312391b176a1522c96b118b16bf60a668cc21293567"
+  },
+  "symbols": "b37294465426b5594ef92258f03d9dea9b6ee7c4c1fa109ea52a6c48156c46f9"
+}

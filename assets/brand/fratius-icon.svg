@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- The Fratius icon (product owner, 29 Dec 2026): the one master file. Every icon of the app and the website is
+       made from it by scripts/icons.mjs; tests/icons.test.mjs fails when one isn't. The ids name the parts the
+       script uses for the other shapes (no background, one colour). -->
+  <rect id="bg" width="512" height="512" fill="#E2FF1C"/>
+  <g id="mark">
+    <path id="body" d="M78 300 V250 L150 166 H420 Q436 166 436 182 V300 Q436 312 424 312 H392 M106 312 H84 Q78 312 78 300 M346 312 H194" fill="none" stroke="#0B0B0B" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle id="wheel1" cx="150" cy="318" r="30" fill="#E2FF1C" stroke="#0B0B0B" stroke-width="20"/>
+    <circle id="wheel2" cx="370" cy="318" r="30" fill="#E2FF1C" stroke="#0B0B0B" stroke-width="20"/>
+    <circle id="hub1" cx="150" cy="318" r="7" fill="#0B0B0B"/>
+    <circle id="hub2" cx="370" cy="318" r="7" fill="#0B0B0B"/>
+    <path id="window" d="M126 248 L164 202 Q168 196 176 196 H200 V248 Z" fill="#0B0B0B"/>
+    <rect id="box" x="242" y="194" width="156" height="76" fill="none" stroke="#0B0B0B" stroke-width="10" stroke-dasharray="16 10"/>
+    <path id="check" d="M294 232 L313 251 L350 213" fill="none" stroke="#0B0B0B" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <line id="road" x1="44" y1="378" x2="468" y2="378" stroke="#0B0B0B" stroke-width="14" stroke-dasharray="28 20"/>
+  </g>
+</svg>

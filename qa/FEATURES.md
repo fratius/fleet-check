@@ -720,6 +720,18 @@ a decision about what the app must do, so it goes in a pull request of its own t
   corners, in dark mode too.
 - MUST 14.37 (26 Dec 2026) What you tap keeps its frame: buttons, tabs, filters and text boxes. So do the yellow panels,
   and red or amber warnings.
+- MUST 14.38 (29 Dec 2026, product owner: the Fratius icon, A1) The Fratius icon (yellow square, black van, dashed
+  load box with a check, dashed road) is kept once, as one master file, and every icon is made from it by one script.
+- MUST 14.39 (A2) The app uses it everywhere: the iPhone and Android app icon, Android's round and square icons, the
+  start-up screen (light and dark), and the web app's tab icon and home-screen icon.
+- MUST 14.40 (A3) Android's one-colour icons (the notification icon in the status bar, the themed icon of Android 13 and
+  later) show the same van shape, with the check cut out.
+- MUST 14.41 (A4) The website (fratius.com) uses it: the tab icon, the home-screen icon, the logo in the header of every
+  page, and the picture shown when a link to fratius.com is shared.
+- MUST 14.42 (A5) It is a written rule for every later change (AGENTS.md and the project's notes), and a test fails if
+  any icon of the app or the website isn't the one made from the master.
+- LIMIT 14.43 The new icon on installed iPhone and Android store apps (home screen, notification, start-up screen) only
+  shows after new store builds and the stores' review; the web app and the website show it after the next Deploy.
 
 ## 15. The website (fratius.com)
 
