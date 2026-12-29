@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { HeaderBackButton } from 'expo-router/react-navigation';
 import { Platform, Text } from 'react-native';
 
+import { HoldRoot } from '@/components/holdpage';
 import { F, Svg, fitSize, hs, textWidth, useColors, useFontsReady } from '@/components/ui';
 import { N_, isRtl, t } from '@/lib/i18n';
 import { usePageWidth } from '@/lib/layout';
@@ -61,7 +62,8 @@ export default function TabStack({ segment }: { segment: string }) {
   const c = useColors();
   const root = ROOT[segment] || ROOT['(fleet)'];
   return (
-    <Stack screenOptions={{
+    // A van's page stays where it is while a finger is on its 3D model (components/holdpage.tsx).
+    <Stack screenLayout={({ route, children }) => (route.name === 'vehicle/[id]' ? <HoldRoot>{children}</HoldRoot> : children)} screenOptions={{
       headerStyle: { backgroundColor: c.page },
       headerShadowVisible: false,
       headerTintColor: c.ink,

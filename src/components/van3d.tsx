@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type ViewInstance, type ViewStyle } from 'react-native';
 
+import { HoldPage } from '@/components/holdpage';
 import { ModelView, canShowModel, stillUrl } from '@/components/model3d';
 import type { Mark, StageState } from '@/components/model3d/stage';
 import { F, MARKER, Svg, T, useColors, hs, frame } from '@/components/ui';
@@ -32,8 +33,8 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
  * The vehicle's 3D model with its own `plate` on it, front and rear, and a numbered dot on each damage. Drag sideways to
- * turn it (up and down to tilt), or use the view buttons; two fingers zoom. Tapping a dot selects it and shows `bubble`
- * next to it. `focus` turns the vehicle to face a dot.
+ * turn it, up and down to tilt it, or use the view buttons; two fingers zoom. The page stays where it is meanwhile
+ * (HoldPage). Tapping a dot selects it and shows `bubble` next to it. `focus` turns the vehicle to face a dot.
  *
  * Until the model is loaded a picture of it shows, from the same place, so nothing changes when the model takes over; it
  * is part of the app, so it's there at once. Where the model can't be shown (no connection, an old phone) the pictures
@@ -103,16 +104,15 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
   // The picture is inside the 2 px border.
   const cw = w - 4, ch = height - 4;
   const pan = useMemo(() => {
-    // One finger turns (sideways first: up and down scrolls the page), two zoom and move the picture.
+    // One finger turns and tilts, whichever way it goes (a tap may slip a little), two zoom and move the picture.
     let start = { yaw: 0, pitch: 0, dx: 0, dy: 0 }, corner: [number, number] | null = null;
     let held: { from: Zoom; gap: number; mid: [number, number] } | null = null;
     const pair = (e: GestureResponderEvent) => e.nativeEvent.touches.length === 2;
-    const sideways = (g: { dx: number; dy: number }, d: number) => Math.abs(g.dx) > d && Math.abs(g.dx) > Math.abs(g.dy) * 1.2;
+    const drags = (e: GestureResponderEvent, g: { dx: number; dy: number }) => pair(e) || Math.hypot(g.dx, g.dy) > 8;
     const done = () => { held = null; };
     return PanResponder.create({
       onStartShouldSetPanResponderCapture: pair,
-      onMoveShouldSetPanResponder: (e, g) => pair(e) || sideways(g, 6),
-      onMoveShouldSetPanResponderCapture: (e, g) => pair(e) || sideways(g, 10),
+      onMoveShouldSetPanResponderCapture: drags,
       onPanResponderGrant: () => {
         if (anim.current != null) cancelAnimationFrame(anim.current);
         start = { ...live.current, dx: 0, dy: 0 };
@@ -136,7 +136,7 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
       onPanResponderTerminationRequest: () => false,
     });
   }, [cw, ch]);
-  // A computer: two fingers on the trackpad, or the wheel with Ctrl held (the wheel alone scrolls the page).
+  // A computer: two fingers on the trackpad, or the wheel with Ctrl held (the wheel alone still scrolls the page).
   useEffect(() => {
     const el = Platform.OS === 'web' ? (box.current as unknown as HTMLElement | null) : null;
     if (!el?.addEventListener) return;
@@ -193,10 +193,10 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
     position: 'absolute', zIndex: 10, elevation: 10, width: bw, left: Math.max(6, Math.min(cw - bw - 6, anchor.x - bw / 2)), top: anchor.y + 20,
   } : null;
 
-  return (
+  const stage = (
     <View ref={box} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} {...pan.panHandlers}
-      style={[{ height, backgroundColor: c.paper, ...frame(c), overflow: 'visible', zIndex: 5 },
-        Platform.OS === 'web' ? ({ touchAction: 'pan-y', userSelect: 'none', cursor: 'grab' } as unknown as ViewStyle) : null]}>
+      style={[{ height, backgroundColor: c.paper, ...frame(c) },
+        Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none', cursor: 'grab' } as unknown as ViewStyle) : null]}>
       {turned && state !== 'failed' ? (
         <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 2 }]}>
           <ModelView key={file} model={look.model} length={look.L} plate={plate || ''} w={cw} h={ch} shot={turned.shot} marks={marks}
@@ -216,8 +216,6 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
         ) : null}
       </Pressable>
       {dotViews}
-      {bubbleStyle ? <View style={bubbleStyle}>{bubble}</View> : null}
-      {/* View buttons sit on top of the picture, so a bubble hanging below a dot never covers them. */}
       <View style={{ position: 'absolute', top: 6, left: 6, right: 6, flexDirection: 'row', flexWrap: 'wrap', gap: 4, zIndex: 4 }}>
         {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((k) => (
           <Pressable key={k} accessibilityRole="button" onPress={() => animateTo(VIEWS[k].yaw, VIEWS[k].pitch)}
@@ -236,6 +234,13 @@ export function Van3D({ sp, plate, dots, selected, onSelect, bubble, focus, heig
           {hint ? <T v="small" style={{ flexShrink: 1, textAlign: 'right' }}>{hint}</T> : null}
         </View>
       </View>
+    </View>
+  );
+  // The bubble is over the model but no part of it: a finger on it scrolls the page.
+  return (
+    <View style={{ zIndex: 5 }}>
+      <HoldPage>{stage}</HoldPage>
+      {bubbleStyle ? <View style={bubbleStyle}>{bubble}</View> : null}
     </View>
   );
 }
