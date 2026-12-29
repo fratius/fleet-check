@@ -35,6 +35,8 @@ def picture():
     im = d.screenshot().convert('RGB').crop((int(x + 12 * K), int(top), int(x + w - 12 * K), int(y + h - 45 * K)))
     b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
 def open_van():
+    for t in ('Wait',):
+        if d(text=t).exists: d(text=t).click(); time.sleep(1)
     end = time.time() + 240
     i = 0
     while time.time() < end and not front():
@@ -57,8 +59,18 @@ def open_van():
     return True
 def swipe(x, y, dx, dy, ms):
     d.shell(['input', 'touchscreen', 'swipe', str(int(x)), str(int(y)), str(int(x + dx)), str(int(y + dy)), str(ms)])
+HOME = None
+def top():
+    for _ in range(4):
+        for t in ('Wait', 'Close app'):
+            if d(text=t).exists: d(text=t).click(); time.sleep(1); break
+        f = front()
+        if not f or HOME is None or f['top'] >= HOME - 3: return
+        swipe(W / 2, 540 * K, 0, 260 * K, 250); time.sleep(1.2)
 def drag(name, u, v, dx, dy, ms):
     if not front() and not open_van(): return
+    top()
+    if dy > 100: scroll(50)
     x, y, w, h = model()
     was, y0 = picture(), front()['top']
     swipe(x + w * u, y + h * v, dx * K, dy * K, ms)
@@ -68,8 +80,11 @@ def drag(name, u, v, dx, dy, ms):
 def scroll(by):
     swipe(W / 2, min(sum(model()[1::2]) + 150 * K, H - 170 * K), 0, -by * K, 700); time.sleep(1.2)
 
+d.shell('settings put global hide_error_dialogs 1')
 if not open_van(): sys.exit(0)
+top()
 say(f"Android {d.device_info.get('version')}, screen {round(W / K)} x {round(H / K)}")
+HOME = front()['top']
 shot('open')
 for ms in (700, 200, 60):
     drag('to the right', 0.25, 0.55, 200, 0, ms)
@@ -77,7 +92,6 @@ for ms in (700, 200, 60):
     drag('up', 0.5, 0.8, 0, -170, ms)
     drag('slanted up', 0.3, 0.8, 80, -160, ms)
 if front() or open_van():
-    scroll(60)
     for ms in (700, 200, 60): drag('down', 0.5, 0.45, 0, 150, ms)
     shot('after-drags')
 if front() or open_van():
@@ -105,6 +119,7 @@ if front() or open_van():
         web.gesture((cx - 40, cy), (cx + 40, cy), (cx - w // 3, cy), (cx + w // 3, cy), steps=40); time.sleep(2)
         say(f"two fingers apart: van {'DID NOT CHANGE' if picture() == was else 'zoomed'}, page moved {round((front()['top'] - y0) / K)} dp"); shot('zoomed')
     else: say('no web view to pinch')
+    say('3D model on: ' + ('no' if d(textContains='Loading the 3D').exists else 'yes'))
     drag('up while zoomed in', 0.5, 0.8, 0, -170, 200)
 if front() or open_van():
     scroll(-250)

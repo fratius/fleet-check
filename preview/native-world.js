@@ -1,5 +1,7 @@
 // Diagnose only: the sample company for the phone apps, with a long Sprinter that has two damages.
+import { LogBox } from 'react-native';
 import { world, NOW } from './world.mjs';
+LogBox.ignoreAllLogs(true);
 if (!globalThis.__PREVIEW__) {
   const w = world('owner'), org = 'orgs/sample', by = { by: 'u-jana', byName: 'Jana', at: NOW - 1000 };
   w.docs[`${org}/vehicles/v1`] = { ...w.docs[`${org}/vehicles/v1`], plate: 'QUIET 5', name: '', cls: 'large_van_long' };

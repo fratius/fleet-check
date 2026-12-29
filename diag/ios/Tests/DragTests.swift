@@ -51,8 +51,13 @@ final class DragTests: XCTestCase {
     return true
   }
   func scrollBy(_ d: CGFloat) { let m = model(); pt(m.midX, min(m.maxY + 150, app.frame.height - 160)).press(forDuration: 0.05, thenDragTo: pt(m.midX, min(m.maxY + 150, app.frame.height - 160) - d), withVelocity: 300, thenHoldForDuration: 0.3); sleep(1) }
+  var home: CGFloat = 0
+  /// The page back at its top, with a finger below the model.
+  func top() { var n = 0; while front.exists && front.frame.minY < home - 2 && n < 4 { pt(200, 500).press(forDuration: 0, thenDragTo: pt(200, 770), withVelocity: 1500, thenHoldForDuration: 0); sleep(1); n += 1 } }
   func drag(_ name: String, _ u: CGFloat, _ v: CGFloat, _ dx: CGFloat, _ dy: CGFloat, _ speed: CGFloat) {
     guard front.exists || openVan() else { return }
+    top()
+    if dy > 100 { scrollBy(50) }
     let m = model(), was = picture(), y0 = front.frame.minY
     let x = m.minX + m.width * u, y = m.minY + m.height * v
     pt(x, y).press(forDuration: 0, thenDragTo: pt(x + dx, y + dy), withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0)
@@ -67,6 +72,7 @@ final class DragTests: XCTestCase {
     app.activate()
     guard openVan() else { return }
     say("iOS \(UIDevice.current.systemVersion), screen \(app.frame.size)")
+    home = front.frame.minY
     shot("open")
     for s in [300, 1200, 4000] as [CGFloat] {
       drag("to the right", 0.25, 0.55, 200, 0, s)
@@ -76,8 +82,6 @@ final class DragTests: XCTestCase {
       drag("slanted up", 0.3, 0.8, 80, -160, s)
     }
     guard front.exists || openVan() else { return }
-    scrollBy(60)
-    say("scrolled first: Front is at \(Int(front.frame.minY))")
     for s in [300, 1200, 4000] as [CGFloat] { drag("down", 0.5, 0.45, 0, 150, s) }
     shot("after-drags")
 
@@ -106,6 +110,7 @@ final class DragTests: XCTestCase {
     var y0 = front.frame.minY
     let web = app.webViews.firstMatch
     if web.exists { web.pinch(withScale: 2, velocity: 2); sleep(2); say("two fingers apart: van \(picture() == was ? "DID NOT CHANGE" : "zoomed"), page moved \(Int(front.frame.minY - y0)) pt"); shot("zoomed") } else { say("no web view to pinch") }
+    say("3D model on: \(has("Loading the 3D model").exists ? "no" : "yes")")
     drag("up while zoomed in", 0.5, 0.8, 0, -170, 1200)
 
     // A3: outside the model all is as before.
