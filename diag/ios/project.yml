@@ -1,0 +1,15 @@
+name: Drag
+options: { bundleIdPrefix: com.fratius.diag }
+settings: { SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: "NO", GENERATE_INFOPLIST_FILE: "YES" }
+targets:
+  Host: { type: application, platform: iOS, deploymentTarget: "17.0", sources: [Host] }
+  DragTests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Tests]
+    dependencies: [{ target: Host }]
+schemes:
+  Drag:
+    build: { targets: { Host: all, DragTests: [test] } }
+    test: { targets: [DragTests] }
