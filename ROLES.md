@@ -446,7 +446,8 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
   marked not checked. Nobody is notified, as when it is sent by hand. Checks already waiting were given their time
   once, by Deploy (`functions/scripts/check-times.cjs`), except those whose photos are deleted.
 - **Who sees what:** owners and the station's managers see on each walk-around how the comparison went (`cmp`,
-  written only by the server: running, first, nothing new, spots to review, not compared and why, or didn't finish)
+  written only by the server: running, first, nothing new, spots to review, not compared and why, or didn't finish;
+  once the check is reviewed, what the review says instead: product owner, 2026-12-29)
   and can run it again when it failed, or for a walk-around taken before it started (`compareWalk`). Drivers see
   that card only for their own pick-ups and drop-offs (above; since 2026-11-22), never for anyone else's photos; the
   damage checks the comparison makes are records of their station like any other, which drivers see as before

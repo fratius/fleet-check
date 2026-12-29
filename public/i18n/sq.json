@@ -1820,6 +1820,7 @@
  "See all deadlines": "Shiko të gjitha afatet",
  "See and change checks": "Shiko dhe ndrysho kontrollet",
  "See the app the way each role sees it.": "Shiko aplikacionin ashtu siç e sheh çdo rol.",
+ "See the review": "Shiko shqyrtimin",
  "See the spots": "Shiko vendet",
  "See {company} exactly as a fleet owner, fleet manager or driver does: the same screens and the same access, checked by the server. Only the app creator has this switch.": "Shiko {company} saktësisht si e sheh një pronar i flotës, një menaxher i flotës ose një shofer: të njëjtat ekrane dhe e njëjta qasje, e kontrolluar nga serveri. Vetëm krijuesi i aplikacionit e ka këtë çelës.",
  "Seen again in {n} later checks": {

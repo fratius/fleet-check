@@ -8,6 +8,7 @@ import { test } from 'node:test';
 
 import { MAX_SPOTS, cleanBox, comparePrompt, compareSchema, confirmPrompt, confirmSchema, foundIn, grow, mirrorNote, pickRefs, pickSpots } from '../functions/src/compare.ts';
 import { findPrompt, identifyPrompt } from '../functions/src/prompts.ts';
+import { reviewResult } from '../src/lib/compare.ts';
 import { buildFrames, makeSpec } from '../src/lib/frames.ts';
 
 const photo = (n, label, path = `p/${label}-${n}.jpg`, takenAt = 1000 + n) => ({ n, label, path, takenAt });
@@ -142,4 +143,18 @@ test('the answer schemas: every property required, nothing extra (structured out
   check(confirmSchema, 'confirm');
   // The emulators' stand-in for the AI (functions/src/claude.ts) tells these apart from the other answers by them.
   assert.ok('comparable' in compareSchema.properties && 'decisions' in confirmSchema.properties);
+});
+
+test('what a finished review says, the same on every page; nothing while it isn\'t finished (29 Dec 2026, A1, A5)', () => {
+  const k = (status, ...said) => ({ status, spots: said.map(() => ({ panel: 'front bumper', type: 'scratch', sizeCm: 6 })), review: { decisions: Object.fromEntries(said.map((d, i) => [i, { note: '', ...d }])), manual: [] } });
+  const fresh = { damage: true, known: null }, known = { damage: true, known: 'k0:0' }, none = { damage: false, known: null };
+  assert.equal(reviewResult(k('reviewed', none)), 'No damage');
+  assert.equal(reviewResult(k('reviewed', fresh, none)), '1 new damage');
+  assert.equal(reviewResult(k('reviewed', fresh, fresh)), '2 new damages');
+  assert.equal(reviewResult(k('reviewed', known)), '1 already on the van');
+  assert.equal(reviewResult(k('reviewed', fresh, known)), '1 new damage, 1 already on the van');
+  // Damage the manager added counts, also when every spot of the AI was wrong.
+  assert.equal(reviewResult({ ...k('reviewed', none), review: { decisions: { 0: none }, manual: [{ panel: 'roof', type: 'dent', note: '', known: null }] } }), '1 new damage');
+  // Still to review, opened again ("Change the review" keeps the decisions), with the driver, or not there.
+  for (const x of [k('submitted', fresh), k('checking', fresh), null, undefined]) assert.equal(reviewResult(x), null);
 });

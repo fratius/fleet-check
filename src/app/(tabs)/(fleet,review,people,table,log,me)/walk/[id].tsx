@@ -2,9 +2,10 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { CompareCard, DriverCompareCard } from '@/components/compare';
+import { CompareCard, DriverCompareCard, useCheck } from '@/components/compare';
 import { KeepCard, useMediaGone } from '@/components/keep';
-import { Button, Card, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
+import { Button, Card, Pill, Row, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
+import { reviewResult } from '@/lib/compare';
 import { openSpots, uncheckedSpots } from '@/lib/damage';
 import { comma, t, tp } from '@/lib/i18n';
 import { usePageWidth } from '@/lib/layout';
@@ -34,8 +35,12 @@ export default function WalkScreen() {
     return watchWalk(orgId, id, setOlder);
   }, [loadedW, orgId, id, s.mode]);
   const w = loadedW || older;
+  // The comparison's check, also of a walk-around older than the checks the app keeps loaded: for the staff and the
+  // driver who took the photos, never for a driver looking at someone else's.
+  const compared = useCheck(w && (s.staff || (!!s.user && w.createdBy === s.user.uid)) ? w.cmp?.checkId : null);
   if (!w) return older === null || (s.mode !== 'firebase' && s.loaded.walks) ? <Unavailable /> : offline ? <Unavailable offline /> : <Opening />;
-  const checks = s.checks.filter((k) => k.walkId === w.id);
+  const kept = s.checks.filter((k) => k.walkId === w.id);
+  const checks = compared && !kept.some((k) => k.id === compared.id) ? [...kept, compared] : kept;
   const tile = (Math.min(width, 760) - 32 - 20) / 3;
   return (
     <Screen edges={[]}>
@@ -71,13 +76,17 @@ export default function WalkScreen() {
         </View>
       ) : <T v="hint">{t('Damage checks need the Firebase backend.')}</T>}
       {checks.map((k) => {
+        const result = reviewResult(k);
         const dmg = k.spots.filter((p) => p.verdict?.verdict === 'damage').length;
         const open = dmg ? 0 : openSpots(k);
         const unchecked = !open ? '' : k.status === 'checking' ? tp(open, '{n} spot to check', '{n} spots to check') : tp(open, '{n} spot not checked', '{n} spots not checked');
         return (
           <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
-            <T v="h3">{k.auto ? tp(k.spots.length, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review')
-              : unchecked ? t('Damage check') + comma() + unchecked : tp(k.spots.length, 'Check: {n} spot, {dmg} damage', 'Check: {n} spots, {dmg} damage', { dmg })}</T>
+            <Row>
+              <T v="h3" style={{ flex: 1 }}>{result ?? (k.auto ? tp(k.spots.length, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review')
+                : unchecked ? t('Damage check') + comma() + unchecked : tp(k.spots.length, 'Check: {n} spot, {dmg} damage', 'Check: {n} spots, {dmg} damage', { dmg }))}</T>
+              {result ? <Pill v="solid" text={t('Reviewed')} /> : null}
+            </Row>
             <T v="hint">{[s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? t('{cost} est.', { cost: usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) }) : '', !unchecked && uncheckedSpots(k) ? tp(uncheckedSpots(k), '{n} spot not checked', '{n} spots not checked') : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma())}</T>
           </Pressable>
         );
