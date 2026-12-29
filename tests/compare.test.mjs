@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 import { MAX_SPOTS, cleanBox, comparePrompt, compareSchema, confirmPrompt, confirmSchema, foundIn, grow, mirrorNote, pickRefs, pickSpots } from '../functions/src/compare.ts';
 import { findPrompt, identifyPrompt } from '../functions/src/prompts.ts';
-import { reviewResult } from '../src/lib/compare.ts';
+import { reviewResult, reviewsResult } from '../src/lib/compare.ts';
 import { buildFrames, makeSpec } from '../src/lib/frames.ts';
 
 const photo = (n, label, path = `p/${label}-${n}.jpg`, takenAt = 1000 + n) => ({ n, label, path, takenAt });
@@ -157,4 +157,9 @@ test('what a finished review says, the same on every page; nothing while it isn\
   assert.equal(reviewResult({ ...k('reviewed', none), review: { decisions: { 0: none }, manual: [{ panel: 'roof', type: 'dent', note: '', known: null }] } }), '1 new damage');
   // Still to review, opened again ("Change the review" keeps the decisions), with the driver, or not there.
   for (const x of [k('submitted', fresh), k('checking', fresh), null, undefined]) assert.equal(reviewResult(x), null);
+  // A walk-around with several checks: what the reviewed ones found, together.
+  assert.equal(reviewsResult([k('reviewed', fresh), k('reviewed', none), k('submitted', fresh)]), '1 new damage');
+  assert.equal(reviewsResult([k('reviewed', fresh), k('reviewed', known, fresh)]), '2 new damages, 1 already on the van');
+  assert.equal(reviewsResult([k('submitted', fresh)]), null);
+  assert.equal(reviewsResult([]), null);
 });

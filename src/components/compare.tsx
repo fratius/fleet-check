@@ -38,6 +38,12 @@ export function useCheck(id: string | null | undefined): Check | null | undefine
   return older.k ? withWaiting([older.k], unsent, orgId, 'checks')[0] : null;
 }
 
+/** Where a damage check stands: "Reviewed", "Waiting for review" or "Close-ups pending". */
+export const CheckPill = ({ status }: { status: Check['status'] }) => (
+  <Pill v={status === 'reviewed' ? 'solid' : status === 'submitted' ? 'amber' : 'muted'}
+    text={status === 'reviewed' ? t('Reviewed') : status === 'submitted' ? t('Waiting for review') : t('Close-ups pending')} />
+);
+
 /**
  * The automatic damage comparison of one walk-around, for owners and the station's fleet managers: running, the
  * van's first walk-around, nothing new, possible new damage (with the way to the review), what the finished review
@@ -77,7 +83,7 @@ export function CompareCard({ w }: { w: Walkaround }) {
     <Card>
       <Row>
         <T v="h3" style={{ flex: 1 }}>{t('AI comparison')}</T>
-        {result ? <Pill v="solid" text={t('Reviewed')} /> : cmp?.status === 'done' && !unknown ? <Pill v={cmp.found ? 'bad' : cmp.unsure ? 'amber' : 'good'} text={cmp.found ? tp(cmp.found, '{n} possible new damage', '{n} possible new damages')
+        {result ? <CheckPill status="reviewed" /> : cmp?.status === 'done' && !unknown ? <Pill v={cmp.found ? 'bad' : cmp.unsure ? 'amber' : 'good'} text={cmp.found ? tp(cmp.found, '{n} possible new damage', '{n} possible new damages')
           : cmp.unsure ? t('Not sure') : t('No new damage')} /> : null}
       </Row>
       {!cmp ? <T v="hint">{t('These photos weren\'t compared with the van\'s earlier photos.')}</T>

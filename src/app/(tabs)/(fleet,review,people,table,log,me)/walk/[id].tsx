@@ -2,9 +2,9 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { CompareCard, DriverCompareCard, useCheck } from '@/components/compare';
+import { CheckPill, CompareCard, DriverCompareCard, useCheck } from '@/components/compare';
 import { KeepCard, useMediaGone } from '@/components/keep';
-import { Button, Card, Pill, Row, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
+import { Button, Card, Row, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
 import { reviewResult } from '@/lib/compare';
 import { openSpots, uncheckedSpots } from '@/lib/damage';
 import { comma, t, tp } from '@/lib/i18n';
@@ -85,7 +85,7 @@ export default function WalkScreen() {
             <Row>
               <T v="h3" style={{ flex: 1 }}>{result ?? (k.auto ? tp(k.spots.length, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review')
                 : unchecked ? t('Damage check') + comma() + unchecked : tp(k.spots.length, 'Check: {n} spot, {dmg} damage', 'Check: {n} spots, {dmg} damage', { dmg }))}</T>
-              {result ? <Pill v="solid" text={t('Reviewed')} /> : null}
+              {result ? <CheckPill status="reviewed" /> : null}
             </Row>
             <T v="hint">{[s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? t('{cost} est.', { cost: usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) }) : '', !unchecked && uncheckedSpots(k) ? tp(uncheckedSpots(k), '{n} spot not checked', '{n} spots not checked') : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma())}</T>
           </Pressable>

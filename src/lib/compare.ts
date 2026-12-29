@@ -48,9 +48,13 @@ export function closeupState(k: CheckLike): CloseupState {
  * on the van", "No damage". Null while the review isn't finished, also after "Change the review" (product owner,
  * 29 Dec 2026: walk-arounds went on asking for a review that was done).
  */
-export function reviewResult(k: Check | null | undefined): string | null {
-  if (k?.status !== 'reviewed') return null;
-  const all = approvedDamage(k).length, fresh = newDamage(k).length;
+export const reviewResult = (k: Check | null | undefined) => reviewsResult(k ? [k] : []);
+/** The same for all the checks of one walk-around together (the comparison's and those started by hand). */
+export function reviewsResult(checks: Check[]): string | null {
+  const done = checks.filter((k) => k.status === 'reviewed');
+  if (!done.length) return null;
+  const count = (of: (k: Check) => unknown[]) => done.reduce((n, k) => n + of(k).length, 0);
+  const all = count(approvedDamage), fresh = count(newDamage);
   if (!all) return t('No damage');
   return [fresh ? tp(fresh, '{n} new damage', '{n} new damages') : '',
     all > fresh ? tp(all - fresh, '{n} already on the van', '{n} already on the van') : ''].filter(Boolean).join(comma());

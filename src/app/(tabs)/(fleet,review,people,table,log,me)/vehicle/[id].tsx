@@ -3,7 +3,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, type ScrollViewInstance } from 'react-native';
 
-import { MyHandoverCompare } from '@/components/compare';
+import { CheckPill, MyHandoverCompare } from '@/components/compare';
 import { DamageBubble, DamageList, useVanRecords } from '@/components/damage';
 import { AnywayAsk, DriverPicker, HistoryList, VanMoves, askAnyway, kmLine, sinceText, useHistory } from '@/components/history';
 import { Button, Card, Chip, ConfirmButton, Field, MoreOptions, Notice, Pill, Plate, Row, Screen, T, Tabs, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
@@ -20,7 +20,7 @@ import { HandoverWaiting, PendingChanges, useWaitingFor, Waiting } from '@/compo
 import { VIDEO_HOW, VideoHandover, VideoRow } from '@/components/video';
 import { ScanChoice } from '@/components/scanchoice';
 import { Opening, Unavailable, useOffline } from '@/components/unavailable';
-import { reviewResult } from '@/lib/compare';
+import { reviewResult, reviewsResult } from '@/lib/compare';
 import { buildDamages, openSpots, uncheckedSpots } from '@/lib/damage';
 import { CLASSES, CLS, REAR_PILL, SLIDE_BODIES, attrPills, buildFrames, makeSpec, type RearKind } from '@/lib/frames';
 import { watchDamageNotes } from '@/lib/people';
@@ -324,7 +324,7 @@ export default function VehicleScreen() {
               <Row>
                 <T v="h3" style={{ flex: 1 }}>{reviewResult(k) ?? (k.auto ? tp(k.spots.length, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review')
                   : unchecked || tp(k.spots.length, '{n} spot, {dmg} damage by the AI', '{n} spots, {dmg} damage by the AI', { dmg }))}</T>
-                <Pill v={k.status === 'reviewed' ? 'solid' : k.status === 'submitted' ? 'amber' : 'muted'} text={k.status === 'reviewed' ? t('Reviewed') : k.status === 'submitted' ? t('Waiting for review') : t('Close-ups pending')} />
+                <CheckPill status={k.status} />
               </Row>
               <T v="hint">{capital([(k.auto ? whoDid(k.walkBy) : whoDid(k.createdBy, k.createdByName)) || '', tp(k.photos, '{n} photo', '{n} photos'), !unchecked && uncheckedSpots(k) ? tp(uncheckedSpots(k), '{n} spot not checked', '{n} spots not checked') : '', s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma()))}</T>
             </Pressable>
@@ -345,10 +345,15 @@ export default function VehicleScreen() {
         <T v="h2">{t('Walk-arounds')}</T>
         {!walks.length ? <T v="hint">{t('No walk-around yet. Start one above.')}</T> : null}
         {walks.slice(0, 8).map((w) => {
-          // The comparison's check: once it's reviewed the row says so, in the words of "Damage checks" above. Not on
-          // this phone yet: nothing is said about it, rather than asking for a review that may be done.
-          const k = w.cmp?.checkId ? recs.checks.find((x) => x.id === w.cmp!.checkId) : undefined;
-          const result = s.staff ? reviewResult(k) : null;
+          // What its reviewed checks found, in the words of "Damage checks" above: the comparison's and those started by
+          // hand (blind test, 29 Dec 2026, F01). "Reviewed" only when none of them still waits.
+          const its = s.staff ? recs.checks.filter((k) => k.walkId === w.id) : [];
+          const result = reviewsResult(its);
+          const status = (['submitted', 'checking'] as const).find((x) => its.some((k) => k.status === x)) || 'reviewed';
+          // The comparison's check, still to review. Not on this phone yet: nothing is said about it, rather than asking
+          // for a review that may be done.
+          const cmpK = w.cmp?.checkId ? its.find((k) => k.id === w.cmp!.checkId) : null;
+          const toReview = cmpK === null || (!!cmpK && cmpK.status !== 'reviewed');
           return (
           <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
             {/* "You – 30 Nov", never a lower-case "you" starting the line (blind QA of cause 5, round 1). */}
@@ -356,9 +361,9 @@ export default function VehicleScreen() {
             <T v="hint">{[tp(w.frames, '{taken} of {n} photo', '{taken} of {n} photos', { taken: w.taken }), w.totalMs ? mmss(w.totalMs) : '',
               w.source === 'library' ? t('from library') : tp(w.retakes, '{n} retake', '{n} retakes'),
               // The automatic comparison, for the station's staff (drivers scan; the fleet manager decides).
-              s.staff && !result && w.cmp?.status === 'done' && (k || !w.cmp.checkId) && w.cmp.found + w.cmp.unsure ? tp(w.cmp.found + w.cmp.unsure, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review') : '',
+              s.staff && toReview && w.cmp?.status === 'done' && w.cmp.found + w.cmp.unsure ? tp(w.cmp.found + w.cmp.unsure, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review') : '',
             ].filter(Boolean).join(comma())}</T>
-            {result ? <Row style={{ marginTop: 4 }}><T v="medium" style={{ flex: 1 }}>{result}</T><Pill v="solid" text={t('Reviewed')} /></Row> : null}
+            {result ? <Row style={{ marginTop: 4 }}><T v="medium" style={{ flex: 1 }}>{result}</T><CheckPill status={status} /></Row> : null}
           </Pressable>
           );
         })}
