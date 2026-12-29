@@ -41,8 +41,11 @@ def open_van():
         if d(textContains='QUIET 5').exists: d(textContains='QUIET 5').click(); time.sleep(5); continue
         for t in ('Continue', 'Close', 'Wait', 'Allow', 'Dismiss'):
             if d(text=t).exists: d(text=t).click(); time.sleep(1)
+        if d(text='Open DevTools').exists or d(text='Toggle element inspector').exists: d.press('back'); time.sleep(3); continue
         i += 1
-        if i % 20 == 0: shot('waiting')
+        if i % 20 == 0: shot('waiting'); print('in front:', d.app_current(), flush=True)
+        if d.app_current().get('package') != 'host.exp.exponent' and i % 10 == 0:
+            d.shell('am start -a android.intent.action.VIEW -d exp://127.0.0.1:8081 host.exp.exponent')
         time.sleep(2)
     if not front(): say("the van's page didn't open"); shot('not-open'); print(d.dump_hierarchy()[:6000]); return False
     if not d(textContains='Drag to turn').wait(timeout=90): say("the 3D model isn't on (pictures only)")
