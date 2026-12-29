@@ -1317,7 +1317,8 @@ test('The page stays put while a finger is on the 3D model (29 Dec 2026), A1 to 
       return { top: Math.round(e.scrollTop), room: e.scrollHeight - e.clientHeight, zoom: window.visualViewport.scale };
     }, to);
     assert.ok((await scroller()).room > 300, 'there is something to scroll to');
-    const picture = async () => (await canvas.screenshot()).toString('base64');
+    // (Cut from the screen: "canvas.screenshot()" would scroll the page to show all of it.)
+    const picture = async () => { const p = await canvas.boundingBox(); return (await page.screenshot({ clip: { x: p.x + 10, y: p.y + 80, width: p.width - 20, height: p.height - 120 } })).toString('base64'); };
     /** Where on the screen a place on the model is (0 to 1 across and down). */
     const on = async (u, v) => { const b = await canvas.boundingBox(); return [b.x + b.width * u, b.y + b.height * v]; };
     // A1, A2: scrolled down a little, so the page could go either way.
@@ -1341,7 +1342,12 @@ test('The page stays put while a finger is on the 3D model (29 Dec 2026), A1 to 
     assert.notEqual(await picture(), turned, 'the buttons turn it');
     const dot = page.locator('[role=button][aria-label="Damage 1"] >> visible=true').first();
     await dot.tap();
-    await page.locator('text=/dent/i >> visible=true').first().waitFor({ timeout: 10_000 });
+    // (The bubble it opens is no part of the model: it hangs over the page below, which scrolls under a finger on it.)
+    const more = await page.locator('text=All details >> visible=true').first().boundingBox();
+    await drag(page, [[more.x + 150, more.y], [0, -120]]);
+    assert.ok((await scroller()).top > 60, 'a finger on the bubble scrolls the page');
+    await scroller(0);
+    await page.waitForTimeout(300);
     await dot.tap();
     await page.waitForTimeout(500);
     const small = await picture(), [cx, cy] = await on(0.5, 0.5);
