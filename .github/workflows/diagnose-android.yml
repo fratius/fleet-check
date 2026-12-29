@@ -20,7 +20,7 @@ jobs:
       - name: Two copies, today's app and the changed one, and Expo Go
         run: |
           npm ci --no-audit --no-fund
-          git worktree add --detach "$RUNNER_TEMP/base" origin/main
+          git worktree add --detach "$RUNNER_TEMP/base" 7865929
           cp -R node_modules "$RUNNER_TEMP/base/node_modules"
           diag/patch.sh "$RUNNER_TEMP/base"; diag/patch.sh "$PWD"
           pip install --break-system-packages uiautomator2 pillow

@@ -30,13 +30,15 @@ final class DragTests: XCTestCase {
     return UIImage(cgImage: c).pngData() ?? Data()
   }
   func openVan() -> Bool {
-    let end = Date().addingTimeInterval(420)
+    let end = Date().addingTimeInterval(300)
     var n = 0
     while Date() < end {
       if front.exists { break }
       for b in ["Open", "Allow"] where springboard.buttons[b].exists { springboard.buttons[b].tap() }
-      let card = has("QUIET 5")
-      if card.exists { card.tap(); _ = front.waitForExistence(timeout: 20); continue }
+      let cards = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "QUIET 5"))
+      if let card = cards.allElementsBoundByIndex.last(where: { $0.isHittable && $0.frame.height < 500 }) { card.tap(); if front.waitForExistence(timeout: 20) { break }; shot("card-tapped"); continue }
+      let tab = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Fleet")).allElementsBoundByIndex.last(where: { $0.isHittable && $0.frame.minY > app.frame.height - 130 })
+      if let t = tab, n % 3 == 1 { t.tap(); sleep(2) }
       for b in ["Try again", "Continue", "Close", "Dismiss", "Reload"] where app.buttons[b].exists { app.buttons[b].firstMatch.tap(); sleep(1) }
       n += 1
       if n % 15 == 0 { shot("waiting") }
@@ -62,7 +64,6 @@ final class DragTests: XCTestCase {
 
   func testDrags() {
     continueAfterFailure = true
-    XCUIDevice.shared.orientation = .portrait
     app.activate()
     guard openVan() else { return }
     say("iOS \(UIDevice.current.systemVersion), screen \(app.frame.size)")
