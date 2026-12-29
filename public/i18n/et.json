@@ -212,6 +212,7 @@
  "Another driver": "Teine autojuht",
  "Another driver has this van now. Give it to {name} anyway?": "See kaubik on nüüd teisel juhil. Kas anda see ikkagi isikule {name}?",
  "Another driver has this van now. Make it free anyway?": "See kaubik on nüüd teisel juhil. Kas vabastada see ikkagi?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "See kaubik on praegu teisel juhil. Võta see vastu fotodega, mitte videoga.",
  "Another driver has this van now. Take it over?": "See kaubik on praegu teisel juhil. Kas võtad selle üle?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Teine juht võttis selle oma fotodega vastu. Kui see kaubik on veel sinu käes, ütle autopargi haldurile.",
  "Anything else to remember about working with them.": "Muu, mida temaga koostöös meeles pidada.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "Km peavad olema üle 0.",
  "The largest model. Slowest and most expensive.": "Suurim mudel. Aeglaseim ja kalleim.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Viimased 7 päeva. Eespool on need, mida tuleb kontrollida: tšekk ja armatuurlaua foto ei klapi või kaart lubati.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Eelmine juht ei tagastanud kaubikut. Autopargi haldur saab sellest teada.",
  "The last payment didn't go through. Check the card.": "Viimane makse ei läinud läbi. Kontrolli kaarti.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Viimane makse ei läinud läbi. Stripe proovib kaarti uuesti; kontrolli seda allpool.",
  "The latest ones in the app for your station.": "Viimased rakenduses sinu jaama kohta.",
@@ -3372,6 +3374,7 @@
   "one": "{n} hoiatustuli",
   "other": "{n} hoiatustuld"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} ei tagastanud kaubikut. {name} võttis selle vastu.",
  "{pct} right": "{pct} õigeid",
  "{pct}% sure": "{pct}% kindel",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} sai kaubiku {van}. Tema telefonis pole teavitused sisse lülitatud, seega näeb ta seda ja palvet teha vastuvõtu video või fotod alles rakendust avades.",

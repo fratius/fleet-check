@@ -218,6 +218,7 @@
  "Another driver": "Un altro autista",
  "Another driver has this van now. Give it to {name} anyway?": "Ora questo furgone ce l’ha un altro autista. Assegnarlo comunque a {name}?",
  "Another driver has this van now. Make it free anyway?": "Ora questo furgone ce l’ha un altro autista. Liberarlo comunque?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Ora questo furgone ce l’ha un altro autista. Ritiralo con le foto, non con un video.",
  "Another driver has this van now. Take it over?": "Ora questo furgone ce l’ha un altro autista. Lo prendi tu?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Un altro autista l’ha ritirato con le sue foto. Se hai ancora questo furgone, avvisa il tuo responsabile flotta.",
  "Anything else to remember about working with them.": "Altro da ricordare sul lavoro con questa persona.",
@@ -2184,6 +2185,7 @@
  "The km must be more than 0.": "I km devono essere più di 0.",
  "The largest model. Slowest and most expensive.": "Il modello più grande. Il più lento e costoso.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Gli ultimi 7 giorni. Prima quelli con qualcosa da controllare: scontrino e foto del cruscotto non corrispondono, o una carta è stata autorizzata.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "L’autista precedente non l’ha riconsegnato. Il tuo responsabile flotta sarà avvisato.",
  "The last payment didn't go through. Check the card.": "L'ultimo pagamento non è andato a buon fine. Controlla la carta.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "L'ultimo pagamento non è andato a buon fine. Stripe riprova con la carta; controllala qui sotto.",
  "The latest ones in the app for your station.": "Gli ultimi nell'app per il tuo deposito.",
@@ -3423,6 +3425,7 @@
   "one": "{n} spia",
   "other": "{n} spie"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} non l’ha riconsegnato. L’ha ritirato {name}.",
  "{pct} right": "{pct} corretti",
  "{pct}% sure": "certezza {pct}%",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "Ora {person} ha {van}. Le notifiche sul suo telefono sono disattivate: vedrà il furgone, e la richiesta del video o delle foto di ritiro, quando apre l'app.",

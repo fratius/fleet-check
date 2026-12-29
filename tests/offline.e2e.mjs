@@ -1520,7 +1520,7 @@ const camGive = async (vanId, plate, assignmentId, driverId, name) => {
   await db.doc(`orgs/${CAM_ORG}/vehicles/${vanId}`).update({ assignedTo: { assignmentId, driverId, since: now, kmStart: null, kmEnd: null } });
 };
 
-test('cause 3a (1a, 1b, 1d): a driver sees only the van they have, picks one up by its plate, and another driver\'s only after "Take it over"', async () => {
+test('A1 (cause 3a 1a, 1b, 1d): a driver sees only the van they have and picks one up by its plate; one its last driver didn\'t drop off the same way, with one line and no "Take it over?", photos only', async () => {
   await camWorld();
   await until(async () => (await db.doc(`orgs/${CAM_ORG}/vehicles/${CAM_PICK}`).get()).data().assignedTo == null || null, 60_000, 'QUIET 1 to be free');
   await camGive(CAM_WALK, 'QUIET 2', 'camA2', CAM2.uid, CAM2.name);
@@ -1538,12 +1538,12 @@ test('cause 3a (1a, 1b, 1d): a driver sees only the van they have, picks one up 
     await page.getByPlaceholder('B-XY 123').first().fill('QUIET 9');
     await button(page, 'Find the van').click();
     await visible(page, 'No van with the plate QUIET 9. Check the plate, or ask your fleet manager.').waitFor({ timeout: 60_000 });
-    // Dirk's van: asked first, and no camera until "Take it over".
+    // Dirk's van, which he didn't drop off: one line, the normal button, no question, no video.
     await page.getByPlaceholder('B-XY 123').first().fill('quiet 2');
     await button(page, 'Find the van').click();
-    await visible(page, 'Another driver has this van now. Take it over?').waitFor({ timeout: 60_000 });
-    assert.equal(await button(page, 'Take the photos to pick it up').count(), 0, 'no camera before "Take it over"');
-    await button(page, 'Take it over').click();
+    await visible(page, 'The last driver didn\'t drop it off. Your fleet manager will be told.').waitFor({ timeout: 60_000 });
+    assert.equal(await page.locator('text=/Take it over/ >> visible=true').count(), 0, 'no "Take it over?"');
+    assert.equal(await button(page, 'More options').count(), 0, 'photos only: no video offered');
     await button(page, 'Take the photos to pick it up').click();
     await frameNow(page);
     await takePhotos(page);
@@ -1585,6 +1585,54 @@ test('cause 3a (1d): a van that got another driver after the photos were taken s
     assert.equal((await db.doc(`orgs/${CAM_ORG}/assignments/camA3`).get()).data().endReason, 'taken over');
     const open = await db.collection(`orgs/${CAM_ORG}/assignments`).where('driverId', '==', CAM2.uid).where('end', '==', null).get();
     assert.equal(open.size, 1, 'one pick-up');
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
+/** The number in a driver's row of the Data table, under a column. */
+const dataCell = (page, driver, column) => page.evaluate(([driver, column]) => {
+  const head = [...document.querySelectorAll(`[aria-label="Sort by ${column}"]`)].find((e) => e.getClientRects().length);
+  if (!head) return null;
+  const i = [...head.parentElement.children].indexOf(head), body = head.parentElement.parentElement;
+  let table = body;
+  while (table && !table.firstElementChild?.querySelector('[aria-label="Sort by Driver"]')) table = table.parentElement;
+  const k = table ? [...table.firstElementChild.children].findIndex((e) => e.innerText.trim() === driver) : -1;
+  return k < 0 ? null : body.children[k].children[i].innerText.trim();
+}, [driver, column]);
+
+test('A4: a van taken over is a missed drop-off: Review lists it under "Follow up" until "Done", and Data counts it against the previous driver', async () => {
+  await camWorld();
+  const now = Date.now(), ago = now - 6 * 3600_000;
+  const MGR4 = { email: 'mona.missed@example.com', password: 'missed-pass-1', name: 'Mona Manager' };
+  const { uid } = await auth.createUser({ email: MGR4.email, password: MGR4.password, displayName: MGR4.name });
+  const b = db.batch();
+  b.set(db.doc(`orgs/${CAM_ORG}/members/${uid}`), { role: 'manager', stationIds: [CAM_ST], email: MGR4.email, name: MGR4.name, joinedAt: ago });
+  b.set(db.doc(`users/${uid}`), { orgIds: [CAM_ORG], orgId: CAM_ORG, email: MGR4.email, name: MGR4.name });
+  b.set(db.doc(`orgs/${CAM_ORG}/members/camNils`), { role: 'driver', stationIds: [CAM_ST], email: 'nils@example.com', name: 'Nils Nodrop', joinedAt: ago });
+  // The van itself, so the history row could offer a drop-off video for it.
+  b.set(db.doc(`orgs/${CAM_ORG}/vehicles/camVanGone`), { name: '', plate: 'QUIET 4', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: CAM_ST, createdAt: ago, createdBy: OWNER.uid, scanId: null, retired: true });
+  // As the server records a take-over: the end carries the next driver's pick-up photos.
+  b.set(db.doc(`orgs/${CAM_ORG}/assignments/camA4`), {
+    vehicleId: 'camVanGone', vehicleName: 'QUIET 4', plate: 'QUIET 4', driverId: 'camNils', driverName: 'Nils Nodrop', stationId: CAM_ST, start: ago, end: now - 60_000,
+    startedBy: OWNER.uid, startedByName: OWNER.name, endedBy: 'camNext', endedByName: null, endReason: 'taken over', createdAt: ago,
+    startWalkId: 'camW0', endWalkId: 'camW4', startVideoId: null, endVideoId: null, pickupRequested: false,
+  });
+  await b.commit();
+  const { ctx, page, errors } = await camPage(MGR4);
+  try {
+    await page.goto(`${URL0}/review`);
+    const row = page.locator('[data-testid="review-row"] >> visible=true').filter({ hasText: 'Nils Nodrop' });
+    await row.filter({ hasText: 'No drop-off video or photos.' }).waitFor({ timeout: 60_000 });
+    await page.goto(`${URL0}/data`);
+    await until(async () => (await dataCell(page, 'Nils Nodrop', 'Handovers without video')) === '1' || null, 60_000, 'Data to count it against Nils');
+    // The history says so too, and offers no drop-off video to add: the end has the next driver's photos.
+    await page.goto(`${URL0}/person/camNils?tab=vans`);
+    await visible(page, 'No drop-off video or photos: Nils Nodrop didn\'t drop it off').first().waitFor({ timeout: 60_000 });
+    assert.equal(await visible(page, 'Add the drop-off video').count(), 0);
+    // "Done" takes it off Review.
+    await page.goto(`${URL0}/review`);
+    await row.locator('[role=button] >> text="Done"').click({ timeout: 60_000 });
+    await until(async () => (await row.count()) === 0 || null, 60_000, 'the row to go');
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 });

@@ -212,6 +212,7 @@
  "Another driver": "Egy másik sofőr",
  "Another driver has this van now. Give it to {name} anyway?": "Ezt a furgont most egy másik sofőr használja. Mégis átadod ennek a személynek: {name}?",
  "Another driver has this van now. Make it free anyway?": "Ezt a furgont most egy másik sofőr használja. Mégis felszabadítod?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Ez a furgon most egy másik sofőrnél van. Fotókkal vedd át, ne videóval.",
  "Another driver has this van now. Take it over?": "Ez a furgon most egy másik sofőrnél van. Átveszed?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Egy másik sofőr átvette a saját fotóival. Ha még nálad van ez a furgon, szólj a flottamenedzsernek.",
  "Anything else to remember about working with them.": "Bármi más, amit érdemes megjegyezni a vele való együttműködésről.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "A km-nek 0-nál többnek kell lennie.",
  "The largest model. Slowest and most expensive.": "A legnagyobb modell. A leglassabb és a legdrágább.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Az elmúlt 7 nap. Elöl azok, amelyeknél van mit ellenőrizni: a nyugta és a műszerfalfotó nem egyezik, vagy egy kártyát engedélyeztek.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Az előző sofőr nem adta le. A flottamenedzser értesítést kap.",
  "The last payment didn't go through. Check the card.": "Az utolsó fizetés nem sikerült. Ellenőrizd a kártyát.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Az utolsó fizetés nem sikerült. A Stripe újra megpróbálja terhelni a kártyát; ellenőrizd lent.",
  "The latest ones in the app for your station.": "Az állomásod legutóbbi tételei az appban.",
@@ -3372,6 +3374,7 @@
   "one": "{n} figyelmeztető lámpa",
   "other": "{n} figyelmeztető lámpa"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} nem adta le. {name} vette át.",
  "{pct} right": "{pct} helyes",
  "{pct}% sure": "{pct}% biztos",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "Mostantól {person} használja ezt a furgont: {van}. A telefonján nincsenek bekapcsolva az értesítések, ezért ezt és az átvételi videó vagy fotók kérését az app megnyitásakor fogja látni.",

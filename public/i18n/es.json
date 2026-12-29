@@ -218,6 +218,7 @@
  "Another driver": "Otro conductor",
  "Another driver has this van now. Give it to {name} anyway?": "Ahora tiene esta furgoneta otro conductor. ¿Asignarla a {name} de todos modos?",
  "Another driver has this van now. Make it free anyway?": "Ahora tiene esta furgoneta otro conductor. ¿Liberarla de todos modos?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Ahora tiene esta furgoneta otro conductor. Recógela con las fotos, no con un vídeo.",
  "Another driver has this van now. Take it over?": "Ahora tiene esta furgoneta otro conductor. ¿La tomas tú?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Otro conductor la ha recogido con sus fotos. Si aún tienes esta furgoneta, díselo a tu gestor de flota.",
  "Anything else to remember about working with them.": "Cualquier otra cosa que conviene recordar al trabajar con esta persona.",
@@ -2184,6 +2185,7 @@
  "The km must be more than 0.": "Los km deben ser más de 0.",
  "The largest model. Slowest and most expensive.": "El modelo más grande. El más lento y el más caro.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Los últimos 7 días. Primero los que tienen algo que revisar: el ticket y la foto del salpicadero no cuadran, o se permitió una tarjeta.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "El conductor anterior no la devolvió. Se avisará a tu gestor de flota.",
  "The last payment didn't go through. Check the card.": "El último pago no se ha completado. Revisa la tarjeta.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "El último pago no se ha completado. Stripe vuelve a intentarlo con la tarjeta; revísala abajo.",
  "The latest ones in the app for your station.": "Los últimos de la app para tu estación.",
@@ -3423,6 +3425,7 @@
   "one": "{n} testigo",
   "other": "{n} testigos"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} no la devolvió. {name} la recogió.",
  "{pct} right": "{pct} aciertos",
  "{pct}% sure": "{pct}% de certeza",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} tiene ahora {van}. Su teléfono no tiene las notificaciones activadas, así que lo verá, junto con la petición del vídeo o las fotos de recogida, cuando abra la app.",

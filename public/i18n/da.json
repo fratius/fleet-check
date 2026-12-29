@@ -212,6 +212,7 @@
  "Another driver": "En anden chauffør",
  "Another driver has this van now. Give it to {name} anyway?": "En anden chauffør har denne varebil nu. Giv den til {name} alligevel?",
  "Another driver has this van now. Make it free anyway?": "En anden chauffør har denne varebil nu. Gør den ledig alligevel?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "En anden chauffør har denne varebil nu. Hent den med billederne, ikke med en video.",
  "Another driver has this van now. Take it over?": "En anden chauffør har denne varebil nu. Overtag den?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "En anden chauffør har hentet den med sine billeder. Hvis du stadig har denne varebil, så sig det til din flådeleder.",
  "Anything else to remember about working with them.": "Andet, der er værd at huske om samarbejdet med personen.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "Km skal være over 0.",
  "The largest model. Slowest and most expensive.": "Den største model. Langsomst og dyrest.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "De sidste 7 dage. Dem med noget at tjekke kommer først: kvitteringen og billedet af instrumentbrættet passer ikke sammen, eller et kort blev godkendt.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Den forrige chauffør afleverede den ikke. Din flådeleder får det at vide.",
  "The last payment didn't go through. Check the card.": "Den seneste betaling gik ikke igennem. Tjek kortet.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Den seneste betaling gik ikke igennem. Stripe prøver kortet igen; tjek det nedenfor.",
  "The latest ones in the app for your station.": "De seneste i appen for din station.",
@@ -3372,6 +3374,7 @@
   "one": "{n} advarselslampe",
   "other": "{n} advarselslamper"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} afleverede den ikke. {name} hentede den.",
  "{pct} right": "{pct} korrekt",
  "{pct}% sure": "{pct}% sikker",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} har {van} nu. Personens telefon har ikke notifikationer slået til, så vedkommende ser det, og anmodningen om afhentningsvideoen eller -billederne, når appen åbnes.",

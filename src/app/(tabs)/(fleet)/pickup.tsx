@@ -16,7 +16,8 @@ import { vanName } from '@/lib/vans';
 /**
  * A driver picks up the van they were told to take by its number plate (product owner, 2026-11-26; blind test,
  * cause 3a): a photo of the plate or the plate typed; the server finds the van at their station. Then the walk-around
- * (or a video) as before. A van another driver has is taken over only after the driver says so.
+ * (or a video) as before. A van its last driver didn't drop off is picked up the same way, without a question and with
+ * photos only; the fleet manager is told (product owner, 2026-12-28).
  */
 export default function PickUp() {
   const s = useSession();
@@ -25,7 +26,6 @@ export default function PickUp() {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [found, setFound] = useState<PickVan | null>(null);
-  const [takeOver, setTakeOver] = useState(false);
   const ob = useOutbox();
   // The lists usually answer within a second; never more than a short wait on a spinner (blind tester, round 2).
   const [waited, setWaited] = useState(false);
@@ -42,7 +42,7 @@ export default function PickUp() {
     return <Screen edges={[]}>{title}<Notice text={t('You have {van}. Drop it off first, with a video or its photos, then you can pick up this one.', { van: vanName(s.myVan) })} /></Screen>;
   }
   const find = async (by: { plate?: string; path?: string }) => {
-    setErr(null); setFound(null); setTakeOver(false);
+    setErr(null); setFound(null);
     try { setFound(await findVanByPlate(s.org!.id, by)); } catch (e) { setErr(failText(e, 'Finding the van by its plate')); } finally { setBusy(null); }
   };
   const photo = async () => {
@@ -58,9 +58,9 @@ export default function PickUp() {
   };
   const go = () => {
     if (!found) return;
-    router.push({ pathname: '/scan/[id]', params: { id: found.van.id, handover: 'pickup', plate: found.plate, ...(takeOver ? { takeOver: '1', expect: found.expect || '' } : {}) } });
+    router.push({ pathname: '/scan/[id]', params: { id: found.van.id, handover: 'pickup', plate: found.plate, ...(found.taken ? { takeOver: '1', expect: found.expect || '' } : {}) } });
   };
-  const ready = !!found && !found.mine && (!found.taken || takeOver);
+  const ready = !!found && !found.mine;
   // A pick-up video of this van already on its way from this phone stays in sight (lib/outbox.ts).
   const filming = !!found && ob.jobs.some((j) => j.type === 'video' && j.uid === s.user?.uid && j.vehicleId === found.van.id && j.what === 'pickup');
   return (
@@ -79,23 +79,17 @@ export default function PickUp() {
       {found ? (
         <Card>
           <Plate text={found.plate} />
-          {found.mine ? <T>{t('You have {van}.', { van: found.plate })}</T> : found.taken && !takeOver ? (
-            <View style={{ gap: 8 }}>
-              <T color={c.alert}>{t('Another driver has this van now. Take it over?')}</T>
-              <T v="small">{t('Only if you were told to take it. The other driver gets a notification, and your fleet manager sees it.')}</T>
-              <Row>
-                <Button v="danger" title={t('Take it over')} onPress={() => setTakeOver(true)} />
-                <Button v="link" title={t('Cancel')} onPress={() => setFound(null)} />
-              </Row>
-            </View>
-          ) : null}
+          {found.mine ? <T>{t('You have {van}.', { van: found.plate })}</T> : null}
           {ready ? (
             <View style={{ gap: 8 }}>
+              {found.taken ? <T>{t('The last driver didn\'t drop it off. Your fleet manager will be told.')}</T> : null}
               <Button v="primary" wide title={t('Take the photos to pick it up')} onPress={go} />
-              <MoreOptions shown={filming}>
-                <VideoHandover v={found.van} kind="pickup" title={t('Record a video instead')} wide
-                  pick={{ plate: found.plate, ...(takeOver ? { takeOver: true, expect: found.expect } : {}) }} onDone={toVansTab} />
-              </MoreOptions>
+              {/* Photos only when the last driver didn't drop it off (a video can't be compared). */}
+              {!found.taken || filming ? (
+                <MoreOptions shown={filming}>
+                  <VideoHandover v={found.van} kind="pickup" title={t('Record a video instead')} wide pick={{ plate: found.plate }} onDone={toVansTab} />
+                </MoreOptions>
+              ) : null}
             </View>
           ) : null}
         </Card>

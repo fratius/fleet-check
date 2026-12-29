@@ -234,6 +234,7 @@
  "Another driver": "Kitas vairuotojas",
  "Another driver has this van now. Give it to {name} anyway?": "Šį furgoną dabar turi kitas vairuotojas. Vis tiek skirti jį: {name}?",
  "Another driver has this van now. Make it free anyway?": "Šį furgoną dabar turi kitas vairuotojas. Vis tiek jį atlaisvinti?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Šį furgoną dabar turi kitas vairuotojas. Paimkite jį su nuotraukomis, ne su vaizdo įrašu.",
  "Another driver has this van now. Take it over?": "Šį furgoną dabar turi kitas vairuotojas. Perimti jį?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Kitas vairuotojas jį paėmė su savo nuotraukomis. Jei šis furgonas vis dar pas jus, praneškite autoparko vadybininkui.",
  "Anything else to remember about working with them.": "Visa kita, ką verta žinoti dirbant su šiuo žmogumi.",
@@ -2266,6 +2267,7 @@
  "The km must be more than 0.": "Km turi būti daugiau nei 0.",
  "The largest model. Slowest and most expensive.": "Didžiausias modelis. Lėčiausias ir brangiausias.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Paskutinės 7 dienos. Pirmiausia rodomi tie, kuriuos reikia patikrinti: čekis ir prietaisų skydelio nuotrauka nesutampa arba kortelė buvo leista.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Ankstesnis vairuotojas jo negrąžino. Autoparko vadybininkas bus informuotas.",
  "The last payment didn't go through. Check the card.": "Paskutinis mokėjimas nepavyko. Patikrinkite kortelę.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Paskutinis mokėjimas nepavyko. Stripe bandys nuskaičiuoti iš kortelės dar kartą; patikrinkite ją toliau.",
  "The latest ones in the app for your station.": "Naujausi programėlėje jūsų stočiai.",
@@ -3686,6 +3688,7 @@
   "many": "{n} įspėjamosios lemputės",
   "other": "{n} įspėjamųjų lempučių"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} jo negrąžino. Jį paėmė {name}.",
  "{pct} right": "{pct} teisingai",
  "{pct}% sure": "{pct}% tikimybė",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "Dabar {person} turi furgoną {van}. Šiame telefone pranešimai išjungti, todėl apie tai ir apie prašymą padaryti paėmimo vaizdo įrašą ar nuotraukas bus sužinota atidarius programėlę.",

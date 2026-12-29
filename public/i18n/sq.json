@@ -212,6 +212,7 @@
  "Another driver": "Një shofer tjetër",
  "Another driver has this van now. Give it to {name} anyway?": "Këtë furgon e ka tani një shofer tjetër. T’ia japësh gjithsesi {name}?",
  "Another driver has this van now. Make it free anyway?": "Këtë furgon e ka tani një shofer tjetër. Ta lirosh gjithsesi?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Këtë furgon e ka tani një shofer tjetër. Merre me fotot, jo me video.",
  "Another driver has this van now. Take it over?": "Këtë furgon e ka tani një shofer tjetër. Ta marrësh ti?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Një shofer tjetër e mori me fotot e veta. Nëse e ke ende këtë furgon, njofto menaxherin e flotës.",
  "Anything else to remember about working with them.": "Çdo gjë tjetër që duhet mbajtur mend për punën me të.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "Km duhet të jenë më shumë se 0.",
  "The largest model. Slowest and most expensive.": "Modeli më i madh. Më i ngadalti dhe më i shtrenjti.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "7 ditët e fundit. Së pari ato me diçka për t'u kontrolluar: kuponi dhe fotoja e panelit nuk përputhen, ose u lejua një kartë.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Shoferi i mëparshëm nuk e dorëzoi. Menaxheri i flotës do të njoftohet.",
  "The last payment didn't go through. Check the card.": "Pagesa e fundit nuk kaloi. Kontrollo kartën.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Pagesa e fundit nuk kaloi. Stripe e provon kartën përsëri; kontrolloje më poshtë.",
  "The latest ones in the app for your station.": "Më të fundit në aplikacion për stacionin tënd.",
@@ -3372,6 +3374,7 @@
   "one": "{n} dritë paralajmëruese",
   "other": "{n} drita paralajmëruese"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} nuk e dorëzoi. E mori {name}.",
  "{pct} right": "{pct} të sakta",
  "{pct}% sure": "{pct}% i sigurt",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} ka tani {van}. Njoftimet në telefon nuk janë aktive, ndaj do ta shohë këtë, bashkë me kërkesën për videon ose fotot e marrjes, kur të hapë aplikacionin.",

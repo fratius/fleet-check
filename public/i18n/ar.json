@@ -256,6 +256,7 @@
  "Another driver": "سائق آخر",
  "Another driver has this van now. Give it to {name} anyway?": "هذا الفان الآن مع سائق آخر. هل تسلّمه إلى {name} مع ذلك؟",
  "Another driver has this van now. Make it free anyway?": "هذا الفان الآن مع سائق آخر. هل تجعله متاحًا مع ذلك؟",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "هذا الفان مع سائق آخر الآن. استلمه بالصور، لا بالفيديو.",
  "Another driver has this van now. Take it over?": "هذا الفان مع سائق آخر الآن. هل تستلمه أنت؟",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "استلمه سائق آخر بصوره. إن كان هذا الفان ما زال معك، فأخبر مدير الأسطول.",
  "Anything else to remember about working with them.": "أي شيء آخر يجب تذكّره عن العمل معه.",
@@ -2370,6 +2371,7 @@
  "The km must be more than 0.": "يجب أن تكون الكيلومترات أكثر من 0.",
  "The largest model. Slowest and most expensive.": "أكبر نموذج. الأبطأ والأغلى.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "آخر 7 أيام. العمليات التي فيها ما يستحق التحقق تأتي أولًا: الإيصال وصورة لوحة العدادات لا يتطابقان، أو تم السماح ببطاقة.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "لم يُرجعه السائق السابق. سيتم إبلاغ مدير الأسطول.",
  "The last payment didn't go through. Check the card.": "لم يتم الدفع الأخير. تحقق من البطاقة.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "لم يتم الدفع الأخير. سيحاول Stripe الخصم من البطاقة مرة أخرى؛ تحقق منها أدناه.",
  "The latest ones in the app for your station.": "أحدثها في التطبيق لمحطتك.",
@@ -4000,6 +4002,7 @@
   "many": "{n} ضوء تحذير",
   "other": "{n} ضوء تحذير"
  },
+ "{other} didn't drop it off. {name} picked it up.": "لم يُرجعه {other}. استلمه {name}.",
  "{pct} right": "{pct} صحيحة",
  "{pct}% sure": "ثقة {pct}%",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{van} الآن مع {person}. الإشعارات غير مفعّلة على هاتفه، لذا سيرى ذلك، وطلب فيديو أو صور الاستلام، عندما يفتح التطبيق.",

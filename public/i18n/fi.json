@@ -212,6 +212,7 @@
  "Another driver": "Toinen kuljettaja",
  "Another driver has this van now. Give it to {name} anyway?": "Tämä pakettiauto on nyt toisella kuljettajalla. Annetaanko se silti henkilölle {name}?",
  "Another driver has this van now. Make it free anyway?": "Tämä pakettiauto on nyt toisella kuljettajalla. Vapautetaanko se silti?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Tämä pakettiauto on nyt toisella kuljettajalla. Nouda se kuvilla, ei videolla.",
  "Another driver has this van now. Take it over?": "Tämä pakettiauto on nyt toisella kuljettajalla. Otatko sen itsellesi?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Toinen kuljettaja nouti sen omilla kuvillaan. Jos pakettiauto on vielä sinulla, kerro kalustopäällikölle.",
  "Anything else to remember about working with them.": "Muuta muistettavaa yhteistyöstä hänen kanssaan.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "Kilometrien on oltava yli 0.",
  "The largest model. Slowest and most expensive.": "Suurin malli. Hitain ja kallein.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Viimeiset 7 päivää. Tarkistettavat ensin: kuitti ja mittaristokuva eivät sovi yhteen, tai kortti sallittiin.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Edellinen kuljettaja ei palauttanut sitä. Kalustopäällikölle ilmoitetaan.",
  "The last payment didn't go through. Check the card.": "Viimeisin maksu ei mennyt läpi. Tarkista kortti.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Viimeisin maksu ei mennyt läpi. Stripe yrittää veloittaa korttia uudelleen; tarkista se alta.",
  "The latest ones in the app for your station.": "Asemasi uusimmat sovelluksessa.",
@@ -3372,6 +3374,7 @@
   "one": "{n} varoitusvalo",
   "other": "{n} varoitusvaloa"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} ei palauttanut sitä. {name} nouti sen.",
  "{pct} right": "{pct} oikein",
  "{pct}% sure": "{pct} % varma",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} sai pakettiauton {van}. Hänen puhelimessaan ei ole ilmoituksia päällä, joten hän näkee tämän ja pyynnön noutovideosta tai -kuvista, kun avaa sovelluksen.",

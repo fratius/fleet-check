@@ -212,6 +212,7 @@
  "Another driver": "Друг шофьор",
  "Another driver has this van now. Give it to {name} anyway?": "Този бус сега е при друг шофьор. Да се даде ли все пак на {name}?",
  "Another driver has this van now. Make it free anyway?": "Този бус сега е при друг шофьор. Да се освободи ли все пак?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Този бус сега е при друг шофьор. Вземете го със снимките, не с видео.",
  "Another driver has this van now. Take it over?": "Този бус сега е при друг шофьор. Да го поемете ли?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Друг шофьор го взе със своите снимки. Ако бусът все още е при вас, кажете на мениджъра на автопарка.",
  "Anything else to remember about working with them.": "Всичко друго, което е добре да се помни при работа с този човек.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "Км трябва да са над 0.",
  "The largest model. Slowest and most expensive.": "Най-големият модел. Най-бавен и най-скъп.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Последните 7 дни. Първо са тези, които трябва да се проверят: касовата бележка и снимката на таблото не си съответстват или е разрешена карта.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Предишният шофьор не го е върнал. Мениджърът на автопарка ще бъде уведомен.",
  "The last payment didn't go through. Check the card.": "Последното плащане не премина. Проверете картата.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Последното плащане не премина. Stripe ще опита картата отново; проверете я по-долу.",
  "The latest ones in the app for your station.": "Последните в приложението за вашата станция.",
@@ -3372,6 +3374,7 @@
   "one": "{n} предупредителна лампа",
   "other": "{n} предупредителни лампи"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} не го върна. {name} го взе.",
  "{pct} right": "{pct} верни",
  "{pct}% sure": "{pct}% сигурност",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{van} вече е при {person}. На телефона няма включени известия, затова бусът и молбата за видео или снимки при вземане ще се появят, когато отвори приложението.",

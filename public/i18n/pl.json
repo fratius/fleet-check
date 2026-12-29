@@ -234,6 +234,7 @@
  "Another driver": "Inny kierowca",
  "Another driver has this van now. Give it to {name} anyway?": "Tę furgonetkę ma teraz inny kierowca. Mimo to przekazać ją osobie {name}?",
  "Another driver has this van now. Make it free anyway?": "Tę furgonetkę ma teraz inny kierowca. Mimo to ją zwolnić?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Tę furgonetkę ma teraz inny kierowca. Odbierz ją ze zdjęciami, nie z filmem.",
  "Another driver has this van now. Take it over?": "Tę furgonetkę ma teraz inny kierowca. Przejąć ją?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Inny kierowca odebrał ją ze swoimi zdjęciami. Jeśli nadal masz tę furgonetkę, powiedz o tym kierownikowi floty.",
  "Anything else to remember about working with them.": "Coś jeszcze, o czym warto pamiętać we współpracy z tą osobą.",
@@ -2266,6 +2267,7 @@
  "The km must be more than 0.": "Km muszą być większe niż 0.",
  "The largest model. Slowest and most expensive.": "Największy model. Najwolniejszy i najdroższy.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Ostatnie 7 dni. Najpierw te do sprawdzenia: paragon nie zgadza się ze zdjęciem deski rozdzielczej albo zezwolono na użycie karty.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Poprzedni kierowca jej nie zwrócił. Kierownik floty zostanie o tym poinformowany.",
  "The last payment didn't go through. Check the card.": "Ostatnia płatność nie powiodła się. Sprawdź kartę.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Ostatnia płatność nie powiodła się. Stripe spróbuje ponownie obciążyć kartę; sprawdź ją poniżej.",
  "The latest ones in the app for your station.": "Najnowsze w aplikacji dla twojej stacji.",
@@ -3686,6 +3688,7 @@
   "many": "{n} kontrolek",
   "other": "{n} kontrolki"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} nie zwrócił(a) furgonetki. Odbiór: {name}.",
  "{pct} right": "{pct} trafnych",
  "{pct}% sure": "pewność {pct}%",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} ma teraz {van}. Ta osoba nie ma włączonych powiadomień, więc zobaczy to – i prośbę o film lub zdjęcia z odbioru – po otwarciu aplikacji.",

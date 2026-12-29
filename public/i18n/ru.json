@@ -234,6 +234,7 @@
  "Another driver": "Другой водитель",
  "Another driver has this van now. Give it to {name} anyway?": "Этот фургон сейчас у другого водителя. Всё равно выдать его {name}?",
  "Another driver has this van now. Make it free anyway?": "Этот фургон сейчас у другого водителя. Всё равно освободить его?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Этот фургон сейчас у другого водителя. Заберите его с фото, а не с видео.",
  "Another driver has this van now. Take it over?": "Этот фургон сейчас у другого водителя. Забрать его?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Другой водитель забрал его со своими фото. Если фургон всё ещё у вас, сообщите менеджеру автопарка.",
  "Anything else to remember about working with them.": "Всё, что ещё важно помнить о работе с этим человеком.",
@@ -2266,6 +2267,7 @@
  "The km must be more than 0.": "Км должны быть больше 0.",
  "The largest model. Slowest and most expensive.": "Самая большая модель. Самая медленная и дорогая.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Последние 7 дней. Сначала те, что требуют проверки: чек и фото приборной панели не сходятся или карта была разрешена.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Предыдущий водитель его не сдал. Об этом сообщат менеджеру автопарка.",
  "The last payment didn't go through. Check the card.": "Последний платёж не прошёл. Проверьте карту.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Последний платёж не прошёл. Stripe попробует списать оплату с карты ещё раз; проверьте её ниже.",
  "The latest ones in the app for your station.": "Последние в приложении для вашей станции.",
@@ -3686,6 +3688,7 @@
   "many": "{n} контрольных ламп",
   "other": "{n} контрольной лампы"
  },
+ "{other} didn't drop it off. {name} picked it up.": "Фургон не сдан водителем {other}. Его забрал(а) {name}.",
  "{pct} right": "верно: {pct}",
  "{pct}% sure": "уверенность {pct}%",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{van} теперь у водителя {person}. На телефоне выключены уведомления, поэтому об этом и о запросе видео или фото приёмки водитель узнает, когда откроет приложение.",

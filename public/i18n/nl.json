@@ -212,6 +212,7 @@
  "Another driver": "Een andere chauffeur",
  "Another driver has this van now. Give it to {name} anyway?": "Een andere chauffeur heeft deze bestelbus nu. Toch aan {name} toewijzen?",
  "Another driver has this van now. Make it free anyway?": "Een andere chauffeur heeft deze bestelbus nu. Toch vrijgeven?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Een andere chauffeur heeft deze bestelbus nu. Haal hem op met de foto’s, niet met een video.",
  "Another driver has this van now. Take it over?": "Een andere chauffeur heeft deze bestelbus nu. Overnemen?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Een andere chauffeur heeft hem opgehaald met eigen foto's. Heb je deze bestelbus nog, laat het je fleetmanager weten.",
  "Anything else to remember about working with them.": "Verder nog iets om te onthouden over het werken met deze persoon.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "De km moeten meer dan 0 zijn.",
  "The largest model. Slowest and most expensive.": "Het grootste model. Langzaamst en duurst.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "De afgelopen 7 dagen. Die met iets om te controleren staan bovenaan: de bon en de dashboardfoto passen niet bij elkaar, of er is een pas toegestaan.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "De vorige chauffeur heeft hem niet ingeleverd. Je fleetmanager krijgt bericht.",
  "The last payment didn't go through. Check the card.": "De laatste betaling is mislukt. Controleer de kaart.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "De laatste betaling is mislukt. Stripe probeert de kaart opnieuw; controleer hem hieronder.",
  "The latest ones in the app for your station.": "De nieuwste in de app voor je station.",
@@ -3372,6 +3374,7 @@
   "one": "{n} waarschuwingslampje",
   "other": "{n} waarschuwingslampjes"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} heeft hem niet ingeleverd. {name} heeft hem opgehaald.",
  "{pct} right": "{pct} goed",
  "{pct}% sure": "{pct}% zeker",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} heeft nu {van}. Meldingen staan uit op die telefoon, dus de toewijzing en het verzoek om de ophaalvideo of -foto's verschijnen pas als de app wordt geopend.",

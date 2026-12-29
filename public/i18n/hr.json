@@ -223,6 +223,7 @@
  "Another driver": "Drugi vozač",
  "Another driver has this van now. Give it to {name} anyway?": "Ovaj kombi sada ima drugi vozač. Želite li ga ipak dodijeliti osobi {name}?",
  "Another driver has this van now. Make it free anyway?": "Ovaj kombi sada ima drugi vozač. Želite li ga ipak osloboditi?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Ovaj kombi sada ima drugi vozač. Preuzmite ga uz fotografije, ne uz video.",
  "Another driver has this van now. Take it over?": "Ovaj kombi sada ima drugi vozač. Želite li ga preuzeti?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Drugi vozač ga je preuzeo sa svojim fotografijama. Ako je kombi još kod vas, javite voditelju voznog parka.",
  "Anything else to remember about working with them.": "Sve ostalo što treba znati o suradnji s tom osobom.",
@@ -2214,6 +2215,7 @@
  "The km must be more than 0.": "Km moraju biti veći od 0.",
  "The largest model. Slowest and most expensive.": "Najveći model. Najsporiji i najskuplji.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Posljednjih 7 dana. Prvo su oni koje treba provjeriti: račun i fotografija instrumentne ploče ne slažu se ili je kartica odobrena.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Prethodni vozač nije ga vratio. Voditelj voznog parka bit će obaviješten.",
  "The last payment didn't go through. Check the card.": "Posljednje plaćanje nije uspjelo. Provjerite karticu.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Posljednje plaćanje nije uspjelo. Stripe će ponovno pokušati naplatiti karticu; provjerite je u nastavku.",
  "The latest ones in the app for your station.": "Najnovije u aplikaciji za vašu stanicu.",
@@ -3529,6 +3531,7 @@
   "few": "{n} kontrolne lampice",
   "other": "{n} kontrolnih lampica"
  },
+ "{other} didn't drop it off. {name} picked it up.": "Osoba {other} nije ga vratila. Preuzela ga je osoba {name}.",
  "{pct} right": "{pct} točno",
  "{pct}% sure": "{pct} % sigurno",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} sada ima kombi {van}. Obavijesti na telefonu te osobe nisu uključene, pa će to, kao i zahtjev za video ili fotografije preuzimanja, vidjeti kad otvori aplikaciju.",

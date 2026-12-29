@@ -234,6 +234,7 @@
  "Another driver": "Iný vodič",
  "Another driver has this van now. Give it to {name} anyway?": "Túto dodávku má teraz iný vodič. Napriek tomu ju prideliť používateľovi {name}?",
  "Another driver has this van now. Make it free anyway?": "Túto dodávku má teraz iný vodič. Napriek tomu ju uvoľniť?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Túto dodávku má teraz iný vodič. Prevezmite ju s fotkami, nie s videom.",
  "Another driver has this van now. Take it over?": "Túto dodávku má teraz iný vodič. Prevziať ju?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Iný vodič ju prevzal so svojimi fotkami. Ak túto dodávku ešte máte, povedzte to manažérovi flotily.",
  "Anything else to remember about working with them.": "Čokoľvek ďalšie, na čo treba pri spolupráci pamätať.",
@@ -2266,6 +2267,7 @@
  "The km must be more than 0.": "Km musia byť viac ako 0.",
  "The largest model. Slowest and most expensive.": "Najväčší model. Najpomalší a najdrahší.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Posledných 7 dní. Najprv tie, pri ktorých treba niečo skontrolovať: účtenka a fotka palubnej dosky k sebe nesedia alebo bola povolená karta.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Predchádzajúci vodič ju neodovzdal. Manažér flotily sa to dozvie.",
  "The last payment didn't go through. Check the card.": "Posledná platba neprešla. Skontrolujte kartu.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Posledná platba neprešla. Stripe skúsi platbu z karty strhnúť znova; skontrolujte kartu nižšie.",
  "The latest ones in the app for your station.": "Najnovšie v aplikácii pre vašu stanicu.",
@@ -3686,6 +3688,7 @@
   "many": "{n} kontrolky",
   "other": "{n} kontroliek"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} ju neodovzdal(a). Prebral(a) ju {name}.",
  "{pct} right": "{pct} správne",
  "{pct}% sure": "istota {pct} %",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} má teraz {van}. Na telefóne nemá zapnuté upozornenia, takže to aj so žiadosťou o video alebo fotky pri prevzatí uvidí, až otvorí aplikáciu.",

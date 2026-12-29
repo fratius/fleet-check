@@ -212,6 +212,7 @@
  "Another driver": "Άλλος οδηγός",
  "Another driver has this van now. Give it to {name} anyway?": "Αυτό το βαν το έχει τώρα άλλος οδηγός. Να ανατεθεί παρ’ όλα αυτά σε {name};",
  "Another driver has this van now. Make it free anyway?": "Αυτό το βαν το έχει τώρα άλλος οδηγός. Να αποδεσμευτεί παρ’ όλα αυτά;",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Αυτό το βαν το έχει τώρα άλλος οδηγός. Παραλάβετέ το με τις φωτογραφίες, όχι με βίντεο.",
  "Another driver has this van now. Take it over?": "Αυτό το βαν το έχει τώρα άλλος οδηγός. Να το αναλάβετε εσείς;",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Άλλος οδηγός το παρέλαβε με τις δικές του φωτογραφίες. Αν έχετε ακόμη αυτό το βαν, ενημερώστε τον υπεύθυνο στόλου.",
  "Anything else to remember about working with them.": "Οτιδήποτε άλλο πρέπει να θυμάστε για τη συνεργασία.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "Τα km πρέπει να είναι πάνω από 0.",
  "The largest model. Slowest and most expensive.": "Το μεγαλύτερο μοντέλο. Το πιο αργό και ακριβό.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Οι τελευταίες 7 ημέρες. Πρώτα όσες έχουν κάτι για έλεγχο: η απόδειξη και η φωτογραφία ταμπλό δεν ταιριάζουν ή επιτράπηκε μια κάρτα.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Ο προηγούμενος οδηγός δεν το επέστρεψε. Ο υπεύθυνος στόλου θα ενημερωθεί.",
  "The last payment didn't go through. Check the card.": "Η τελευταία πληρωμή δεν ολοκληρώθηκε. Ελέγξτε την κάρτα.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Η τελευταία πληρωμή δεν ολοκληρώθηκε. Η Stripe θα δοκιμάσει ξανά την κάρτα· ελέγξτε την παρακάτω.",
  "The latest ones in the app for your station.": "Τα πιο πρόσφατα στην εφαρμογή για τον σταθμό σας.",
@@ -3372,6 +3374,7 @@
   "one": "{n} προειδοποιητική λυχνία",
   "other": "{n} προειδοποιητικές λυχνίες"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} δεν το επέστρεψε. {name} το παρέλαβε.",
  "{pct} right": "{pct} σωστά",
  "{pct}% sure": "{pct}% βεβαιότητα",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} έχει τώρα το {van}. Το τηλέφωνο δεν έχει ενεργές ειδοποιήσεις, οπότε θα το δει, μαζί με το αίτημα για το βίντεο ή τις φωτογραφίες παραλαβής, όταν ανοίξει την εφαρμογή.",

@@ -201,6 +201,7 @@
  "Another driver": "Tài xế khác",
  "Another driver has this van now. Give it to {name} anyway?": "Xe van này hiện do tài xế khác giữ. Vẫn giao cho {name}?",
  "Another driver has this van now. Make it free anyway?": "Xe van này hiện do tài xế khác giữ. Vẫn làm trống xe?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Xe van này hiện do tài xế khác giữ. Hãy nhận xe bằng ảnh, không dùng video.",
  "Another driver has this van now. Take it over?": "Xe van này hiện do tài xế khác giữ. Bạn nhận xe này?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Tài xế khác đã nhận xe bằng ảnh của họ. Nếu bạn vẫn đang giữ xe van này, hãy báo quản lý đội xe.",
  "Anything else to remember about working with them.": "Những điều khác cần nhớ khi làm việc với họ.",
@@ -2110,6 +2111,7 @@
  "The km must be more than 0.": "Số km phải lớn hơn 0.",
  "The largest model. Slowest and most expensive.": "Mô hình lớn nhất. Chậm nhất và đắt nhất.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "7 ngày qua. Những mục cần kiểm tra được xếp trước: hóa đơn và ảnh bảng đồng hồ không khớp nhau, hoặc một thẻ đã được cho phép.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Tài xế trước chưa trả xe. Quản lý đội xe của bạn sẽ được thông báo.",
  "The last payment didn't go through. Check the card.": "Lần thanh toán gần nhất không thành công. Hãy kiểm tra thẻ.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Lần thanh toán gần nhất không thành công. Stripe sẽ thử thu lại từ thẻ; hãy kiểm tra thẻ bên dưới.",
  "The latest ones in the app for your station.": "Những mục mới nhất trong ứng dụng cho trạm của bạn.",
@@ -3215,6 +3217,7 @@
  "{n} warning lights": {
   "other": "{n} đèn cảnh báo"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} không trả xe. {name} đã nhận xe.",
  "{pct} right": "{pct} đúng",
  "{pct}% sure": "chắc chắn {pct}%",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} hiện đang giữ {van}. Điện thoại của họ chưa bật thông báo, nên họ sẽ thấy điều này, cùng yêu cầu quay video hoặc chụp ảnh nhận xe, khi mở ứng dụng.",

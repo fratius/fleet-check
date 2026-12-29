@@ -223,6 +223,7 @@
  "Another driver": "Alt șofer",
  "Another driver has this van now. Give it to {name} anyway?": "Această dubă o are acum alt șofer. O dai totuși lui {name}?",
  "Another driver has this van now. Make it free anyway?": "Această dubă o are acum alt șofer. O eliberezi totuși?",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "Această dubă o are acum alt șofer. Preia-o cu fotografiile, nu cu un videoclip.",
  "Another driver has this van now. Take it over?": "Această dubă o are acum alt șofer. O preiei tu?",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "Alt șofer a preluat-o cu fotografiile lui. Dacă încă ai această dubă, spune-i managerului de flotă.",
  "Anything else to remember about working with them.": "Orice altceva de reținut despre colaborarea cu această persoană.",
@@ -2220,6 +2221,7 @@
  "The km must be more than 0.": "Km trebuie să fie mai mult de 0.",
  "The largest model. Slowest and most expensive.": "Cel mai mare model. Cel mai lent și cel mai scump.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "Ultimele 7 zile. Primele sunt cele cu ceva de verificat: bonul și fotografia bordului nu se potrivesc sau a fost aprobat un card.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "Șoferul anterior nu a predat-o. Managerul de flotă va fi anunțat.",
  "The last payment didn't go through. Check the card.": "Ultima plată nu a reușit. Verifică cardul.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "Ultima plată nu a reușit. Stripe încearcă din nou cardul; verifică-l mai jos.",
  "The latest ones in the app for your station.": "Cele mai recente din aplicație pentru stația ta.",
@@ -3535,6 +3537,7 @@
   "few": "{n} martori de avertizare",
   "other": "{n} de martori de avertizare"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} nu a predat-o. A preluat-o {name}.",
  "{pct} right": "{pct} corecte",
  "{pct}% sure": "{pct}% sigur",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{person} are acum {van}. Telefonul nu are notificările activate, așa că va vedea asta, împreună cu cererea pentru videoclipul sau fotografiile de preluare, când deschide aplicația.",

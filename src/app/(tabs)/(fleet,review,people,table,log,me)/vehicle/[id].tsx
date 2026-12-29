@@ -59,7 +59,6 @@ export default function VehicleScreen() {
   const way = usePickupWay(v);
   const whoDid = useWhoDid();
   const holder = useHolder();
-  const takeOver = (x: Vehicle) => (s.staff ? t('Take over from {name}', { name: holder(x) }) : t('Take over this van'));
   // The damage record: every damage on the van with where it is, when it happened and who had the van.
   const recs = useVanRecords(id);
   const damages = useMemo(() => (v ? buildDamages(v, recs.checks, recs.walks) : []), [v, recs.checks, recs.walks]);
@@ -81,7 +80,6 @@ export default function VehicleScreen() {
   const [tab, setTab] = useState<'damage' | 'details' | 'history' | 'service'>(openTab === 'details' || openTab === 'history' || openTab === 'service' ? openTab : 'damage');
   const tabTop = useRef(0);
   const [picking, setPicking] = useState(false);
-  const [takeover, setTakeover] = useState(false);
   // Pick-up or drop-off photos or videos still on their way from this phone (lib/outbox.ts).
   const ob = useOutbox();
   const [busy, setBusy] = useState<string | null>(null);
@@ -255,22 +253,22 @@ export default function VehicleScreen() {
               </View>
             ) : s.myVan && !myVanDropping ? (
               <T v="small">{t('You have {van}. Drop it off first, with a video or its photos, then you can pick up this one.', { van: vanName(s.myVan) })}</T>
-            ) : v.assignedTo && !takeover ? (
-              <>
-                <Button title={takeOver(v)} onPress={() => setTakeover(true)} />
-                {/* Drivers don't see who has it (lib/names.ts). */}
-                <T v="small">{s.staff ? t('Only if you were told to take this van: {name} didn\'t drop it off.', { name: holder(v) }) : t('Only if you were told to take this van: the driver who has it didn\'t drop it off.')}</T>
-              </>
             ) : (
               <View style={{ gap: 8, borderTopWidth: 1, borderColor: c.rule, paddingTop: 10 }}>
-                <T v="medium">{v.assignedTo ? takeOver(v) : t('Pick up')}</T>
-                <Button v="primary" title={tp(frames.length, 'Pick up with {n} photo', 'Pick up with {n} photos')} onPress={() => router.push({ pathname: '/scan/[id]', params: { id: v.id, handover: 'pickup' } })} />
-                <T v="small">{t('First a video or the photos, so damage that was already there isn\'t put on you. The pick-up goes on the van\'s history under your name.')}</T>
-                <MoreOptions>
-                  <VideoHandover v={v} kind="pickup" title={t('Pick up with a video')} />
-                  <T v="small">{t(VIDEO_HOW)}</T>
-                </MoreOptions>
-                {v.assignedTo ? <Button small v="link" title={t('Cancel')} onPress={() => setTakeover(false)} /> : null}
+                <T v="medium">{t('Pick up')}</T>
+                {/* Its last driver didn't drop it off: the same button, photos only (product owner, 28 Dec 2026). */}
+                {v.assignedTo ? <T>{t('The last driver didn\'t drop it off. Your fleet manager will be told.')}</T> : null}
+                <Button v="primary" title={tp(frames.length, 'Pick up with {n} photo', 'Pick up with {n} photos')}
+                  onPress={() => router.push({ pathname: '/scan/[id]', params: { id: v.id, handover: 'pickup', ...(v.assignedTo ? { takeOver: '1', expect: v.assignedTo.assignmentId } : {}) } })} />
+                {v.assignedTo ? null : (
+                  <>
+                    <T v="small">{t('First a video or the photos, so damage that was already there isn\'t put on you. The pick-up goes on the van\'s history under your name.')}</T>
+                    <MoreOptions>
+                      <VideoHandover v={v} kind="pickup" title={t('Pick up with a video')} />
+                      <T v="small">{t(VIDEO_HOW)}</T>
+                    </MoreOptions>
+                  </>
+                )}
               </View>
             )
           ) : s.role === 'driver' && !mine ? <T v="small">{t('Your fleet manager gives out the vans at this station.')}</T> : null}

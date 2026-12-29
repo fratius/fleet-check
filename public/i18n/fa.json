@@ -212,6 +212,7 @@
  "Another driver": "راننده‌ای دیگر",
  "Another driver has this van now. Give it to {name} anyway?": "این ون الان دست راننده‌ی دیگری است. با این حال به {name} داده شود؟",
  "Another driver has this van now. Make it free anyway?": "این ون الان دست راننده‌ی دیگری است. با این حال آزاد شود؟",
+ "Another driver has this van now. Pick it up with the photos, not a video.": "این ون الان دست راننده‌ی دیگری است. آن را با عکس‌ها تحویل بگیرید، نه با ویدیو.",
  "Another driver has this van now. Take it over?": "این ون الان دست راننده‌ی دیگری است. خودتان تحویلش می‌گیرید؟",
  "Another driver picked it up with its photos. If you still have this van, tell your fleet manager.": "راننده‌ی دیگری آن را با عکس‌های خودش تحویل گرفت. اگر این ون هنوز دست شماست، به مدیر ناوگان بگویید.",
  "Anything else to remember about working with them.": "هر چیز دیگری که درباره کار با او باید به خاطر داشت.",
@@ -2162,6 +2163,7 @@
  "The km must be more than 0.": "کیلومتر باید بیشتر از ۰ باشد.",
  "The largest model. Slowest and most expensive.": "بزرگ‌ترین مدل. کندترین و گران‌ترین.",
  "The last 7 days. The ones with something to check come first: the receipt and the dashboard photo don't fit together, or a card was allowed.": "۷ روز گذشته. مواردی که چیزی برای بررسی دارند اول می‌آیند: رسید و عکس داشبورد با هم جور نیستند، یا با وجود مشکل کارت اجازه داده شده است.",
+ "The last driver didn't drop it off. Your fleet manager will be told.": "راننده‌ی قبلی آن را تحویل نداده است. به مدیر ناوگان اطلاع داده می‌شود.",
  "The last payment didn't go through. Check the card.": "آخرین پرداخت انجام نشد. کارت را بررسی کنید.",
  "The last payment didn't go through. Stripe tries the card again; check it below.": "آخرین پرداخت انجام نشد. Stripe دوباره برداشت از کارت را امتحان می‌کند؛ کارت را در پایین بررسی کنید.",
  "The latest ones in the app for your station.": "آخرین موارد در اپ برای ایستگاه شما.",
@@ -3372,6 +3374,7 @@
   "one": "{n} چراغ هشدار",
   "other": "{n} چراغ هشدار"
  },
+ "{other} didn't drop it off. {name} picked it up.": "{other} آن را تحویل نداد. {name} آن را تحویل گرفت.",
  "{pct} right": "{pct} درست",
  "{pct}% sure": "{pct}% مطمئن",
  "{person} has {van} now. Their phone doesn't have notifications on, so they'll see it, and the request for the pick-up video or photos, when they open the app.": "{van} حالا دست {person} است. اعلان‌های گوشی او روشن نیست، پس وقتی اپ را باز کند آن را، همراه با درخواست ویدیو یا عکس‌های تحویل گرفتن، می‌بیند.",
