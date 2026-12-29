@@ -1,21 +1,24 @@
 import type { ReactElement } from 'react';
-import { GestureDetector, GestureHandlerRootView, useLongPressGesture, usePanGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 
-/** Around the whole app (app/_layout.tsx): Android asks the gestures first only inside it, before any page scrolls. */
-export const GestureRoot = GestureHandlerRootView;
+import type * as Gestures from './holdgestures';
 
-// The app's own handling of touches (taps, PanResponder) goes on as if these gestures weren't there.
-const QUIET = { cancelsJSResponder: false, shouldCancelWhenOutside: false, disableReanimated: true } as const;
+// Loaded with the first page that needs it: the package for gestures is large, and no start of the app waits for it.
+let loaded: typeof Gestures | undefined;
+const gestures = () => (loaded ??= require('./holdgestures') as typeof Gestures);
 
 /**
  * While a finger is on `children` (one view), the page stays where it is: it doesn't scroll, and on an iPhone the swipe
  * that goes back a page doesn't start (since iOS 26 it starts anywhere on a page, not only at its edge). The phone
  * decides about both by itself, before the app hears of the finger, so only a gesture of the phone's own can keep them
- * out: `hold` has the finger from the moment it's down (iPhone), `pan` from its first movement and with any number of
- * fingers (Android asks it before the page). They do nothing else. In a browser it's `touch-action` (holdpage.web.tsx).
+ * out (holdgestures.tsx). In a browser it's `touch-action` (holdpage.web.tsx). The page needs HoldRoot around it.
  */
 export function HoldPage({ children }: { children: ReactElement }) {
-  const hold = useLongPressGesture({ ...QUIET, minDuration: 0, maxDistance: 100_000 });
-  const pan = usePanGesture({ ...QUIET, minDistance: 0 });
-  return <GestureDetector gesture={useSimultaneousGestures(hold, pan)}>{children}</GestureDetector>;
+  const { Hold } = gestures();
+  return <Hold>{children}</Hold>;
+}
+
+/** Around a page with a HoldPage in it, outside of what scrolls: only from there does Android ask the gesture first. */
+export function HoldRoot({ children }: { children: ReactElement }) {
+  const { Root } = gestures();
+  return <Root>{children}</Root>;
 }

@@ -202,6 +202,21 @@ jobs:
           node-version: 22
       - run: node qa/guard.mjs
 
+  # The other jobs build the web app only. What only the phone apps load (files without .web, the native packages) can be
+  # fine for the type checks and still not build (29 Dec 2026, components/holdgestures.tsx), and Deploy would be the first
+  # to notice.
+  phones:
+    name: The phone apps build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: EXPO_OFFLINE=1 npx expo export -p ios -p android --output-dir dist-phones
+
   types:
     name: Type checks
     runs-on: ubuntu-24.04

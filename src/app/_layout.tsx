@@ -8,7 +8,6 @@ import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { GestureRoot } from '@/components/holdpage';
 import { useColors } from '@/components/ui';
 import '@/lib/install';
 import { LanguageProvider } from '@/lib/lang';
@@ -65,17 +64,15 @@ export default function RootLayout() {
   useEffect(() => { keepAppShell(); }, []);
   if (!ready) return null;
   return (
-    <GestureRoot>
-      <SafeAreaProvider>
-        <ThemeProvider value={c.dark ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: c.page } } : { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: c.page } }}>
-          <StatusBar style={c.dark ? 'light' : 'dark'} />
-          <LanguageProvider>
-            <SessionProvider>
-              <Routes />
-            </SessionProvider>
-          </LanguageProvider>
-        </ThemeProvider>
-      </SafeAreaProvider>
-    </GestureRoot>
+    <SafeAreaProvider>
+      <ThemeProvider value={c.dark ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: c.page } } : { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: c.page } }}>
+        <StatusBar style={c.dark ? 'light' : 'dark'} />
+        <LanguageProvider>
+          <SessionProvider>
+            <Routes />
+          </SessionProvider>
+        </LanguageProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
