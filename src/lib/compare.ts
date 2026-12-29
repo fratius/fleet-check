@@ -1,5 +1,5 @@
-import { N_, t } from './i18n';
-import type { Check, CmpGap, CmpSummary } from './types';
+import { N_, comma, t, tp } from './i18n';
+import { approvedDamage, newDamage, type Check, type CmpGap, type CmpSummary } from './types';
 
 /**
  * The automatic damage comparison (functions/src/compare.ts): after every walk-around taken with the camera, each
@@ -41,4 +41,21 @@ export function closeupState(k: CheckLike): CloseupState {
   if (cmpDamage(k)) return 'damage';
   return k.spots.length && k.spots.every((p) => p.closeups?.length && p.verdict && p.verdict.verdict !== 'damage' && p.verdict.verdict !== 'unclear' && p.verdict.verdict !== 'skipped')
     ? 'clean' : 'sent';
+}
+
+/**
+ * What the fleet manager's finished review of a check says, in the same words on every page: "1 new damage", "1 already
+ * on the van", "No damage". Null while the review isn't finished, also after "Change the review" (product owner,
+ * 29 Dec 2026: walk-arounds went on asking for a review that was done).
+ */
+export const reviewResult = (k: Check | null | undefined) => reviewsResult(k ? [k] : []);
+/** The same for all the checks of one walk-around together (the comparison's and those started by hand). */
+export function reviewsResult(checks: Check[]): string | null {
+  const done = checks.filter((k) => k.status === 'reviewed');
+  if (!done.length) return null;
+  const count = (of: (k: Check) => unknown[]) => done.reduce((n, k) => n + of(k).length, 0);
+  const all = count(approvedDamage), fresh = count(newDamage);
+  if (!all) return t('No damage');
+  return [fresh ? tp(fresh, '{n} new damage', '{n} new damages') : '',
+    all > fresh ? tp(all - fresh, '{n} already on the van', '{n} already on the van') : ''].filter(Boolean).join(comma());
 }

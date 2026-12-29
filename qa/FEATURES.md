@@ -342,6 +342,16 @@ a decision about what the app must do, so it goes in a pull request of its own t
   close-ups are never counted as "0 damage": it says how many spots are to check, or weren't checked.
 - LIMIT 5.49 (28 Dec 2026) On the test system nothing runs on a timer: a check whose 30 minutes are up stays where it
   is. That's correct.
+- MUST 5.59 (A1, 29 Dec 2026, product owner) After "Finish review", owners and the station's fleet managers see the
+  result and "Reviewed" on the walk-around's comparison card. The result is "1 new damage", "No damage" or "1 already on
+  the van". "Possible new damage" and "Review it" are gone.
+- MUST 5.60 (A2, 29 Dec 2026) The card's button then says "See the review" and opens the finished check.
+- MUST 5.61 (A3, 29 Dec 2026) The check's row further down the walk-around page shows the same. This includes checks
+  started by hand, and the driver who took the photos sees it too.
+- MUST 5.62 (A4, 29 Dec 2026) The van page's list of walk-arounds shows the same.
+- MUST 5.63 (A5, 29 Dec 2026) After "Change the review", all three ask for a review again until it's finished.
+- MUST 5.64 (A6, 29 Dec 2026) It also works for old walk-arounds, and without signal.
+- MUST 5.65 (A7, 29 Dec 2026) Checks not reviewed yet look as before, and nothing changes in the van's damage record.
 
 ## 6. Review and the damage record
 

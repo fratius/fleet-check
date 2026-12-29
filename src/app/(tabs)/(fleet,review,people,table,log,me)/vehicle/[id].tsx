@@ -3,7 +3,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, type ScrollViewInstance } from 'react-native';
 
-import { MyHandoverCompare } from '@/components/compare';
+import { CheckPill, MyHandoverCompare } from '@/components/compare';
 import { DamageBubble, DamageList, useVanRecords } from '@/components/damage';
 import { AnywayAsk, DriverPicker, HistoryList, VanMoves, askAnyway, kmLine, sinceText, useHistory } from '@/components/history';
 import { Button, Card, Chip, ConfirmButton, Field, MoreOptions, Notice, Pill, Plate, Row, Screen, T, Tabs, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
@@ -20,6 +20,7 @@ import { HandoverWaiting, PendingChanges, useWaitingFor, Waiting } from '@/compo
 import { VIDEO_HOW, VideoHandover, VideoRow } from '@/components/video';
 import { ScanChoice } from '@/components/scanchoice';
 import { Opening, Unavailable, useOffline } from '@/components/unavailable';
+import { reviewResult, reviewsResult } from '@/lib/compare';
 import { buildDamages, openSpots, uncheckedSpots } from '@/lib/damage';
 import { CLASSES, CLS, REAR_PILL, SLIDE_BODIES, attrPills, buildFrames, makeSpec, type RearKind } from '@/lib/frames';
 import { watchDamageNotes } from '@/lib/people';
@@ -27,7 +28,7 @@ import { useFlash } from '@/lib/flash';
 import { pendingHandover, sendCall, useOutbox } from '@/lib/outbox';
 import { useSession } from '@/lib/session';
 import { AiError, ai, failText } from '@/lib/store';
-import { approvedDamage, newDamage, type DamageNote, type Vehicle } from '@/lib/types';
+import type { DamageNote, Vehicle } from '@/lib/types';
 import { saveWalk } from '@/lib/walks';
 import { capital, comma, fwd, loc, t, tp } from '@/lib/i18n';
 import { plateKey, tidyPlate, vanAlias, vanName } from '@/lib/vans';
@@ -315,18 +316,15 @@ export default function VehicleScreen() {
         {err ? <T v="hint" color={c.alert}>{err}</T> : null}
         {checks.slice(0, 6).map((k) => {
           const dmg = k.spots.filter((p) => p.verdict?.verdict === 'damage').length;
-          const approved = approvedDamage(k).length, fresh = newDamage(k).length;
           // "0 damage" would be wrong while spots are unchecked (blind test, 28 Dec 2026).
           const open = dmg ? 0 : openSpots(k);
           const unchecked = !open ? '' : k.status === 'checking' ? tp(open, '{n} spot to check', '{n} spots to check') : tp(open, '{n} spot not checked', '{n} spots not checked');
           return (
             <Pressable key={k.id} onPress={() => router.push(`/check/${k.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 4 }}>
               <Row>
-                <T v="h3" style={{ flex: 1 }}>{k.status === 'reviewed'
-                  ? (approved ? [tp(fresh, '{n} new damage', '{n} new damages'), approved > fresh ? tp(approved - fresh, '{n} already on the van', '{n} already on the van') : ''].filter(Boolean).join(comma()) : t('No damage'))
-                  : k.auto ? tp(k.spots.length, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review')
-                    : unchecked || tp(k.spots.length, '{n} spot, {dmg} damage by the AI', '{n} spots, {dmg} damage by the AI', { dmg })}</T>
-                <Pill v={k.status === 'reviewed' ? 'solid' : k.status === 'submitted' ? 'amber' : 'muted'} text={k.status === 'reviewed' ? t('Reviewed') : k.status === 'submitted' ? t('Waiting for review') : t('Close-ups pending')} />
+                <T v="h3" style={{ flex: 1 }}>{reviewResult(k) ?? (k.auto ? tp(k.spots.length, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review')
+                  : unchecked || tp(k.spots.length, '{n} spot, {dmg} damage by the AI', '{n} spots, {dmg} damage by the AI', { dmg }))}</T>
+                <CheckPill status={k.status} />
               </Row>
               <T v="hint">{capital([(k.auto ? whoDid(k.walkBy) : whoDid(k.createdBy, k.createdByName)) || '', tp(k.photos, '{n} photo', '{n} photos'), !unchecked && uncheckedSpots(k) ? tp(uncheckedSpots(k), '{n} spot not checked', '{n} spots not checked') : '', s.seesAiStats && k.pass1 ? t('found in {time}', { time: secs(k.pass1.ms) }) : '', s.seesAiStats && k.pass1 ? usd((k.pass1?.cost || 0) + (k.pass2?.cost || 0)) : '', fmtWhen(k.createdAt)].filter(Boolean).join(comma()))}</T>
             </Pressable>
@@ -346,17 +344,29 @@ export default function VehicleScreen() {
       <View style={{ gap: 8 }}>
         <T v="h2">{t('Walk-arounds')}</T>
         {!walks.length ? <T v="hint">{t('No walk-around yet. Start one above.')}</T> : null}
-        {walks.slice(0, 8).map((w) => (
+        {walks.slice(0, 8).map((w) => {
+          // What its reviewed checks found, in the words of "Damage checks" above: the comparison's and those started by
+          // hand (blind test, 29 Dec 2026, F01). "Reviewed" only when none of them still waits.
+          const its = s.staff ? recs.checks.filter((k) => k.walkId === w.id) : [];
+          const result = reviewsResult(its);
+          const status = (['submitted', 'checking'] as const).find((x) => its.some((k) => k.status === x)) || 'reviewed';
+          // The comparison's check, still to review. Not on this phone yet: nothing is said about it, rather than asking
+          // for a review that may be done.
+          const cmpK = w.cmp?.checkId ? its.find((k) => k.id === w.cmp!.checkId) : null;
+          const toReview = cmpK === null || (!!cmpK && cmpK.status !== 'reviewed');
+          return (
           <Pressable key={w.id} onPress={() => router.push(`/walk/${w.id}`)} style={{ backgroundColor: c.paper, ...frame(c), padding: 12, gap: 2 }}>
             {/* "You – 30 Nov", never a lower-case "you" starting the line (blind QA of cause 5, round 1). */}
             <T v="h3">{capital([whoDid(w.createdBy), fmtWhen(w.createdAt)].filter(Boolean).join(' – '))}</T>
             <T v="hint">{[tp(w.frames, '{taken} of {n} photo', '{taken} of {n} photos', { taken: w.taken }), w.totalMs ? mmss(w.totalMs) : '',
               w.source === 'library' ? t('from library') : tp(w.retakes, '{n} retake', '{n} retakes'),
               // The automatic comparison, for the station's staff (drivers scan; the fleet manager decides).
-              s.staff && w.cmp?.status === 'done' && w.cmp.found + w.cmp.unsure ? tp(w.cmp.found + w.cmp.unsure, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review') : '',
+              s.staff && toReview && w.cmp?.status === 'done' && w.cmp.found + w.cmp.unsure ? tp(w.cmp.found + w.cmp.unsure, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review') : '',
             ].filter(Boolean).join(comma())}</T>
+            {result ? <Row style={{ marginTop: 4 }}><T v="medium" style={{ flex: 1 }}>{result}</T><CheckPill status={status} /></Row> : null}
           </Pressable>
-        ))}
+          );
+        })}
       </View>
       )}
       </>) : null}
