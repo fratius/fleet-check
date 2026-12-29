@@ -37,7 +37,7 @@ final class DragTests: XCTestCase {
       for b in ["Open", "Allow"] where springboard.buttons[b].exists { springboard.buttons[b].tap() }
       let card = has("QUIET 5")
       if card.exists { card.tap(); _ = front.waitForExistence(timeout: 20); continue }
-      for b in ["Continue", "Close", "Dismiss", "Reload"] where app.buttons[b].exists { app.buttons[b].firstMatch.tap(); sleep(1) }
+      for b in ["Try again", "Continue", "Close", "Dismiss", "Reload"] where app.buttons[b].exists { app.buttons[b].firstMatch.tap(); sleep(1) }
       n += 1
       if n % 15 == 0 { shot("waiting") }
       sleep(2)
