@@ -413,6 +413,23 @@ a decision about what the app must do, so it goes in a pull request of its own t
   one's name and time stay.
 - MUST 6.30 (28 Dec 2026, blind test) "Undo" is there only while it brings the item back: not once a newer dashboard
   photo or typed km has replaced it, the missing photos or video have been added, or it's more than 30 days old.
+- MUST 6.29 (28 Dec 2026, blind test) Two people clearing the same item, one of them without a connection: the first
+  one's name and time stay.
+- MUST 6.30 (28 Dec 2026, blind test) "Undo" is there only while it brings the item back: not once a newer dashboard
+  photo or typed km has replaced it, the missing photos or video have been added, or it's more than 30 days old.
+- MUST 6.31 (A1, 29 Dec 2026, product owner: "While toggling on the screen where the model is the app should stay in
+  place.") With a finger on the 3D model, dragging up, down or slanted only tilts and turns the van. The page doesn't
+  scroll.
+- MUST 6.32 (A2, 29 Dec 2026, product owner) Dragging left or right on the model only turns the van. It never goes back to
+  the page before.
+- MUST 6.33 (A3, 29 Dec 2026, product owner) Outside the model, scrolling and swiping back work as before, also a swipe
+  from the very edge of the screen.
+- MUST 6.34 (A4, 29 Dec 2026, product owner) The damage dots, Front, Left, Rear, Right and Top, and zooming with two fingers
+  work as before.
+- MUST 6.35 (A5, 29 Dec 2026, product owner) That's the same in the iPhone app, the Android app and the web app.
+- LIMIT 6.36 (29 Dec 2026) To scroll past the model, the finger goes above, below or beside it. A computer's mouse wheel
+  over the model still scrolls the page. Both are meant so.
+
 
 ## 7. Refuel, wash and parts
 

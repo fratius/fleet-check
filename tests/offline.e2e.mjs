@@ -1179,12 +1179,12 @@ const modelWorld = () => (mMade ??= (async () => {
   b.set(db.doc(`users/${u.uid}`), { orgIds: [org], orgId: org, email: who.email, name: who.name });
   await b.commit();
 })());
-/** A browser that can draw in 3D without a graphics card (or `flat`: one that can't, like an old phone), signed in as Mia. */
-async function modelBrowser({ flat = false, keep = false } = {}) {
+/** A browser that can draw in 3D without a graphics card (or `flat`: one that can't, like an old phone; `touch`: a phone's), signed in as Mia. */
+async function modelBrowser({ flat = false, keep = false, touch = false } = {}) {
   await modelWorld();
   const gl = await chromium.launch({ args: flat ? ['--disable-gpu', '--disable-3d-apis'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   // (Without the offline store unless it's what is tested: it would answer from what it kept.)
-  const ctx = await gl.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', serviceWorkers: keep ? 'allow' : 'block' });
+  const ctx = await gl.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', serviceWorkers: keep ? 'allow' : 'block', ...(touch ? { hasTouch: true, isMobile: true } : null) });
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await signIn(page, M.who);
@@ -1287,6 +1287,69 @@ test('All in 3D, A1, A3: a van\'s page shows its model at once, first as a pictu
     assert.notEqual(await picture(), rear, 'and with a finger or the mouse');
     assert.deepEqual(errors, []);
   } finally { await van.update({ plate: 'QUIET 4', name: '' }); await gl.close(); }
+});
+
+/**
+ * Fingers on the screen, each dragged from `[x, y]` by `[dx, dy]`, as a phone's browser gets them: the page scrolls under
+ * them unless the app holds it (a mouse, or `touchscreen.tap`, never scrolls).
+ */
+async function drag(page, ...fingers) {
+  const cdp = await page.context().newCDPSession(page), steps = 12;
+  const at = (i) => fingers.map(([[x, y], [dx, dy]], id) => ({ id, x: x + (dx * i) / steps, y: y + (dy * i) / steps }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  for (let i = 1; i <= steps; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) }); await page.waitForTimeout(16); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await page.waitForTimeout(700);
+}
+
+test('The page stays put while a finger is on the 3D model (29 Dec 2026), A1 to A5: up, down, slanted and sideways only turn the van; outside it the page scrolls; dots, buttons and two fingers work', async () => {
+  const { gl, page, errors, canvas } = await modelBrowser({ touch: true });
+  try {
+    await visible(page, 'QUIET 5').tap();
+    await modelOn(page);
+    const here = page.url();
+    // The page's own scrolling box: the one the model is in.
+    const scroller = (to) => canvas.evaluate((el, y) => {
+      let e = el.parentElement;
+      while (e && !(/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1)) e = e.parentElement;
+      if (y != null) e.scrollTop = y;
+      return { top: Math.round(e.scrollTop), room: e.scrollHeight - e.clientHeight, zoom: window.visualViewport.scale };
+    }, to);
+    assert.ok((await scroller()).room > 300, 'there is something to scroll to');
+    const picture = async () => (await canvas.screenshot()).toString('base64');
+    /** Where on the screen a place on the model is (0 to 1 across and down). */
+    const on = async (u, v) => { const b = await canvas.boundingBox(); return [b.x + b.width * u, b.y + b.height * v]; };
+    // A1, A2: scrolled down a little, so the page could go either way.
+    for (const [way, u, v, by] of [['up', 0.5, 0.75, [0, -150]], ['down', 0.5, 0.35, [0, 150]], ['slanted', 0.3, 0.75, [70, -140]], ['to the right', 0.2, 0.5, [200, 0]], ['to the left', 0.8, 0.5, [-200, 0]]]) {
+      await scroller(60);
+      await page.waitForTimeout(300);
+      const was = await picture();
+      await drag(page, [await on(u, v), by]);
+      assert.deepEqual([way, (await scroller()).top, page.url()], [way, 60, here], 'the page stays where it is');
+      assert.notEqual(await picture(), was, `${way}: the van turns`);
+    }
+    // A3: below the model the page scrolls as ever.
+    const { y, height } = await canvas.boundingBox();
+    await drag(page, [[195, y + height + 120], [0, -150]]);
+    assert.ok((await scroller()).top > 120, `below the model it scrolls (${(await scroller()).top} px)`);
+    await scroller(0);
+    // A4: the buttons, a dot, and two fingers.
+    const turned = await picture();
+    await button(page, 'Left').tap();
+    await page.waitForTimeout(1200);
+    assert.notEqual(await picture(), turned, 'the buttons turn it');
+    const dot = page.locator('[role=button][aria-label="Damage 1"] >> visible=true').first();
+    await dot.tap();
+    await page.locator('text=/dent/i >> visible=true').first().waitFor({ timeout: 10_000 });
+    await dot.tap();
+    await page.waitForTimeout(500);
+    const small = await picture(), [cx, cy] = await on(0.5, 0.5);
+    await drag(page, [[cx - 30, cy], [-70, 0]], [[cx + 30, cy], [70, 0]]);
+    assert.notEqual(await picture(), small, 'two fingers zoom');
+    assert.deepEqual(await scroller().then(({ top, zoom }) => ({ top, zoom })), { top: 0, zoom: 1 }, 'the van, not the page');
+    assert.deepEqual(errors, []);
+  } finally { await gl.close(); }
 });
 
 /** Presses each view button and tells which picture shows, which damages have a dot there, and whether its number plate shows. */
