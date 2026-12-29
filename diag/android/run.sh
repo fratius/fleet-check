@@ -5,7 +5,7 @@ adb install -r expogo.apk
 adb shell settings put global window_animation_scale 1
 adb reverse tcp:8081 tcp:8081; adb reverse tcp:8090 tcp:8090
 (node diag/files.mjs > "$RUNNER_TEMP/files.log" 2>&1 &)
-for V in today changed; do
+for V in changed today; do
   DIR=$PWD; [ $V = today ] && DIR="$RUNNER_TEMP/base"
   setsid diag/start.sh "$DIR" > "$RUNNER_TEMP/metro-$V.log" 2>&1 &
   M=$!
@@ -22,4 +22,4 @@ for V in today changed; do
 done
 echo "=====RESULTS"; cat "$OUT/results.txt"; echo "=====END"
 for f in "$RUNNER_TEMP"/metro-*.log "$RUNNER_TEMP/files.log"; do echo "--- $f"; tail -n 12 "$f"; done
-for f in $(ls "$OUT"/*.jpg | head -14); do echo "=====JPG $(basename "${f%.jpg}") $(base64 -w0 "$f")"; done
+for f in $(ls "$OUT"/*.jpg | head -24); do echo "=====JPG $(basename "${f%.jpg}") $(base64 -w0 "$f")"; done

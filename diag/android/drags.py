@@ -35,7 +35,7 @@ def picture():
     im = d.screenshot().convert('RGB').crop((int(x + 12 * K), int(top), int(x + w - 12 * K), int(y + h - 45 * K)))
     b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
 def open_van():
-    end = time.time() + 480
+    end = time.time() + 240
     i = 0
     while time.time() < end and not front():
         if d(textContains='QUIET 5').exists: d(textContains='QUIET 5').click(); time.sleep(5); continue
@@ -43,6 +43,10 @@ def open_van():
             if d(text=t).exists: d(text=t).click(); time.sleep(1)
         if d(text='Open DevTools').exists or d(text='Toggle element inspector').exists: d.press('back'); time.sleep(3); continue
         i += 1
+        if i % 4 == 2:
+            for q in (dict(text='Fleet'), dict(description='Fleet')):
+                e = d(**q)
+                if e.exists and e.info['bounds']['top'] > H - 130 * K: e.click(); time.sleep(3); break
         if i % 20 == 0: shot('waiting'); print('in front:', d.app_current(), flush=True)
         if d.app_current().get('package') != 'host.exp.exponent' and i % 10 == 0:
             d.shell('am start -a android.intent.action.VIEW -d exp://127.0.0.1:8081 host.exp.exponent')
