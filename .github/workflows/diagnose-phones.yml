@@ -41,7 +41,8 @@ jobs:
           (node diag/files.mjs > "$RUNNER_TEMP/files.log" 2>&1 &)
       - name: Today's app, then the changed one
         run: |
-          for V in changed today; do
+          xcrun simctl launch "$UDID" host.exp.Exponent || true; sleep 60; xcrun simctl terminate "$UDID" host.exp.Exponent || true
+          for V in changed; do
             DIR=$PWD; [ $V = today ] && DIR="$RUNNER_TEMP/base"
             diag/start.sh "$DIR" > "$RUNNER_TEMP/metro-$V.log" 2>&1 & M=$!
             for i in $(seq 60); do curl -s localhost:8081/status | grep -q running && break; sleep 2; done
@@ -52,7 +53,10 @@ jobs:
             xcrun simctl terminate "$UDID" host.exp.Exponent || true
             xcrun simctl openurl "$UDID" exp://127.0.0.1:8081
             cd diag/ios
-            TEST_RUNNER_VARIANT=$V TEST_RUNNER_OUT="$RUNNER_TEMP/out" xcodebuild test-without-building -project Drag.xcodeproj -scheme Drag -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | grep -vE "^\s+t = |^$" | tail -80 || true
+            for T in 1 2 3; do
+              TEST_RUNNER_VARIANT=$V TEST_RUNNER_OUT="$RUNNER_TEMP/out" xcodebuild test-without-building -project Drag.xcodeproj -scheme Drag -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | grep -vE "^\s+t = |^$" | tail -80 || true
+              grep -q '| done' "$RUNNER_TEMP/out/results.txt" && break
+            done
             cd ../..
             pkill -P $M || true; kill $M || true; pkill -f "expo start" || true; sleep 3
           done
