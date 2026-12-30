@@ -3871,6 +3871,12 @@ test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off
   // What Off and On are drawn like: the chosen one is the dark half (the web page says no aria-checked for it).
   const halves = () => Promise.all(['Off', 'On'].map((x) => switchRow().getByRole('radio', { name: x, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor)));
   const gone = (p, what) => until(async () => (await choose(p).count()) === 0 || null, 30_000, what);
+  const switchShown = (p) => switchRow().waitFor({ timeout: 30_000 }).catch(async (e) => {
+    const me = (await db.doc(`users/${cr.uid}`).get()).data();
+    const seen = await p.locator('[aria-label="Test photos"]').evaluateAll((els) => els.map((x) => `${x.getAttribute('role')} ${Math.round(x.getBoundingClientRect().width)}x${Math.round(x.getBoundingClientRect().height)}${x.closest('[aria-hidden="true"]') ? ' hidden' : ''}`));
+    const text = (await p.locator('body').innerText()).replace(/\s+/g, ' ');
+    throw new Error(`No "Test photos" switch at ${p.url()}. Open company on the profile: ${me.orgId}. Labelled: ${JSON.stringify(seen)}. The page ends: ${text.slice(-900)}\n${e.message}`);
+  });
 
   // Another owner of the demo company, not the app creator: no switch (A1). Their phone stays open on a damage
   // check's close-ups, to see the button come and go there without loading again.
@@ -3886,14 +3892,9 @@ test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   try {
-    // A real company: no switch, even for the app creator (A1).
-    await openCompany(page, 'Photo real DSP');
-    await accountTab(page);
-    assert.equal(await switchRow().count(), 0);
-    await openCompany(page, 'Photo demo DSP');
     // The demo company: the switch, off (A1); no "Choose photo" on any step (A4).
     await accountTab(page);
-    await switchRow().waitFor({ timeout: 30_000 });
+    await switchShown(page);
     const [offAtFirst, onAtFirst] = await halves();
     assert.notEqual(offAtFirst, onAtFirst);
     await page.goto(`${URL0}/scan/${VAN_T}`);
@@ -3944,6 +3945,13 @@ test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off
     await switchRow().getByRole('radio', { name: 'Off', exact: true }).click();
     await until(async () => (await db.doc(`orgs/${ORG_T}`).get()).data().testPhotos === false, 30_000, 'test photos off');
     await gone(other.page, 'the button to go on the other phone');
+    // A real company: no switch, even for the app creator (A1); back in the demo company it is there again.
+    await openCompany(page, 'Photo real DSP');
+    await accountTab(page);
+    assert.equal(await switchRow().count(), 0);
+    await openCompany(page, 'Photo demo DSP');
+    await accountTab(page);
+    await switchShown(page);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); await other.ctx.close(); }
 });
