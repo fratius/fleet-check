@@ -157,6 +157,8 @@ a decision about what the app must do, so it goes in a pull request of its own t
   driver can't pick up or drop off a van themselves.
 - MUST 4.2 **Pick-up and drop-off need proof**: the full walk-around photo set (every photo, none skipped, taken with
   the camera) or one video of 8 seconds to 5 minutes. No proof, no handover. The same proof can't be used twice.
+  The one exception, for testing (changed 30 Dec 2026, product owner): in a demo company, while the app creator has
+  "Test photos" on, the photos may be chosen from the phone or computer instead, and are marked as chosen.
 - MUST 4.3 A driver who has a van drops it off before picking up another.
 - SHOULD 4.4 (changed 28 Dec 2026, product owner) A van another driver still has can be picked up by the next driver;
   the other driver's handover ends as taken over.
@@ -222,7 +224,7 @@ a decision about what the app must do, so it goes in a pull request of its own t
   photo by photo (each photo with the newest earlier photo of the same view of that van). Nobody has to start it.
   The van's first walk-around has nothing to compare with, and the walk-around says so; in a demo company the made-up
   walk-arounds don't count, so a van's first real walk-around there is a start too. Photos from the library and
-  video handovers aren't compared.
+  video handovers aren't compared. Chosen test photos in a demo company (MUST 4.2) are compared like camera photos.
 - MUST 5.7 What the comparison finds is only a suggestion: it appears in Review as a damage check for the station's
   fleet managers and owners, with the same part of the van before and after for each spot, and nothing goes on the
   van's record until a fleet manager or owner approves it.
@@ -251,8 +253,9 @@ a decision about what the app must do, so it goes in a pull request of its own t
   such, and the driver is told.
 - MUST 5.19 Only the driver who took the photos, and the station's fleet managers and owners, can add close-ups to
   them. A driver never approves or rejects damage.
-- MUST 5.20 Video handovers and library photos aren't compared; any other walk-around (not a pick-up or drop-off)
-  goes straight to the manager, and its driver isn't asked for anything. Drivers never see another driver's name.
+- MUST 5.20 Video handovers and library photos aren't compared (chosen test photos are, MUST 4.2); any other
+  walk-around (not a pick-up or drop-off) goes straight to the manager, and its driver isn't asked for anything.
+  Drivers never see another driver's name.
 - LIMIT 5.21 On the test system the made-up AI says every close-up shows damage, unless the van's name has the word
   SPOTLESS in it. That's correct.
 - LIMIT 5.22 On the test system the made-up comparison finds nothing new when the van's number plate has the word
