@@ -435,7 +435,7 @@ export const ai = {
   deleteAccount: call<Record<string, never>, { ok: boolean; closed: string[] }>('deleteAccount', 310000),
   /** Refuel, wash and parts, step by step (one function, so it stays warm between the steps). */
   buy: {
-    start: call<{ orgId: string; action: 'start'; kind: BuyKind; vehicleId: string; path: string }, { id: string; needsCard: boolean; lastKm: number | null }>('purchase', 60000),
+    start: call<{ orgId: string; action: 'start'; kind: BuyKind; vehicleId: string; path: string; chosen?: boolean }, { id: string; needsCard: boolean; lastKm: number | null }>('purchase', 60000),
     dash: call<{ orgId: string; action: 'dash'; id: string }, { values: DashValues | null; readable: boolean; confidence: number | null; issue: string | null }>('purchase', 130000),
     card: call<{ orgId: string; action: 'card'; id: string; path?: string; missing?: boolean }, CardAnswer>('purchase', 130000),
     decide: call<{ orgId: string; action: 'decide'; id: string; allow: boolean; note: string }, { ok: boolean; notified: number }>('purchase', 40000),

@@ -2906,7 +2906,7 @@ type BuyStatus = 'open' | 'waiting' | 'refused' | 'done' | 'cancelled';
 interface BuyDoc {
   kind: BuyKind; status: BuyStatus; vehicleId: string; vehicleName: string; plate: string | null; stationId: string | null;
   vanFuel: string | null; tankL: number | null; by: string; byName: string; role: Role; notTheirVan: boolean;
-  dash: { path: string; at: number; ai: ReturnType<typeof dashValues> | null; confidence: number | null; readable: boolean; issue: string | null; done: boolean };
+  dash: { path: string; at: number; ai: ReturnType<typeof dashValues> | null; confidence: number | null; readable: boolean; issue: string | null; done: boolean; chosen?: boolean };
   lastKm: number | null;
   card: { needed: boolean; expected: string | null; result: 'match' | 'mismatch' | 'unclear' | 'missing' | null; read: Omit<CardRead, 'confidence' | 'issue' | 'isCard'> | null; tries: number; why: string | null; expired: boolean | null; at: number | null;
     whyT?: string; whyV?: Record<string, string | number>; /** The last card photo checked (deleted; its name answers a repeat). */ photo?: string };
@@ -2964,6 +2964,8 @@ async function buyStart(who: Who, org: R, d: Record<string, unknown>) {
   const vehicleId = String(d.vehicleId || '');
   if (!ID.test(vehicleId)) throw fail('invalid-argument', 'Unknown van.');
   const path = checkPath(d.path, buyPath(who));
+  const chosen = d.chosen === true;
+  if (chosen) await needTestPhotos(who.orgId);
   const van = (await org.collection('vehicles').doc(vehicleId).get()).data() as VanDoc | undefined;
   if (!van) throw fail('not-found', 'Unknown van.');
   needStation(who, van.stationId);
@@ -2994,7 +2996,7 @@ async function buyStart(who: Who, org: R, d: Record<string, unknown>) {
 
   // The photo must be there; the AI reads it in a second call (dash) while the driver already takes the card photo.
   try { await bucket().file(path).getMetadata(); } catch { throw fail('not-found', 'The dashboard photo is missing. Take it again.'); }
-  const dash: BuyDoc['dash'] = { path, at: now, ai: null, confidence: null, readable: false, issue: null, done: false };
+  const dash: BuyDoc['dash'] = { path, at: now, ai: null, confidence: null, readable: false, issue: null, done: false, ...(chosen ? { chosen: true } : {}) };
   const doc: BuyDoc & Record<string, unknown> = {
     kind, status: 'open', vehicleId, vehicleName: vanName(van), plate: van.plate || null, stationId: van.stationId || null, model: modelOf(van),
     vanFuel: van.fuel || null, tankL: van.tankL ?? null, by: who.uid, byName: who.name, role: who.role,
@@ -3232,7 +3234,7 @@ async function buyFinish(who: Who, org: R, d: Record<string, unknown>) {
     if (van) noteDash(tx, vref, van, {
       km, fuelPct: p.kind === 'fuel' ? afterRefuel(vals.fuelPct, vals.litres, p.tankL) : read?.fuelPct ?? null,
       batteryPct: read?.batteryPct ?? null, rangeKm: p.kind === 'fuel' ? null : read?.rangeKm ?? null, warnings: read?.warnings || [],
-      at: p.dash.at, by: p.by, from: p.kind,
+      at: p.dash.at, by: p.by, from: p.kind, ...(p.dash.chosen ? { chosen: true } : {}),
     });
   });
   const bosses = await bossesOf(who.orgId, p.stationId, p.kind, who.uid);

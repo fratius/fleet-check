@@ -412,7 +412,7 @@ export interface Purchase {
   by: string; byName: string; role: Role;
   /** Who had the van, by account id (the buyer reads this record; the name only on older ones). */
   vanDriverId: string | null; vanDriverName?: string | null; notTheirVan: boolean;
-  dash: { path: string; at: number; ai: DashValues | null; confidence: number | null; readable: boolean; issue: string | null; done: boolean };
+  dash: { path: string; at: number; ai: DashValues | null; confidence: number | null; readable: boolean; issue: string | null; done: boolean; chosen?: boolean };
   lastKm: number | null;
   card: {
     needed: boolean; expected: string | null; result: 'match' | 'mismatch' | 'unclear' | 'missing' | null;
