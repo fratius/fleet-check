@@ -3949,11 +3949,19 @@ test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off
     await until(async () => (await db.doc(`orgs/${ORG_T}`).get()).data().testPhotos === false, 30_000, 'test photos off');
     await gone(other.page, 'the button to go on the other phone');
     // A real company: no switch, even for the app creator (A1); back in the demo company it is there again.
-    await openCompany(page, 'Photo real DSP');
-    await accountTab(page);
+    // (Not openCompany: the app creator's account lists every company twice, "Your companies" and "All companies",
+    // so counting the name can't say which one is open. The company card does.)
+    const openAsCreator = async (name) => {
+      await accountTab(page);
+      await page.locator(`text="${name}" >> visible=true`).first().click();
+      await until(async () => {
+        await accountTab(page);
+        return new RegExp(`Company\\s+${name}`, 'i').test(await page.locator('body').innerText()) || null;
+      }, 90_000, `${name} to open`);
+    };
+    await openAsCreator('Photo real DSP');
     assert.equal(await switchRow().count(), 0);
-    await openCompany(page, 'Photo demo DSP');
-    await accountTab(page);
+    await openAsCreator('Photo demo DSP');
     await switchShown(page);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); await other.ctx.close(); }
