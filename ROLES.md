@@ -274,6 +274,11 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
   only (marked `handover` on the walk-around by the server); **or one video** walking around the van, recorded by
   that driver, 8 seconds to 5 minutes long, recorded and uploaded in the last two hours, used once. The server
   checks it (`pickUpVan`, `dropOffVan`) before anything changes. A drop-off always needs one of the two.
+- **One exception, for testing** (product owner, 2026-12-30): in a demo company, while the app creator has "Test
+  photos" switched on, walk-around, dashboard and close-up photos may also be chosen from the phone or computer.
+  They're marked "Chosen photos" and count like camera photos, as handover proof and in the automatic comparison.
+  The switch starts off, exists only in demo companies and only the app creator turns it. Anywhere else the server
+  refuses photos marked as chosen.
 - **The drop-off is done the way of the pick-up** (product owner, 2026-12-23): a driver drops off only once the
   pick-up has photos or a video, then photos after photos and a video after a video (`needSameWay` in `dropOffVan`).
   The server notes the way on the van the driver reads (`assignedTo.pickup`), also when staff add the pick-up proof
@@ -418,7 +423,8 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
   (`compareOnWalk`, functions/src/compare.ts); nobody starts it. Photos from the library and video handovers aren't
   compared (a video has no frames: the next photo walk-around is compared with the last photos before it, and the
   damage log names every driver who had the van in between). The van's first walk-around has nothing to compare
-  with: it is the start.
+  with: it is the start. Chosen test photos in a demo company (see the exception under pick-up and drop-off) are
+  compared like camera photos.
 - **Haiku looks at every pair, Opus at what Haiku marks or isn't sure about**, with close crops of the spot from the
   full-size photos. Both are told to look only at the van, not at what is around it. The models are fixed (not the
   company's model setting).
