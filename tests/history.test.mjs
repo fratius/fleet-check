@@ -1917,6 +1917,9 @@ test('A3, A4: chosen photos are a drop-off and pick-up proof only while the demo
     await uploadBytes(ref(alex.st, p), jpeg(), { contentType: 'image/jpeg' });
     return p;
   };
+  // The demo's driver has one waiting for the manager: no second one until that's answered or cancelled.
+  const waiting = await getDocs(query(collection(me.db, 'orgs', orgId, 'purchases'), where('by', '==', alex.uid), where('status', '==', 'waiting')));
+  for (const d of waiting.docs) await me.call('purchase', { orgId, action: 'cancel', id: d.id });
   const start = { orgId, action: 'start', kind: 'wash', vehicleId: van.id, path: await buyShot('chosendash'), chosen: true };
   await on(false);
   await refused('purchase', start);
