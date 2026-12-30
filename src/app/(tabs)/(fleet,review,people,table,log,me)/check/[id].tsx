@@ -362,8 +362,8 @@ function CheckView({ id }: { id: string }) {
         ? t('Nobody took close-ups within 30 minutes, so this check came without them. Decide from the before and after photos.')
         : t('The 30 minutes for close-ups were up, so this check came with only the close-ups taken.')} /> : null}
       {s.seesAiStats ? <CostPanel k={k} auto={auto} /> : null}
-      {shoots && n > 0 && !checked ? <Button v="primary" wide title={tp(n, 'Take close-ups of {n} spot', 'Take close-ups of {n} spots')} onPress={() => { setI(0); setPhase('capture'); }} /> : null}
-      {shoots && n > 0 && checked && open > 0 ? <Button title={t('Take more close-ups')} onPress={() => { setI(Math.max(0, k.spots.findIndex((p) => !p.verdict || p.verdict.verdict === 'unclear' || p.verdict.verdict === 'skipped'))); setPhase('capture'); }} /> : null}
+      {shoots && n > 0 && !checked ? <Button v="primary" wide title={tp(n, 'Take close-ups of {n} spot', 'Take close-ups of {n} spots')} onPress={() => { setErr(null); setI(0); setPhase('capture'); }} /> : null}
+      {shoots && n > 0 && checked && open > 0 ? <Button title={t('Take more close-ups')} onPress={() => { setErr(null); setI(Math.max(0, k.spots.findIndex((p) => !p.verdict || p.verdict.verdict === 'unclear' || p.verdict.verdict === 'skipped'))); setPhase('capture'); }} /> : null}
       {err ? <T v="hint" color={c.alert}>{err}</T> : null}
       {k.missedNote && status !== 'checking' ? <Notice text={t('Note from {name}: {note}', { name: by || t('the driver'), note: k.missedNote })} /> : null}
       {k.spots.map((p, j) => {
