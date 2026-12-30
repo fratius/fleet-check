@@ -1901,6 +1901,15 @@ test('A3, A4: chosen photos are a drop-off and pick-up proof only while the demo
   const plate = (await getDoc(doc(me.db, 'orgs', orgId, 'vehicles', van.id))).data().plate;
   await alex.call('pickUpVan', { orgId, vehicleId: van.id, plate, walkId: await photos(alex, orgId, van, { chosen: true, real: true }) });
   assert.equal((await getDoc(doc(me.db, 'orgs', orgId, 'vehicles', van.id))).data().assignedTo.driverId, alex.uid);
+  // A dashboard reading from a chosen photo: the reading, the tour's end of it and the van's card say so.
+  const dash = `orgs/${orgId}/dash/${alex.uid}/chosen.jpg`;
+  await uploadBytes(ref(alex.st, dash), jpeg(), { contentType: 'image/jpeg' });
+  const read = await alex.call('readDashboard', { orgId, vehicleId: van.id, path: dash, chosen: true });
+  const saved = await alex.call('saveReading', { orgId, readId: read.readId, values: { odometerKm: 450_000, fuelPct: 50, batteryPct: null, rangeKm: null, warnings: [] }, refuel: null, sure: true, typed: true });
+  const record = async (...path) => (await getDoc(doc(me.db, 'orgs', orgId, ...path))).data();
+  assert.equal((await record('readings', saved.readingId)).chosen, true);
+  assert.equal((await record('tours', saved.tourId))[saved.role === 'start' ? 'start' : 'end'].chosen, true);
+  assert.equal((await record('vehicles', van.id)).dash.chosen, true);
   await me.call('deleteDemoCompany', { orgId });
 });
 
