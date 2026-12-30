@@ -3931,7 +3931,10 @@ test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off
     const buffer = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#8a8f98' } }).jpeg().toBuffer();
     const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 30_000 }), choose(page).first().click()]);
     await chooser.setFiles({ name: 'front.jpg', mimeType: 'image/jpeg', buffer });
-    await page.locator('[role=button] >> text=/^(Use photo|Use anyway)$/ >> visible=true').first().click({ timeout: 30_000 });
+    // The plain grey picture is flagged as blurred, and the two buttons swap places when the check is done: a click
+    // made before that can land on "Retake".
+    await button(page, 'Use anyway').click({ timeout: 30_000 });
+    await visible(page, 'frame 2 of').waitFor({ timeout: 10_000 });
     await button(page, 'Close').click();
     await button(page, 'Save 1 photo').click({ timeout: 10_000 });
     const saved = await until(async () => (await db.collection(`orgs/${ORG_T}/walkarounds`).where('vehicleId', '==', VAN_T).get()).docs.find((d) => d.id !== 'tpW0'), 60_000, 'the walk-around');
