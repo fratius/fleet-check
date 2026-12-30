@@ -368,18 +368,18 @@ export default function ScanScreen() {
           if (turned) { const up = await upright(shot.uri); dropTemp(shot.uri); shot = up; }
         } catch (e) { dropTemp(p.uri); setCamErr(whyFailed(e)); setCamDetail(failDetail(e)); return; }
         dropTemp(p.uri);
-        review({ ...shot, turned });
+        setCamErr(null); setCamDetail(null);
+        setPending({ ...shot, turned }); setPhase('review');
+        measure(shot.uri);
       }
     } catch { setCamErr(t('Couldn\'t take the photo. Try again.')); }
     finally { setBusyShot(false); }
   };
-  /** The photo just taken or chosen, on the screen to use or retake, while its check runs. */
-  const review = (next: NonNullable<typeof pending>) => {
-    setCamErr(null); setCamDetail(null);
-    setPending(next); setPhase('review');
+  /** The photo check of the photo under review (lib/quality.ts), which runs while it's looked at. */
+  const measure = (uri: string) => {
     const seq = ++checkSeq.current;
     setQuality('checking');
-    checkPhoto(next.uri).then((q) => { if (seq === checkSeq.current) setQuality(q); });
+    checkPhoto(uri).then((q) => { if (seq === checkSeq.current) setQuality(q); });
   };
   // Test photos (ROLES.md): a photo from the phone or computer instead of the camera's, kept and sent the same way.
   const choose = async () => {
@@ -390,7 +390,9 @@ export default function ScanScreen() {
       if (!p) return;
       const shot = await prepare(p.uri, p.w, p.h);
       dropTemp(p.uri);
-      review({ ...shot, turned: false, chosen: true });
+      setCamErr(null); setCamDetail(null);
+      setPending({ ...shot, turned: false, chosen: true }); setPhase('review');
+      measure(shot.uri);
     } catch (e) {
       console.warn('A chosen photo failed:', e);
       setCamErr(String((e as { code?: unknown } | null)?.code || '').startsWith('photo/') ? whyFailed(e) : t('Couldn\'t open the photo.'));
