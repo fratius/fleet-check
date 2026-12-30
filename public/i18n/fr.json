@@ -406,7 +406,7 @@
  "Choose whether drivers see it.": "Choisissez si les chauffeurs le voient.",
  "Choose your station.": "Choisissez votre station.",
  "Chosen photos": "Photos choisies",
- "Chosen photos are only for testing in the demo company.": "Les photos choisies servent uniquement aux tests dans l’entreprise de démo.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "Les photos choisies ne fonctionnent que dans l’entreprise de démo, tant que « Photos de test » est activé.",
  "Classes": "Catégories",
  "Clear search": "Effacer la recherche",
  "Cleared": "Traités",

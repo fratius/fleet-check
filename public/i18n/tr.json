@@ -394,7 +394,7 @@
  "Choose whether drivers see it.": "Sürücülerin görüp görmeyeceğini seçin.",
  "Choose your station.": "Kendi istasyonunuzu seçin.",
  "Chosen photos": "Seçilen fotoğraflar",
- "Chosen photos are only for testing in the demo company.": "Seçilen fotoğraflar yalnızca demo şirkette test içindir.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "Seçilen fotoğraflar yalnızca demo şirkette ve \"Test fotoğrafları\" açıkken çalışır.",
  "Classes": "Sınıflar",
  "Clear search": "Aramayı temizle",
  "Cleared": "Halledilenler",

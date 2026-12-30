@@ -1675,7 +1675,7 @@ async function selfService(tx: FirebaseFirestore.Transaction, who: Who, vehicleI
 /** Photos chosen from the phone instead of taken: only in a demo company while the app creator has test photos on (ROLES.md). */
 async function needTestPhotos(orgId: string) {
   const o = (await db().doc(`orgs/${orgId}`).get()).data();
-  if (o?.demo !== true || o.testPhotos !== true) throw fail('failed-precondition', 'Chosen photos are only for testing in the demo company.');
+  if (o?.demo !== true || o.testPhotos !== true) throw fail('failed-precondition', 'Chosen photos only work in the demo company while "Test photos" is on.');
 }
 
 // A pick-up or drop-off needs a full walk-around of that van, taken with the camera by this person just now:
@@ -2447,7 +2447,7 @@ export const saveReading = onCallOnce('saveReading', { timeoutSeconds: 30 }, asy
     const now = Date.now();
     const reading = org.collection('readings').doc();
     // Who took the photo by account id only: it may end another driver's tour, which that driver reads (names.ts).
-    const point: TourEnd = { readingId: reading.id, at: now, km, fuelPct, batteryPct, by: who.uid };
+    const point: TourEnd = { readingId: reading.id, at: now, km, fuelPct, batteryPct, by: who.uid, ...(rd.chosen ? { chosen: true } : {}) };
     const facts = { fuel: van.fuel || null, tankL: van.tankL ?? null, batteryKwh: van.batteryKwh ?? null };
     let ended: (TourDoc & { id: string }) | null = null;
     for (const e of plan.ends) {
@@ -2488,7 +2488,7 @@ export const saveReading = onCallOnce('saveReading', { timeoutSeconds: 30 }, asy
     if (!det.exists) tx.set(detRef, { stationId: van.stationId || null, createdAt: now, odometerKm: km, odometerAt: today, updatedAt: now, updatedByName: who.name });
     else if (!lower && Number(det.data()?.odometerKm ?? -1) <= km) tx.update(detRef, { odometerKm: km, odometerAt: today });
     // On the van for everyone at the station (km, levels, warning lights), and the km of whoever has it.
-    noteDash(tx, org.collection('vehicles').doc(rd.vehicleId), van, { km, fuelPct, batteryPct, rangeKm, warnings, at: now, by: who.uid, from: 'tour' });
+    noteDash(tx, org.collection('vehicles').doc(rd.vehicleId), van, { km, fuelPct, batteryPct, rangeKm, warnings, at: now, by: who.uid, from: 'tour', ...(rd.chosen ? { chosen: true } : {}) });
     // The managers' flag (Review), with both numbers, by account id only (drivers read the van, names.ts).
     if (lower) tx.update(org.collection('vehicles').doc(rd.vehicleId), { kmLower: { typed: odometerKm, kept: km, at: now, by: who.uid } });
     return { readingId: reading.id, tourId: started?.id || ended?.id || null, role, tour: ended || started, kmKept: lower ? km : null,

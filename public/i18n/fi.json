@@ -394,7 +394,7 @@
  "Choose whether drivers see it.": "Valitse, näkevätkö kuljettajat sen.",
  "Choose your station.": "Valitse oma asemasi.",
  "Chosen photos": "Valitut kuvat",
- "Chosen photos are only for testing in the demo company.": "Valitut kuvat ovat vain testaukseen demoyrityksessä.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "Valitut kuvat toimivat vain demoyrityksessä, kun ”Testikuvat” on päällä.",
  "Classes": "Luokat",
  "Clear search": "Tyhjennä haku",
  "Cleared": "Kuitatut",

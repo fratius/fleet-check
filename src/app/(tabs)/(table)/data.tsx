@@ -91,7 +91,7 @@ export default function DataScreen() {
   // As names are matched everywhere: "yilmaz" finds Yılmaz (blind QA of cause 4, round 1).
   const match = (x: string) => !q.trim() || textMatches(x, q);
   const dCols = driverCols(c, multi && !station, s.stationName);
-  const tCols = tourCols(c, multi && !station, s.stationName, s.vanName);
+  const tCols = tourCols(c, multi && !station, s.stationName, s.vanName, tours.some((x) => x.start.chosen || x.end?.chosen));
   const vCols = vanCols(c, multi && !station, s.stationName, owner);
   const dRows = sortRows(drivers.filter((r) => match(r.name)), dCols, sorts.drivers);
   const tRows = sortRows(tours.filter((x) => match(`${x.driverName} ${s.vanName(x)} ${x.vehicleName} ${x.plate}`)), tCols, sorts.tours);
@@ -261,7 +261,7 @@ function driverCols(c: C, station: boolean, stationName: (id: string | null) => 
   return cols;
 }
 
-function tourCols(c: C, station: boolean, stationName: (id: string | null) => string, vn: Session['vanName']): Col<Tour>[] {
+function tourCols(c: C, station: boolean, stationName: (id: string | null) => string, vn: Session['vanName'], chosen: boolean): Col<Tour>[] {
   const s = { vanName: vn };
   const ended = (r: Tour) => (isOpen(r) ? t('On tour') : r.endedHow === 'photo' ? t('Photo') : r.endedHow === 'next' ? t('Estimated') : t('None'));
   const cols: Col<Tour>[] = [
@@ -282,6 +282,8 @@ function tourCols(c: C, station: boolean, stationName: (id: string | null) => st
   ];
   const order = ['driver', 'date', 'van', 'km', 'per100', 'used', 'refuel', 'endPhoto', 'warnings', 'hours', 'end', 'startKm'];
   cols.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  // Only a demo company with test photos has any (ROLES.md).
+  if (chosen) cols.splice(2, 0, { key: 'chosen', label: t('Chosen photos'), width: 116, align: 'left', get: (r) => (r.start.chosen || r.end?.chosen ? t('yes') : '') });
   if (station) cols.push({ key: 'station', label: t('Station'), width: 110, align: 'left', get: (r) => stationName(r.stationId) });
   return cols;
 }

@@ -382,7 +382,7 @@
  "Choose whether drivers see it.": "Chọn tài xế có thấy hay không.",
  "Choose your station.": "Hãy chọn trạm của bạn.",
  "Chosen photos": "Ảnh đã chọn",
- "Chosen photos are only for testing in the demo company.": "Ảnh đã chọn chỉ dùng để thử nghiệm trong công ty demo.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "Ảnh đã chọn chỉ dùng được trong công ty demo khi đang bật “Ảnh thử nghiệm”.",
  "Classes": "Hạng bằng",
  "Clear search": "Xóa tìm kiếm",
  "Cleared": "Đã xử lý",

@@ -394,7 +394,7 @@
  "Choose whether drivers see it.": "Válaszd ki, látják-e a sofőrök.",
  "Choose your station.": "A saját állomásodat válaszd.",
  "Chosen photos": "Kiválasztott fotók",
- "Chosen photos are only for testing in the demo company.": "A kiválasztott fotók csak a demócégben, tesztelésre valók.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "A kiválasztott fotók csak a demócégben működnek, amíg a „Tesztfotók” be van kapcsolva.",
  "Classes": "Kategóriák",
  "Clear search": "Keresés törlése",
  "Cleared": "Elintézve",

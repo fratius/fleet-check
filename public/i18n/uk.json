@@ -418,7 +418,7 @@
  "Choose whether drivers see it.": "Виберіть, чи бачать його водії.",
  "Choose your station.": "Виберіть свою станцію.",
  "Chosen photos": "Вибрані фото",
- "Chosen photos are only for testing in the demo company.": "Вибрані фото потрібні лише для перевірки в демо-компанії.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "Вибрані фото працюють лише в демо-компанії, поки ввімкнено «Тестові фото».",
  "Classes": "Категорії",
  "Clear search": "Очистити пошук",
  "Cleared": "Опрацьовано",

@@ -442,7 +442,7 @@
  "Choose whether drivers see it.": "اختر ما إذا كان السائقون يرونه.",
  "Choose your station.": "اختر محطتك.",
  "Chosen photos": "صور مختارة",
- "Chosen photos are only for testing in the demo company.": "الصور المختارة مخصّصة للاختبار في الشركة التجريبية فقط.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "الصور المختارة تعمل فقط في الشركة التجريبية أثناء تشغيل «صور الاختبار».",
  "Classes": "الفئات",
  "Clear search": "مسح البحث",
  "Cleared": "تمت معالجتها",

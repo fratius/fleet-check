@@ -394,7 +394,7 @@
  "Choose whether drivers see it.": "Vali, kas autojuhid näevad seda.",
  "Choose your station.": "Vali oma jaam.",
  "Chosen photos": "Valitud fotod",
- "Chosen photos are only for testing in the demo company.": "Valitud fotod on ainult demoettevõttes testimiseks.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "Valitud fotod toimivad ainult demoettevõttes ja ainult siis, kui „Testfotod“ on sees.",
  "Classes": "Kategooriad",
  "Clear search": "Tühjenda otsing",
  "Cleared": "Lahendatud",

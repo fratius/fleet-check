@@ -418,7 +418,7 @@
  "Choose whether drivers see it.": "Pasirinkite, ar vairuotojai jį mato.",
  "Choose your station.": "Pasirinkite savo stotį.",
  "Chosen photos": "Pasirinktos nuotraukos",
- "Chosen photos are only for testing in the demo company.": "Pasirinktos nuotraukos skirtos tik bandymams demonstracinėje įmonėje.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "Pasirinktos nuotraukos veikia tik demonstracinėje įmonėje, kol įjungta parinktis „Bandomosios nuotraukos“.",
  "Classes": "Kategorijos",
  "Clear search": "Išvalyti paiešką",
  "Cleared": "Sutvarkyta",

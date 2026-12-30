@@ -37,6 +37,8 @@ export interface Damage {
   aiReason: string | null;
   /** Added by the manager in the review (the AI didn't mark it). */
   manual: boolean;
+  /** Shown by photos that were chosen from the phone, not taken (test photos). */
+  chosen: boolean;
   first: Sighting;
   later: Sighting[];
   /** When the photos that show it were taken. */
@@ -158,7 +160,7 @@ export function buildDamages(v: Vehicle, checks: Check[], walks: Walkaround[]): 
       afterPhoto = photoForPos(sp, afterWalk, pos);
     }
     items.set(key, {
-      key, no: 0, panel, manual: !p,
+      key, no: 0, panel, manual: !p, chosen: !!(p?.chosen || afterWalk?.chosen || beforeWalk?.chosen),
       type: (p?.verdict?.verdict === 'damage' && p.verdict.type) || p?.type || m?.type || N_('damage'),
       sizeCm: p ? p.verdict?.sizeCm ?? p.sizeCm : null,
       severity: p?.verdict?.severity || null,

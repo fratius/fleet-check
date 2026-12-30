@@ -418,7 +418,7 @@
  "Choose whether drivers see it.": "Izberite, ali ga vozniki vidijo.",
  "Choose your station.": "Izberite svojo postajo.",
  "Chosen photos": "Izbrane fotografije",
- "Chosen photos are only for testing in the demo company.": "Izbrane fotografije so samo za preizkušanje v demo podjetju.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "Izbrane fotografije delujejo samo v demo podjetju, dokler je vklopljena možnost »Testne fotografije«.",
  "Classes": "Kategorije",
  "Clear search": "Počisti iskanje",
  "Cleared": "Urejeno",

@@ -294,6 +294,8 @@ export interface VanDash {
   km: number; fuelPct: number | null; batteryPct: number | null; rangeKm: number | null; warnings: string[];
   /** byName: older records only (drivers read the van; lib/names.ts). */
   at: number; by: string; byName?: string; from: 'tour' | 'fuel' | 'wash' | 'parts';
+  /** The photo was chosen from the phone, not taken (test photos, a demo company). */
+  chosen?: boolean;
 }
 /** What the dashboard photo says (read by the AI, then confirmed or corrected by the person who took it). */
 export interface DashValues { odometerKm: number | null; fuelPct: number | null; batteryPct: number | null; rangeKm: number | null; warnings: string[] }
@@ -319,7 +321,7 @@ export interface Reading extends DashValues {
   role: 'start' | 'end' | 'none';
 }
 /** One end of a tour: the dashboard at that moment. */
-export interface TourEnd { readingId: string; at: number; km: number; fuelPct: number | null; batteryPct: number | null; by?: string; byName?: string }
+export interface TourEnd { readingId: string; at: number; km: number; fuelPct: number | null; batteryPct: number | null; by?: string; byName?: string; chosen?: boolean }
 /**
  * A tour (orgs/{org}/tours/{id}): one driver, one van, from a dashboard photo at the start to one at the end.
  * Written only by the server, which works out the kilometres and, when it can, the fuel or energy used.

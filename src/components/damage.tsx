@@ -117,6 +117,7 @@ export function DamageBubble({ d, history, notes, vehicleId, onClose, onMore }: 
         <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} onPress={onClose}><T v="h3" color={c.ink2}>×</T></Pressable>
       </View>
       <T v="small">{whenText(d)}</T>
+      {d.chosen ? <Row><Pill v="amber" text={t('Chosen photos')} /></Row> : null}
       {who ? <T v="small" color={c.ink}>{who.line}</T> : null}
       {w ? <Proof d={d} width={w - 24} /> : null}
       {s.staff && last ? <T v="small" numberOfLines={2}>{last.byName}: {last.text}{mine.length > 1 ? ` ${tp(mine.length - 1, '(+{n} more)', '(+{n} more)')}` : ''}</T> : null}
@@ -165,6 +166,7 @@ function DamageCard({ d, history, notes, vehicleId, stationId, on, onShow }: {
             {d.severity ? <Pill v={d.severity === 'cosmetic' ? 'muted' : 'amber'} text={d.severity === 'cosmetic' ? t('Cosmetic') : d.severity === 'repair' ? t('Needs repair') : cap(d.severity)} /> : null}
             {d.later.length ? <Pill v="default" text={tp(d.later.length, 'Seen again in {n} later check', 'Seen again in {n} later checks')} /> : null}
             {d.manual ? <Pill v="muted" text={t('Added by the manager')} /> : null}
+            {d.chosen ? <Pill v="amber" text={t('Chosen photos')} /> : null}
           </Row>
         </View>
       </View>

@@ -406,7 +406,7 @@
  "Choose whether drivers see it.": "Izvēlieties, vai autovadītāji to redz.",
  "Choose your station.": "Izvēlieties savu staciju.",
  "Chosen photos": "Izvēlētie foto",
- "Chosen photos are only for testing in the demo company.": "Izvēlētie foto ir tikai testēšanai demonstrācijas uzņēmumā.",
+ "Chosen photos only work in the demo company while \"Test photos\" is on.": "Izvēlētie foto darbojas tikai demonstrācijas uzņēmumā, kamēr ir ieslēgts “Testa foto”.",
  "Classes": "Kategorijas",
  "Clear search": "Notīrīt meklēšanu",
  "Cleared": "Nokārtots",

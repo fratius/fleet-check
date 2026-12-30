@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { Platform, Text, View } from 'react-native';
 
 import { dur } from '@/components/history';
-import { Button, Chip, F, Field, MARKER, Row, T, fmtWhen, useColors, hs, frame } from '@/components/ui';
+import { Button, Chip, F, Field, MARKER, Pill, Row, T, fmtWhen, useColors, hs, frame } from '@/components/ui';
 import { fmtDay } from '@/lib/fleet';
 import { flash } from '@/lib/flash';
 import { newId, prepare, upload } from '@/lib/images';
@@ -344,6 +344,7 @@ export function VanNow({ v }: { v: Vehicle }) {
         </View>
       ) : <T v="small">{t('No warning lights.')}</T>}
       <T v="small">{t(where, { when: fmtWhen(d.at), name: by || '' })}</T>
+      {d.chosen ? <Row><Pill v="amber" text={t('Chosen photos')} /></Row> : null}
     </View>
   );
 }
@@ -361,7 +362,8 @@ export function TourLine({ t: tour, show: who }: { t: Tour; show: 'driver' | 'va
       </Row>
       <T v="small">{[when,
         tour.per100 != null ? per100Text(tour.per100, tour.unit) : '', tour.endedHow === 'next' ? t('no end photo (estimated)') : tour.endedHow === 'none' ? t('no end photo') : '',
-        tour.warnings?.length ? t('warning: {lights}', { lights: tour.warnings.map((w) => t(w)).join(comma()) }) : ''].filter(Boolean).join(comma())}</T>
+        tour.warnings?.length ? t('warning: {lights}', { lights: tour.warnings.map((w) => t(w)).join(comma()) }) : '',
+        tour.start.chosen || tour.end?.chosen ? t('Chosen photos') : ''].filter(Boolean).join(comma())}</T>
     </View>
   );
 }
