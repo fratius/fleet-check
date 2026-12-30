@@ -294,6 +294,8 @@ export interface VanDash {
   km: number; fuelPct: number | null; batteryPct: number | null; rangeKm: number | null; warnings: string[];
   /** byName: older records only (drivers read the van; lib/names.ts). */
   at: number; by: string; byName?: string; from: 'tour' | 'fuel' | 'wash' | 'parts';
+  /** The photo was chosen from the phone, not taken (test photos, a demo company). */
+  chosen?: boolean;
 }
 /** What the dashboard photo says (read by the AI, then confirmed or corrected by the person who took it). */
 export interface DashValues { odometerKm: number | null; fuelPct: number | null; batteryPct: number | null; rangeKm: number | null; warnings: string[] }
@@ -310,6 +312,8 @@ export interface Reading extends DashValues {
   at: number;
   createdAt: number;
   path: string;
+  /** The photo was chosen from the phone, not taken (test photos, a demo company). */
+  chosen?: boolean;
   /** What the AI read, and which values the person changed. */
   ai: DashValues & { confidence: number | null };
   corrected: string[];
@@ -317,7 +321,7 @@ export interface Reading extends DashValues {
   role: 'start' | 'end' | 'none';
 }
 /** One end of a tour: the dashboard at that moment. */
-export interface TourEnd { readingId: string; at: number; km: number; fuelPct: number | null; batteryPct: number | null; by?: string; byName?: string }
+export interface TourEnd { readingId: string; at: number; km: number; fuelPct: number | null; batteryPct: number | null; by?: string; byName?: string; chosen?: boolean }
 /**
  * A tour (orgs/{org}/tours/{id}): one driver, one van, from a dashboard photo at the start to one at the end.
  * Written only by the server, which works out the kilometres and, when it can, the fuel or energy used.
@@ -408,7 +412,7 @@ export interface Purchase {
   by: string; byName: string; role: Role;
   /** Who had the van, by account id (the buyer reads this record; the name only on older ones). */
   vanDriverId: string | null; vanDriverName?: string | null; notTheirVan: boolean;
-  dash: { path: string; at: number; ai: DashValues | null; confidence: number | null; readable: boolean; issue: string | null; done: boolean };
+  dash: { path: string; at: number; ai: DashValues | null; confidence: number | null; readable: boolean; issue: string | null; done: boolean; chosen?: boolean };
   lastKm: number | null;
   card: {
     needed: boolean; expected: string | null; result: 'match' | 'mismatch' | 'unclear' | 'missing' | null;
@@ -592,6 +596,8 @@ export interface Walkaround {
   vehicleName: string;
   cls: string;
   source: 'camera' | 'library';
+  /** Some photos were chosen from the phone, not taken with the camera (test photos, a demo company; ROLES.md). */
+  chosen?: boolean;
   createdAt: number;
   createdBy: string | null;
   totalMs: number | null;
@@ -645,6 +651,8 @@ export interface Verdict {
 }
 
 export interface Spot {
+  /** Its close-ups were chosen from the phone, not taken (test photos, a demo company). */
+  chosen?: boolean;
   photo: number;
   photoLabel: string;
   box: [number, number, number, number];
@@ -885,6 +893,8 @@ export interface Org {
   aiTier?: Tier;
   /** The automatic damage comparison after every walk-around: on unless the app creator switched it off (false). */
   aiCompare?: boolean;
+  /** Photos may also be chosen from the phone (demo companies only; the app creator's switch, ROLES.md). */
+  testPhotos?: boolean;
   /** A demo company full of made-up data. */
   demo?: boolean;
   /**

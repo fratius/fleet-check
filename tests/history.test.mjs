@@ -81,7 +81,7 @@ function jpeg() {
 }
 
 /** A walk-around with every photo uploaded, as the app's scanner saves it. */
-async function photos(p, orgId, van, { frames = 3, source = 'camera', skipped = 0, real = false, takenAgo = 0, forHandover = null } = {}) {
+async function photos(p, orgId, van, { frames = 3, source = 'camera', skipped = 0, real = false, takenAgo = 0, forHandover = null, chosen = false } = {}) {
   const id = doc(collection(p.db, 'orgs', orgId, 'walkarounds')).id;
   const ps = [];
   for (let n = 1; n <= frames; n++) {
@@ -94,6 +94,7 @@ async function photos(p, orgId, van, { frames = 3, source = 'camera', skipped = 
     totalMs: null, frames, taken: frames - skipped, skipped, retakes: 0, photos: ps.slice(0, frames - skipped),
     // The app says a pick-up or drop-off follows (src/lib/outbox.ts queueWalk).
     ...(forHandover ? { forHandover } : {}),
+    ...(chosen ? { chosen: true } : {}),
   });
   return id;
 }
@@ -1865,6 +1866,71 @@ test('the demo company: only the app creator opens one; a driver login with a va
   await fails(getDoc(doc(alex.db, 'orgs', orgId, 'vehicles', van.id)), 'permission-denied');
   await me.call('deleteDemoCompany', { orgId });
   await fails(person(null, login.email, login.password));
+});
+
+// Test photos (ROLES.md, 30 Dec 2026): chosen from the phone instead of taken, in a demo company only.
+test('A3, A4: chosen photos are a drop-off and pick-up proof only while the demo company has test photos on', async () => {
+  const me = await appCreator('Photo Tester');
+  const { orgId } = await me.call('createDemoCompany', {});
+  const org = (await getDoc(doc(me.db, 'orgs', orgId))).data();
+  const login = org.demoLogins.find((l) => l.role === 'driver');
+  const alex = await person(null, login.email, login.password);
+  const [open] = (await getDocs(query(collection(alex.db, 'orgs', orgId, 'assignments'), where('driverId', '==', alex.uid), where('end', '==', null)))).docs.map((d) => d.data());
+  const van = { id: open.vehicleId, name: open.vehicleName, stationId: open.stationId };
+  const on = (testPhotos) => updateDoc(doc(me.db, 'orgs', orgId), { testPhotos });
+  // Off (as it starts): the rules refuse the walk-around, the server the close-ups and the dashboard photo.
+  assert.equal(org.testPhotos, undefined);
+  await fails(photos(alex, orgId, van, { chosen: true }), 'permission-denied');
+  const refused = async (fn, data) => assert.match((await fails(alex.call(fn, data), 'failed-precondition')).message, /Chosen photos/);
+  const extras = async () => {
+    await refused('checkSpot', { orgId, checkId: 'testphotos1', spot: 0, closeups: [`orgs/${orgId}/checks/testphotos1/a.jpg`], chosen: true });
+    await refused('readDashboard', { orgId, vehicleId: van.id, path: `orgs/${orgId}/dash/${alex.uid}/a.jpg`, chosen: true });
+  };
+  await extras();
+  // Switched off between saving the photos and dropping off: the server refuses them as proof.
+  await on(true);
+  const walkId = await photos(alex, orgId, van, { chosen: true });
+  await on(false);
+  await refused('dropOffVan', { orgId, vehicleId: van.id, walkId });
+  await on(true);
+  await alex.call('dropOffVan', { orgId, vehicleId: van.id, walkId });
+  const w = (await getDoc(doc(me.db, 'orgs', orgId, 'walkarounds', walkId))).data();
+  assert.equal(w.chosen, true);
+  assert.equal(w.handover.kind, 'dropoff');
+  // And the pick-up, by the plate, with chosen photos too.
+  const plate = (await getDoc(doc(me.db, 'orgs', orgId, 'vehicles', van.id))).data().plate;
+  await alex.call('pickUpVan', { orgId, vehicleId: van.id, plate, walkId: await photos(alex, orgId, van, { chosen: true, real: true }) });
+  assert.equal((await getDoc(doc(me.db, 'orgs', orgId, 'vehicles', van.id))).data().assignedTo.driverId, alex.uid);
+  // A dashboard reading from a chosen photo: the reading, the tour's end of it and the van's card say so.
+  const dash = `orgs/${orgId}/dash/${alex.uid}/chosen.jpg`;
+  await uploadBytes(ref(alex.st, dash), jpeg(), { contentType: 'image/jpeg' });
+  const read = await alex.call('readDashboard', { orgId, vehicleId: van.id, path: dash, chosen: true });
+  const saved = await alex.call('saveReading', { orgId, readId: read.readId, values: { odometerKm: 450_000, fuelPct: 50, batteryPct: null, rangeKm: null, warnings: [] }, refuel: null, sure: true, typed: true });
+  const record = async (...path) => (await getDoc(doc(me.db, 'orgs', orgId, ...path))).data();
+  assert.equal((await record('readings', saved.readingId)).chosen, true);
+  assert.equal((await record('tours', saved.tourId))[saved.role === 'start' ? 'start' : 'end'].chosen, true);
+  assert.equal((await record('vehicles', van.id)).dash.chosen, true);
+  // The dashboard step of a refuel, wash or parts: refused while it's off; the record and the van's card say so.
+  await adminDb().doc(`orgs/${orgId}/vehicleDetails/${van.id}`).set({ fuelCard: '' }, { merge: true });
+  const buyShot = async (name) => {
+    const p = `orgs/${orgId}/buys/${alex.uid}/${name}.jpg`;
+    await uploadBytes(ref(alex.st, p), jpeg(), { contentType: 'image/jpeg' });
+    return p;
+  };
+  // The demo's driver has one waiting for the manager: no second one until that's answered or cancelled.
+  const waiting = await getDocs(query(collection(me.db, 'orgs', orgId, 'purchases'), where('by', '==', alex.uid), where('status', '==', 'waiting')));
+  for (const d of waiting.docs) await me.call('purchase', { orgId, action: 'cancel', id: d.id });
+  const start = { orgId, action: 'start', kind: 'wash', vehicleId: van.id, path: await buyShot('chosendash'), chosen: true };
+  await on(false);
+  await refused('purchase', start);
+  await on(true);
+  const wash = await alex.call('purchase', start);
+  assert.equal((await record('purchases', wash.id)).dash.chosen, true);
+  await alex.call('purchase', { orgId, action: 'receipt', id: wash.id, path: await buyShot('receipt') });
+  await alex.call('purchase', { orgId, action: 'finish', id: wash.id, values: { odometerKm: 450_010, total: 12 }, typed: true });
+  const card = (await record('vehicles', van.id)).dash;
+  assert.deepEqual([card.from, card.chosen], ['wash', true]);
+  await me.call('deleteDemoCompany', { orgId });
 });
 
 test('the website request form: stored for the team, spam and bad input refused, a daily limit per connection', async () => {

@@ -152,6 +152,11 @@ service cloud.firestore {
     function serverOrgKeys() { return ['billing', 'terms', 'demo', 'demoLogins', 'fleetSize', 'closed', 'reopens']; }
     // Nothing is written in a closed company, by anyone (read-only until the app creator reopens it on the server).
     function notClosed(orgId) { return get(/databases/$(database)/documents/orgs/$(orgId)).data.get('closed', null) == null; }
+    // Photos chosen from the phone may stand in for the camera's (a demo company with test photos on).
+    function testPhotos(orgId) {
+      let o = get(/databases/$(database)/documents/orgs/$(orgId)).data;
+      return o.get('demo', false) == true && o.get('testPhotos', false) == true;
+    }
     // Numbers that can't be right (functions/src/numbers.ts and src/lib/numbers.ts hold the same rule).
     function pos(d, k) { return !(k in d) || d[k] == null || (d[k] is number && d[k] > 0); }
     function nonNeg(d, k) { return !(k in d) || d[k] == null || (d[k] is number && d[k] >= 0); }
@@ -194,11 +199,15 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.createdBy == me() && !paymentsLive()
         && !request.resource.data.keys().hasAny(serverOrgKeys())
         && request.resource.data.createdAt is int && math.abs(request.resource.data.createdAt - request.time.toMillis()) < 600000
-        && (creator() || !request.resource.data.keys().hasAny(['aiTier', 'aiCompare']));
+        && (creator() || !request.resource.data.keys().hasAny(['aiTier', 'aiCompare']))
+        && !request.resource.data.keys().hasAny(['testPhotos']);
       allow update: if notClosed(orgId) && owner(orgId) && request.resource.data.createdBy == resource.data.createdBy
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOrgKeys().concat(['createdAt']))
         && (creator() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['aiTier', 'aiCompare']))
-        && (!('aiCompare' in request.resource.data) || request.resource.data.aiCompare is bool);
+        && (!('aiCompare' in request.resource.data) || request.resource.data.aiCompare is bool)
+        // Test photos: chosen from the phone instead of the camera's. Demo companies only, the app creator only (ROLES.md).
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['testPhotos'])
+          || (creator() && resource.data.get('demo', false) == true && request.resource.data.testPhotos is bool));
       // Companies aren't deleted from the app (demo companies are removed by the server).
 
       match /stations/{stationId} {
@@ -420,7 +429,8 @@ service cloud.firestore {
           || (member(orgId) && (resource.data.createdBy == me() || heldByMe(orgId, resource.data.vehicleId)));
         allow create: if notClosed(orgId) && at(orgId, request.resource.data.stationId)
           && (request.resource.data.createdBy == me() || creator())
-          && !request.resource.data.keys().hasAny(['handover', 'keepMark', 'keepDamage', 'keepUntil', 'mediaDeletedAt', 'cmp']);
+          && !request.resource.data.keys().hasAny(['handover', 'keepMark', 'keepDamage', 'keepUntil', 'mediaDeletedAt', 'cmp'])
+          && (!('chosen' in request.resource.data) || testPhotos(orgId));
         // No edits or deletes: walk-arounds are part of the van's and the driver's history. Only the server marks
         // one as the photos of a pick-up or drop-off (handover), keeps the photos 90 days when they show damage
         // (keepMark, keepDamage, keepUntil: markDamage and the review), says when they were deleted

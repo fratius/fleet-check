@@ -91,12 +91,12 @@ export default function DataScreen() {
   // As names are matched everywhere: "yilmaz" finds Yılmaz (blind QA of cause 4, round 1).
   const match = (x: string) => !q.trim() || textMatches(x, q);
   const dCols = driverCols(c, multi && !station, s.stationName);
-  const tCols = tourCols(c, multi && !station, s.stationName, s.vanName);
+  const tCols = tourCols(c, multi && !station, s.stationName, s.vanName, tours.some((x) => x.start.chosen || x.end?.chosen));
   const vCols = vanCols(c, multi && !station, s.stationName, owner);
   const dRows = sortRows(drivers.filter((r) => match(r.name)), dCols, sorts.drivers);
   const tRows = sortRows(tours.filter((x) => match(`${x.driverName} ${s.vanName(x)} ${x.vehicleName} ${x.plate}`)), tCols, sorts.tours);
   const vRows = sortRows(vans.filter((v) => match(`${v.name} ${v.plate} ${v.model}`)), vCols, sorts.vans);
-  const bCols = buyCols(c, multi && !station, s.stationName, s.vanName);
+  const bCols = buyCols(c, multi && !station, s.stationName, s.vanName, buys.some((p) => p.dash?.chosen));
   const bRows = sortRows(buys.filter((p) => match(`${p.byName} ${s.vanName(p)} ${p.vehicleName} ${p.plate || ''} ${p.merchant || ''}`)), bCols, sorts.buys);
   const svCols = serviceVanCols(c, multi && !station, s.stationName);
   const svRows = sortRows(svcVans.filter((v) => match(`${v.name} ${v.plate || ''} ${v.model}`)), svCols, sorts.service);
@@ -261,7 +261,7 @@ function driverCols(c: C, station: boolean, stationName: (id: string | null) => 
   return cols;
 }
 
-function tourCols(c: C, station: boolean, stationName: (id: string | null) => string, vn: Session['vanName']): Col<Tour>[] {
+function tourCols(c: C, station: boolean, stationName: (id: string | null) => string, vn: Session['vanName'], chosen: boolean): Col<Tour>[] {
   const s = { vanName: vn };
   const ended = (r: Tour) => (isOpen(r) ? t('On tour') : r.endedHow === 'photo' ? t('Photo') : r.endedHow === 'next' ? t('Estimated') : t('None'));
   const cols: Col<Tour>[] = [
@@ -282,6 +282,8 @@ function tourCols(c: C, station: boolean, stationName: (id: string | null) => st
   ];
   const order = ['driver', 'date', 'van', 'km', 'per100', 'used', 'refuel', 'endPhoto', 'warnings', 'hours', 'end', 'startKm'];
   cols.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  // Only a demo company with test photos has any (ROLES.md).
+  if (chosen) cols.splice(2, 0, { key: 'chosen', label: t('Chosen photos'), width: 116, align: 'left', get: (r) => (r.start.chosen || r.end?.chosen ? t('yes') : '') });
   if (station) cols.push({ key: 'station', label: t('Station'), width: 110, align: 'left', get: (r) => stationName(r.stationId) });
   return cols;
 }
@@ -316,7 +318,7 @@ function vanCols(c: C, station: boolean, stationName: (id: string | null) => str
 }
 
 /** Every refuel, wash and parts purchase, with the refused and unfinished ones (totals count only finished ones). */
-function buyCols(c: C, station: boolean, stationName: (id: string | null) => string, vn: Session['vanName']): Col<Purchase>[] {
+function buyCols(c: C, station: boolean, stationName: (id: string | null) => string, vn: Session['vanName'], chosen: boolean): Col<Purchase>[] {
   const s = { vanName: vn };
   const done = (ps: Purchase[]) => ps.filter((p) => p.status === 'done');
   const card = (p: Purchase) => {
@@ -337,6 +339,8 @@ function buyCols(c: C, station: boolean, stationName: (id: string | null) => str
     { key: 'van', label: t('Van'), width: 120, align: 'left', get: (p) => s.vanName(p) },
     { key: 'by', label: t('By'), width: 130, align: 'left', get: (p) => p.byName },
     { key: 'status', label: t('Status'), width: 120, align: 'left', get: (p) => t(buyState(p).text), tone: (p) => (p.status === 'done' && !p.flags?.length ? undefined : p.status === 'done' ? c.amber : p.status === 'cancelled' ? c.ink2 : c.alert) },
+    // Only a demo company with test photos has any (ROLES.md).
+    ...(chosen ? [{ key: 'chosen', label: t('Chosen photos'), width: 116, align: 'left' as const, get: (p: Purchase) => (p.dash?.chosen ? t('yes') : '') }] : []),
     { key: 'litres', label: t('Litres'), width: 70, get: (p) => p.litres, text: (p) => one(p.litres), total: (ps) => one(sum(done(ps), (p) => p.litres)) },
     { key: 'total', label: t('Total'), width: 84, get: (p) => p.total, text: (p) => eur2(p.total), total: (ps) => eur2(sum(done(ps), (p) => p.total)) },
     { key: 'perL', label: t('€ per litre'), width: 76, get: (p) => (p.litres && p.total != null ? Math.round((p.total / p.litres) * 1000) / 1000 : null), text: (p) => (p.litres && p.total != null ? `€${(p.total / p.litres).toFixed(3)}` : '') },

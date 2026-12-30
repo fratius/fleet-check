@@ -28,6 +28,7 @@ export type { Change, Job, Then } from './outboxcore';
 
 const KEY = 'fc.outbox.v1';
 const missing = () => Object.assign(new Error('missing'), { code: 'outbox/missing' });
+const refusedIsAbsent = (e: unknown) => { if ((e as { code?: string })?.code === 'permission-denied') return null; throw e; };
 
 export const outbox = new Outbox({
   async upload(j, f, again, onBytes, onStall) {
@@ -40,7 +41,8 @@ export const outbox = new Outbox({
     if (!f || !j.walk) throw new Error('Firebase is not configured');
     const r = doc(f.db, 'orgs', j.orgId, 'walkarounds', j.id);
     // Written by an earlier try? Only the server knows (this phone's cache may hold a write that never got there).
-    if (again && (await getDocFromServer(r)).exists()) return;
+    // One that isn't there can't be read (the rules look at the record), so "refused" means: not written yet.
+    if (again && (await getDocFromServer(r).catch(refusedIsAbsent))?.exists()) return;
     // Without a connection the write waits in Firestore and goes through when it's back.
     const slow = setTimeout(() => onStall(true), 10_000);
     try {
@@ -51,6 +53,11 @@ export const outbox = new Outbox({
       if ((e as { code?: string })?.code === 'permission-denied') {
         const there = await getDocFromServer(r).catch(() => null);
         if (there?.exists() && there.data()?.createdBy === j.uid) return;
+        // Chosen photos (test photos) with the switch off by now: the rules can't say why they refused.
+        if (j.walk.chosen) {
+          const org = await getDocFromServer(doc(f.db, 'orgs', j.orgId)).catch(() => null);
+          if (org?.exists() && org.data()?.testPhotos !== true) throw new AiError('failed-precondition', t('Chosen photos only work in the demo company while "Test photos" is on.'));
+        }
       }
       throw e;
     } finally { clearTimeout(slow); onStall(false); }
@@ -317,7 +324,7 @@ const endsOf = (then: Then | null, v: Vehicle) => (then?.fn === 'dropOffVan' ? v
  */
 export async function queueWalk(o: {
   orgId: string; uid: string; v: Vehicle; shots: LocalShot[]; what: 'pickup' | 'dropoff' | 'walkaround'; assignmentId?: string | null;
-  meta: { source: 'camera' | 'library'; frames: number; skipped: number; retakes: number; totalMs: number | null; overlay?: Ver };
+  meta: { source: 'camera' | 'library'; frames: number; skipped: number; retakes: number; totalMs: number | null; overlay?: Ver; chosen?: boolean };
   /** The walk-around's id, made on the phone when the first photo was taken (lib/walkdraft.ts): sent once, whatever is pressed. */
   id?: string;
   pick?: PickInfo | null;
@@ -357,6 +364,7 @@ export async function queueWalk(o: {
       vehicleId: v.id, vehicleName: vanName(v), cls: v.cls, stationId: v.stationId, source: o.meta.source, createdAt: now, createdBy: o.uid,
       totalMs: o.meta.totalMs, frames: o.meta.frames, taken: o.shots.length, skipped: o.meta.skipped, retakes: o.meta.retakes, photos,
       ...(o.meta.overlay ? { overlay: o.meta.overlay } : {}),
+      ...(o.meta.chosen ? { chosen: true } : {}),
       // Says the pick-up or drop-off step follows, so the AI comparison waits for it (functions/src/index.ts
       // handoverKind) and tells this driver the result. Only a hint: the server marks the handover itself (handover).
       ...(o.what !== 'walkaround' ? { forHandover: o.what } : {}),

@@ -106,7 +106,7 @@ export const WRITES = {
   users: 'self: their own profile, never the server-only fields',
   push: 'self: their own phone notification addresses',
   invites: 'owner: cancels an invite',
-  orgs: 'self creates a company (no live payments); owner changes it',
+  orgs: 'self creates a company (no live payments); owner changes it (test photos: the app creator, demo companies)',
   stations: 'owner',
   members: 'self: the first owner of a new company, and their own language and settings',
   vehicles: 'staff of the station',

@@ -3827,3 +3827,241 @@ test('MUST 14.4: a double tap on "Check for damage" starts one check', async () 
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); await htClean('rvT3'); }
 });
+
+// ---------- Test photos (30 Dec 2026, ROLES.md): chosen instead of taken, in a demo company only ----------
+test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off at first; on, the photo steps offer "Choose photo"', async () => {
+  const now = Date.now();
+  const ORG_T = 'testPhotoOrg', ST_T = 'testPhotoSt', VAN_T = 'testPhotoVan', ORG_R = 'testPhotoRealOrg';
+  const CR = { email: 'cleo.creator@example.com', password: 'creator-pass-1', name: 'Cleo Creator' };
+  const OW = { email: 'otto.owner@example.com', password: 'otto-pass-12', name: 'Otto Owner' };
+  const cr = await auth.createUser({ email: CR.email, password: CR.password, displayName: CR.name });
+  const ow = await auth.createUser({ email: OW.email, password: OW.password, displayName: OW.name });
+  await auth.setCustomUserClaims(cr.uid, { creator: true });
+  const b = db.batch();
+  b.set(db.doc(`orgs/${ORG_T}`), { name: 'Photo demo DSP', createdBy: cr.uid, createdAt: now, stationsReady: true, aiTier: 'quick', demo: true, dashScans: true });
+  b.set(db.doc(`orgs/${ORG_R}`), { name: 'Photo real DSP', createdBy: cr.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+  for (const org of [ORG_T, ORG_R]) {
+    b.set(db.doc(`orgs/${org}/members/${cr.uid}`), { role: 'owner', stationIds: [], email: CR.email, name: CR.name, joinedAt: now });
+    b.set(db.doc(`orgs/${org}/stations/${ST_T}`), { name: 'Main station', code: 'DBE6', createdAt: now });
+  }
+  b.set(db.doc(`orgs/${ORG_T}/members/${ow.uid}`), { role: 'owner', stationIds: [], email: OW.email, name: OW.name, joinedAt: now });
+  // The creator has the van, so its page asks for a dashboard photo.
+  b.set(db.doc(`orgs/${ORG_T}/vehicles/${VAN_T}`), { name: '', plate: 'QUIET 7', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: ST_T, createdAt: now, createdBy: cr.uid, scanId: null,
+    assignedTo: { assignmentId: 'tpA1', driverId: cr.uid, since: now, kmStart: null, kmEnd: null } });
+  b.set(db.doc(`orgs/${ORG_T}/assignments/tpA1`), { vehicleId: VAN_T, vehicleName: 'QUIET 7', plate: 'QUIET 7', driverId: cr.uid, driverName: CR.name, stationId: ST_T, start: now, end: null,
+    startedBy: cr.uid, startedByName: CR.name, endedBy: null, endedByName: null, endReason: null, createdAt: now });
+  // A damage check of the creator's photos, waiting for close-ups.
+  b.set(db.doc(`orgs/${ORG_T}/walkarounds/tpW0`), { vehicleId: VAN_T, vehicleName: 'QUIET 7', cls: 'large_van', stationId: ST_T, source: 'camera', createdAt: now - 60_000, createdBy: cr.uid, demo: true,
+    totalMs: null, frames: 1, taken: 1, skipped: 0, retakes: 0, photos: [{ n: 1, label: 'Front', w: 900, h: 1200, takenAt: now - 60_000 }] });
+  b.set(db.doc(`orgs/${ORG_T}/checks/tpK1`), { vehicleId: VAN_T, vehicleName: 'QUIET 7', cls: 'large_van', walkId: 'tpW0', createdAt: now - 50_000, createdBy: cr.uid, walkBy: cr.uid, stationId: ST_T,
+    status: 'checking', submittedAt: null, review: null, closeupBy: now + 29 * 60_000, tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '',
+    spots: [{ photo: 0, photoLabel: 'Front', box: [0.3, 0.35, 0.5, 0.5], panel: 'front bumper', type: 'scratch', sizeCm: 6, conf: 0.8, mightBe: null, closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null }] });
+  for (const [u, who, orgs] of [[cr, CR, [ORG_T, ORG_R]], [ow, OW, [ORG_T]]]) b.set(db.doc(`users/${u.uid}`), { orgIds: orgs, orgId: ORG_T, email: who.email, name: who.name });
+  await b.commit();
+
+  const newPage = async (who) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', permissions: ['camera'] });
+    const page = await ctx.newPage();
+    await signIn(page, who);
+    await visible(page, 'Photo demo DSP').waitFor({ timeout: 60_000 }).catch(() => {});
+    return { ctx, page };
+  };
+  const choose = (p) => p.locator('[role=button] >> text="Choose photo" >> visible=true');
+  const switchRow = () => page.getByRole('radiogroup', { name: 'Test photos' });
+  // What Off and On are drawn like: the chosen one is the dark half (the web page says no aria-checked for it).
+  const halves = () => Promise.all(['Off', 'On'].map((x) => switchRow().getByRole('radio', { name: x, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor)));
+  const gone = (p, what) => until(async () => (await choose(p).count()) === 0 || null, 30_000, what);
+  const switchShown = (p) => switchRow().waitFor({ timeout: 30_000 }).catch(async (e) => {
+    const me = (await db.doc(`users/${cr.uid}`).get()).data();
+    const seen = await p.locator('[aria-label="Test photos"]').evaluateAll((els) => els.map((x) => `${x.getAttribute('role')} ${Math.round(x.getBoundingClientRect().width)}x${Math.round(x.getBoundingClientRect().height)}${x.closest('[aria-hidden="true"]') ? ' hidden' : ''}`));
+    const text = (await p.locator('body').innerText()).replace(/\s+/g, ' ');
+    throw new Error(`No "Test photos" switch at ${p.url()}. Open company on the profile: ${me.orgId}. Labelled: ${JSON.stringify(seen)}. The page ends: ${text.slice(-900)}\n${e.message}`);
+  });
+
+  // Another owner of the demo company, not the app creator: no switch (A1). Their phone stays open on a damage
+  // check's close-ups, to see the button come and go there without loading again.
+  const other = await newPage(OW);
+  await accountTab(other.page);
+  assert.equal(await other.page.getByRole('radiogroup', { name: 'Test photos' }).count(), 0);
+  await other.page.goto(`${URL0}/check/tpK1`);
+  await button(other.page, 'Take close-ups of 1 spot').click({ timeout: 30_000 });
+  await button(other.page, 'Take photo').waitFor({ timeout: 10_000 });
+  assert.equal(await choose(other.page).count(), 0);
+
+  const { ctx, page } = await newPage(CR);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  try {
+    // The demo company: the switch, off (A1); no "Choose photo" on any step (A4).
+    await accountTab(page);
+    await switchShown(page);
+    const [offAtFirst, onAtFirst] = await halves();
+    assert.notEqual(offAtFirst, onAtFirst);
+    await page.goto(`${URL0}/scan/${VAN_T}`);
+    await frameNow(page);
+    assert.equal(await choose(page).count(), 0);
+    await page.goto(`${URL0}/check/tpK1`);
+    await button(page, 'Take close-ups of 1 spot').click({ timeout: 30_000 });
+    await button(page, 'Take photo').waitFor({ timeout: 10_000 });
+    assert.equal(await choose(page).count(), 0);
+    await page.goto(`${URL0}/vehicle/${VAN_T}`);
+    await button(page, 'Photo of the dashboard').click({ timeout: 30_000 });
+    await button(page, 'Take the photo').waitFor({ timeout: 10_000 });
+    assert.equal(await choose(page).count(), 0);
+    // On.
+    await page.goto(`${URL0}/`);
+    await accountTab(page);
+    await switchRow().getByRole('radio', { name: 'On', exact: true }).click();
+    await until(async () => (await db.doc(`orgs/${ORG_T}`).get()).data().testPhotos === true, 30_000, 'test photos on');
+    // The two halves swapped, so Off was the chosen one before (A1).
+    await until(async () => { const [off, on] = await halves(); return off === onAtFirst && on === offAtFirst; }, 10_000, 'On drawn as chosen');
+    // The other phone gets the button without loading again (A2).
+    await choose(other.page).first().waitFor({ timeout: 30_000 });
+    // Every photo step offers "Choose photo" (A2).
+    await page.goto(`${URL0}/check/tpK1`);
+    await button(page, 'Take close-ups of 1 spot').click({ timeout: 30_000 });
+    await choose(page).first().waitFor({ timeout: 10_000 });
+    assert.equal(await choose(page).count(), 2);
+    await page.goto(`${URL0}/vehicle/${VAN_T}`);
+    await button(page, 'Photo of the dashboard').click({ timeout: 30_000 });
+    await choose(page).first().waitFor({ timeout: 10_000 });
+    // The walk-around: a chosen photo goes in like a taken one, and the walk-around says it was chosen (A3).
+    await page.goto(`${URL0}/scan/${VAN_T}`);
+    await frameNow(page);
+    const buffer = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#8a8f98' } }).jpeg().toBuffer();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 30_000 }), choose(page).first().click()]);
+    await chooser.setFiles({ name: 'front.jpg', mimeType: 'image/jpeg', buffer });
+    // The plain grey picture is flagged as blurred, and the two buttons swap places when the check is done: a click
+    // made before that can land on "Retake".
+    await button(page, 'Use anyway').click({ timeout: 30_000 });
+    await visible(page, 'frame 2 of').waitFor({ timeout: 10_000 });
+    await button(page, 'Close').click();
+    await button(page, 'Save 1 photo').click({ timeout: 10_000 });
+    const saved = await until(async () => (await db.collection(`orgs/${ORG_T}/walkarounds`).where('vehicleId', '==', VAN_T).get()).docs.find((d) => d.id !== 'tpW0'), 60_000, 'the walk-around');
+    assert.equal(saved.data().chosen, true);
+    assert.equal(saved.data().source, 'camera');
+    await page.goto(`${URL0}/walk/${saved.id}`);
+    await visible(page, 'Chosen photos').waitFor({ timeout: 30_000 });
+    // Off again: the button goes on the other phone too, without loading again (A4).
+    await page.goto(`${URL0}/`);
+    await accountTab(page);
+    await switchRow().getByRole('radio', { name: 'Off', exact: true }).click();
+    await until(async () => (await db.doc(`orgs/${ORG_T}`).get()).data().testPhotos === false, 30_000, 'test photos off');
+    await gone(other.page, 'the button to go on the other phone');
+    // A real company: no switch, even for the app creator (A1); back in the demo company it is there again.
+    // (Not openCompany: the app creator's account lists every company twice, "Your companies" and "All companies",
+    // so counting the name can't say which one is open. The company card does.)
+    const openAsCreator = async (name) => {
+      await accountTab(page);
+      await page.locator(`text="${name}" >> visible=true`).first().click();
+      await until(async () => {
+        await accountTab(page);
+        return new RegExp(`Company\\s+${name}`, 'i').test(await page.locator('body').innerText()) || null;
+      }, 90_000, `${name} to open`);
+    };
+    await openAsCreator('Photo real DSP');
+    assert.equal(await switchRow().count(), 0);
+    await openAsCreator('Photo demo DSP');
+    await switchShown(page);
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); await other.ctx.close(); }
+});
+
+// The tests below share a demo company with "Test photos" on: a driver who has a van, and an owner.
+let chosenSeed;
+const chosenCompany = () => (chosenSeed ||= (async () => {
+  const now = Date.now(), ORG = 'chosenOrg', ST = 'chosenSt', VAN = 'chosenVan';
+  const DR = { email: 'dina.driver@example.com', password: 'dina-pass-12', name: 'Dina Driver' };
+  const OW = { email: 'olaf.owner@example.com', password: 'olaf-pass-12', name: 'Olaf Owner' };
+  const dr = await auth.createUser({ email: DR.email, password: DR.password, displayName: DR.name });
+  const ow = await auth.createUser({ email: OW.email, password: OW.password, displayName: OW.name });
+  const b = db.batch();
+  b.set(db.doc(`orgs/${ORG}`), { name: 'Chosen demo DSP', createdBy: ow.uid, createdAt: now, stationsReady: true, aiTier: 'quick', demo: true, testPhotos: true, dashScans: true });
+  b.set(db.doc(`orgs/${ORG}/stations/${ST}`), { name: 'Main station', code: 'DBE6', createdAt: now });
+  b.set(db.doc(`orgs/${ORG}/members/${dr.uid}`), { role: 'driver', stationIds: [ST], email: DR.email, name: DR.name, joinedAt: now });
+  b.set(db.doc(`orgs/${ORG}/members/${ow.uid}`), { role: 'owner', stationIds: [], email: OW.email, name: OW.name, joinedAt: now });
+  b.set(db.doc(`orgs/${ORG}/vehicles/${VAN}`), { name: '', plate: 'CHOSE 1', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: ST, createdAt: now, createdBy: ow.uid, scanId: null,
+    assignedTo: { assignmentId: 'chA1', driverId: dr.uid, since: now, kmStart: null, kmEnd: null } });
+  b.set(db.doc(`orgs/${ORG}/assignments/chA1`), { vehicleId: VAN, vehicleName: 'CHOSE 1', plate: 'CHOSE 1', driverId: dr.uid, driverName: DR.name, stationId: ST, start: now, end: null,
+    startedBy: ow.uid, startedByName: OW.name, endedBy: null, endedByName: null, endReason: null, createdAt: now });
+  for (const [u, who] of [[dr, DR], [ow, OW]]) b.set(db.doc(`users/${u.uid}`), { orgIds: [ORG], orgId: ORG, email: who.email, name: who.name });
+  await b.commit();
+  return { ORG, VAN, DR, OW };
+})());
+/** A signed-in phone that may use the (fake) camera. */
+async function cameraPhone(who) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', permissions: ['camera'] });
+  const page = await ctx.newPage();
+  await signIn(page, who);
+  return { ctx, page };
+}
+/** "Choose photo", with a plain grey picture. */
+async function chooseGrey(page) {
+  const buffer = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#8a8f98' } }).jpeg().toBuffer();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 30_000 }), button(page, 'Choose photo').click({ timeout: 30_000 })]);
+  await chooser.setFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer });
+}
+
+test('A3: a dashboard reading from a chosen photo says "Chosen photos", on the van and in the tour table', async () => {
+  const { VAN, DR, OW } = await chosenCompany();
+  const driver = await cameraPhone(DR), owner = await cameraPhone(OW);
+  try {
+    await driver.page.goto(`${URL0}/vehicle/${VAN}`);
+    await button(driver.page, 'Photo of the dashboard').click({ timeout: 60_000 });
+    await chooseGrey(driver.page);
+    await button(driver.page, 'Save and start the tour').click({ timeout: 60_000 });
+    await visible(driver.page, 'Chosen photos').waitFor({ timeout: 30_000 });
+    await owner.page.goto(`${URL0}/data`);
+    await tab(owner.page, 'Tours').click({ timeout: 60_000 });
+    await visible(owner.page, 'Chosen photos').waitFor({ timeout: 30_000 });
+  } finally { await driver.ctx.close(); await owner.ctx.close(); }
+});
+
+test('A3, A4: a walk-around refused because "Test photos" went off says so, and "Try again" sends it once it\'s on', async () => {
+  const { ORG, VAN, DR } = await chosenCompany();
+  const { ctx, page } = await cameraPhone(DR);
+  const testPhotos = (on) => db.doc(`orgs/${ORG}`).update({ testPhotos: on });
+  try {
+    await page.goto(`${URL0}/scan/${VAN}`);
+    await frameNow(page);
+    await chooseGrey(page);
+    // Flagged as blurred: the buttons swap when the photo check is done.
+    await button(page, 'Use anyway').click({ timeout: 30_000 });
+    await visible(page, 'frame 2 of').waitFor({ timeout: 10_000 });
+    // Switched off before the photos are sent.
+    await testPhotos(false);
+    await until(async () => (await page.locator('[role=button] >> text="Choose photo" >> visible=true').count()) === 0 || null, 30_000, 'the button to go');
+    await button(page, 'Close').click();
+    await button(page, 'Save 1 photo').click({ timeout: 10_000 });
+    await button(page, 'Try again').waitFor({ timeout: 60_000 });
+    const said = await page.locator('body').innerText();
+    await testPhotos(true);
+    await button(page, 'Try again').click();
+    const walk = await until(async () => (await db.collection(`orgs/${ORG}/walkarounds`).where('vehicleId', '==', VAN).get()).docs[0], 60_000, 'the walk-around, sent by "Try again"');
+    assert.equal(walk.data().chosen, true);
+    // And the refusal had said why.
+    assert.match(said, /Chosen photos only work in the demo company/);
+  } finally { await testPhotos(true); await ctx.close(); }
+});
+
+test('A2, A3: the dashboard step of a refuel, wash or parts offers "Choose photo" too, and the record says "Chosen photos"', async () => {
+  const { ORG, VAN, DR, OW } = await chosenCompany();
+  const driver = await cameraPhone(DR), owner = await cameraPhone(OW);
+  const testPhotos = (on) => db.doc(`orgs/${ORG}`).update({ testPhotos: on });
+  try {
+    // Off: only the camera (A4).
+    await testPhotos(false);
+    await driver.page.goto(`${URL0}/buy/new?van=${VAN}&kind=wash`);
+    await button(driver.page, 'Photo of the dashboard').waitFor({ timeout: 60_000 });
+    assert.equal(await button(driver.page, 'Choose photo').count(), 0);
+    await testPhotos(true);
+    await chooseGrey(driver.page);
+    const wash = await until(async () => (await db.collection(`orgs/${ORG}/purchases`).where('vehicleId', '==', VAN).get()).docs[0], 60_000, 'the wash');
+    assert.equal(wash.data().dash.chosen, true);
+    await owner.page.goto(`${URL0}/buy/${wash.id}`);
+    await visible(owner.page, 'Chosen photos').waitFor({ timeout: 30_000 });
+    await owner.page.goto(`${URL0}/data`);
+    await tab(owner.page, 'Fuel, wash').click({ timeout: 60_000 });
+    await visible(owner.page, 'Chosen photos').waitFor({ timeout: 30_000 });
+  } finally { await testPhotos(true); await driver.ctx.close(); await owner.ctx.close(); }
+});

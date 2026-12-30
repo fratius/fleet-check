@@ -24,6 +24,8 @@ export interface VanDash {
   by: string;
   /** Older records only: drivers read the van, so the name of who took the photo isn't kept on it (names.ts). */
   byName?: string;
+  /** The photo was chosen from the phone, not taken (test photos, a demo company). */
+  chosen?: boolean;
   /** Where the photo was taken: a tour's start or end, or a refuel (the fuel level is then an estimate after filling up), a wash, parts. */
   from: DashFrom;
 }

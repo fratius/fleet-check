@@ -10,7 +10,7 @@ import { approvedDamage, keepForCheck } from './media';
 const db = () => getFirestore();
 
 export type Fuel = 'diesel' | 'electric' | 'petrol' | 'hybrid' | 'cng' | null;
-export interface TourEnd { readingId: string; at: number; km: number; fuelPct: number | null; batteryPct: number | null; by?: string; byName?: string }
+export interface TourEnd { readingId: string; at: number; km: number; fuelPct: number | null; batteryPct: number | null; by?: string; byName?: string; chosen?: boolean }
 export interface Refuel { litres: number | null; kwh: number | null; unknown: boolean }
 export interface TourDoc {
   driverId: string; driverName: string; vehicleId: string; vehicleName: string; plate: string; stationId: string | null;

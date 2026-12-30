@@ -360,6 +360,7 @@ export default function VehicleScreen() {
             <T v="h3">{capital([whoDid(w.createdBy), fmtWhen(w.createdAt)].filter(Boolean).join(' – '))}</T>
             <T v="hint">{[tp(w.frames, '{taken} of {n} photo', '{taken} of {n} photos', { taken: w.taken }), w.totalMs ? mmss(w.totalMs) : '',
               w.source === 'library' ? t('from library') : tp(w.retakes, '{n} retake', '{n} retakes'),
+              w.chosen ? t('Chosen photos') : '',
               // The automatic comparison, for the station's staff (drivers scan; the fleet manager decides).
               s.staff && toReview && w.cmp?.status === 'done' && w.cmp.found + w.cmp.unsure ? tp(w.cmp.found + w.cmp.unsure, 'AI comparison: {n} spot to review', 'AI comparison: {n} spots to review') : '',
             ].filter(Boolean).join(comma())}</T>

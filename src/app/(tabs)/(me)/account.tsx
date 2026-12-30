@@ -108,6 +108,7 @@ export default function Account() {
       {/* The automatic damage comparison after every walk-around: on for every company, only the app creator switches
           it (product owner, 2026-11-20; AGB § 5 (4): offered before it is sold, so it can be limited or ended). */}
       {s.seesAiStats && s.mode === 'firebase' ? <CompareSwitch /> : null}
+      {s.seesAiStats && s.mode === 'firebase' && s.org?.demo ? <TestPhotosSwitch /> : null}
 
       {/* The version this phone or browser runs, and whether it's the web app or the phone app (product owner,
           2026-11-02: no server names here). */}
@@ -158,6 +159,26 @@ function CompareSwitch() {
       <T v="hint">{t('After every walk-around taken with the camera, each photo is compared with the van\'s earlier photo of the same frame. {quick} looks at every pair; {best} takes a second look at what it marks. New damage goes to the station\'s fleet managers to review, and they get a notification.', { quick: TIER_MODEL.quick.name, best: TIER_MODEL.complex.name })}</T>
       <Segmented label={t('Automatic damage comparison')} value={s.aiCompare ? 'on' : 'off'} onChange={(k) => (busy ? null : set(k === 'on'))} options={[['off', t('Off')], ['on', t('On')]]} />
       <T v="small">{t('About {first} per 12-photo walk-around, plus about {second} for each photo the second look checks. The test log shows the real cost.', { first: usd(first), second: usd(second) })}</T>
+      {err ? <T v="hint" color={c.alert}>{err}</T> : null}
+    </Card>
+  );
+}
+
+/** Demo companies only, and only the app creator: lets photos be chosen from the phone, to test with prepared ones. */
+function TestPhotosSwitch() {
+  const s = useSession();
+  const c = useColors();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const set = async (on: boolean) => {
+    setBusy(true); setErr(null);
+    try { await s.setTestPhotos(on); } catch (e) { setErr(failText(e, 'Switching test photos')); } finally { setBusy(false); }
+  };
+  return (
+    <Card>
+      <T v="h3">{t('Test photos')}</T>
+      <T v="hint">{t('Adds "Choose photo" next to the camera for walk-arounds, dashboard photos and close-ups, for everyone in this demo company. Chosen photos count like camera photos and are marked.')}</T>
+      <Segmented label={t('Test photos')} value={s.testPhotos ? 'on' : 'off'} onChange={(k) => (busy ? null : set(k === 'on'))} options={[['off', t('Off')], ['on', t('On')]]} />
       {err ? <T v="hint" color={c.alert}>{err}</T> : null}
     </Card>
   );

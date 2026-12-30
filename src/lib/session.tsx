@@ -125,6 +125,9 @@ export interface Session {
   /** The automatic damage comparison after every walk-around: on unless the app creator switched it off. */
   aiCompare: boolean;
   setAiCompare(on: boolean): Promise<void>;
+  /** "Choose photo" next to the camera: in a demo company while the app creator has test photos on (ROLES.md). */
+  testPhotos: boolean;
+  setTestPhotos(on: boolean): Promise<void>;
   /** The comparisons, frame by frame, with time and cost (the app creator only; empty for everyone else). */
   compares: Compare[];
   signIn(email: string, password: string): Promise<void>;
@@ -459,6 +462,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     await sendWrite('update', ['orgs', org.id], { aiCompare: on }, { title: t('Automatic damage comparison') });
     setOrg((o) => (o && o.id === org.id ? { ...o, aiCompare: on } : o));
   }, [mode, org, creator, viewAs]);
+  // Test photos (ROLES.md): only in a demo company, switched by the app creator (the rules and the server agree).
+  const testPhotos = mode === 'firebase' && org?.demo === true && org.testPhotos === true;
+  const setTestPhotos = useCallback(async (on: boolean) => {
+    if (mode !== 'firebase' || org?.demo !== true || !creator || viewAs) return;
+    await sendWrite('update', ['orgs', org.id], { testPhotos: on }, { title: t('Test photos') });
+    setOrg((o) => (o && o.id === org.id ? { ...o, testPhotos: on } : o));
+  }, [mode, org, creator, viewAs]);
   const staff = role === 'owner' || role === 'manager';
   const seesAiStats = mode === 'local' ? !viewAs : creator && !viewAs;
   // Owners (and the app creator) read every station; managers and drivers only their own.
@@ -618,11 +628,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         (d) => got(d.exists() ? [{ ...(d.data() as Omit<DriverRecord, 'id'>), id: d.id }] : [], { fromCache: d.metadata.fromCache }), () => setOwnRecord(null)));
     }
     // The company's plan (billing, which the server writes from Stripe) and the vans counted for it, as they change.
+    // Test photos too: switched off, "Choose photo" goes from phones that are already open.
     if (store.mode === 'firebase') {
       const orgId = store.orgId;
       subs.push(onSnapshot(doc(fb()!.db, 'orgs', orgId), (d) => {
         const x = d.data() as Partial<Org> | undefined;
-        if (x) setOrg((o) => (o && o.id === orgId && (o.billing !== x.billing || o.fleetSize !== x.fleetSize) ? { ...o, billing: x.billing, fleetSize: x.fleetSize } : o));
+        if (x) setOrg((o) => (o && o.id === orgId && (o.billing !== x.billing || o.fleetSize !== x.fleetSize || o.testPhotos !== x.testPhotos) ? { ...o, billing: x.billing, fleetSize: x.fleetSize, testPhotos: x.testPhotos } : o));
       }, () => {}));
     }
     // Type scans and AI speed and cost: only the app creator reads them (the rules refuse everyone else).
@@ -708,7 +719,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const value: Session = {
     status, mode, user, creator: creator && !viewAs, canViewAs: mode === 'local' || creator, tryOut: mode === 'firebase' && creator, viewAs, setViewAs, companies, org, member, role, staff, myStations, stations, stationName, vanName: vanNameOf, runs,
     store, vehicles, walks, checks: checksShown, scans, seesAiStats, details, costs, records, tours, purchases, routines, routineDone, myRecord, names, appointments, reviewDone, setOrgSettings, assignments, videos, myVan, offlineAt, loaded, dataError, tier, setTier,
-    aiCompare, setAiCompare, compares: seesAiStats ? compares : [],
+    aiCompare, setAiCompare, testPhotos, setTestPhotos, compares: seesAiStats ? compares : [],
     signIn, signUp, createOrg, joinWithLink, openDemo, removeDemo: removeDemoFn, switchOrg, resetPassword, signOut, deleteAccount,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

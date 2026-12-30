@@ -355,6 +355,13 @@ a decision about what the app must do, so it goes in a pull request of its own t
 - MUST 5.63 (A5, 29 Dec 2026) After "Change the review", all three ask for a review again until it's finished.
 - MUST 5.64 (A6, 29 Dec 2026) It also works for old walk-arounds, and without signal.
 - MUST 5.65 (A7, 29 Dec 2026) Checks not reviewed yet look as before, and nothing changes in the van's damage record.
+- MUST 5.66 (A1, 30 Dec 2026, product owner) **Test photos.** Only the app creator sees the "Test photos" switch
+  (Account), only in the demo company, and it starts off.
+- MUST 5.67 (A2, 30 Dec 2026) While it's on, the walk-around, dashboard and close-up steps also offer "Choose photo".
+- MUST 5.68 (A3, 30 Dec 2026) Chosen photos run the whole flow like camera ones (pick-up, drop-off, AI damage check,
+  close-ups, up to the manager approving or rejecting each spot), and are marked "Chosen photos".
+- MUST 5.69 (A4, 30 Dec 2026) With it off, or in a real company, there's no "Choose photo" button and the server
+  refuses chosen photos.
 
 ## 6. Review and the damage record
 

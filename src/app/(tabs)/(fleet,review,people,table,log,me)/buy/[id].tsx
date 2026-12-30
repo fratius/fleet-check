@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Text, View } from 'react-native';
 
 import { BUY_NAME, buyState, buyTitle, cancelText, cardLine, flagText, isOpenBuy, litresText, mayBuy, MineCard, money, STALE_BUY, waitingTitle } from '@/components/buy';
-import { kmText, takePhoto } from '@/components/dash';
+import { choosePhoto, kmText, takePhoto } from '@/components/dash';
 import { dur } from '@/components/history';
 import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Row, Screen, T, ZoomPhoto, fmtWhen, useColors, hs } from '@/components/ui';
 import { newId, prepare, upload } from '@/lib/images';
@@ -92,9 +92,9 @@ export default function BuyPage() {
   return <Screen edges={[]}>{title}<Flow van={van} kind={kind} p={p} onStarted={setPid} /></Screen>;
 }
 
-/** Photo with the camera, made smaller, uploaded to this person's folder. */
-async function shoot(orgId: string, uid: string, edge = 2000) {
-  const ph = await takePhoto();
+/** Photo with the camera (or chosen: test photos), made smaller, uploaded to this person's folder. */
+async function shoot(orgId: string, uid: string, edge = 2000, choose = false) {
+  const ph = await (choose ? choosePhoto() : takePhoto());
   if (!ph) return null;
   const small = await prepare(ph.uri, ph.w, ph.h, edge, 0.85);
   const path = await upload(small.uri, `orgs/${orgId}/buys/${uid}/${newId()}.jpg`);
@@ -180,13 +180,13 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
 
   /* 1. The dashboard */
   if (!p) {
-    const takeDash = () => run(t('Uploading the photo…'), async () => {
-      const ph = await shoot(orgId, uid);
+    const takeDash = (choose = false) => run(t('Uploading the photo…'), async () => {
+      const ph = await shoot(orgId, uid, 2000, choose);
       if (!ph) return;
       setThumbs((x) => ({ ...x, dash: ph.uri }));
       setBusy(t('Starting…'));
       // Without a connection it's sent again by itself; the server answers a repeat with the same purchase.
-      const r = await retrying(() => ai.buy.start({ orgId, action: 'start', kind, vehicleId: van.id, path: ph.path }));
+      const r = await retrying(() => ai.buy.start({ orgId, action: 'start', kind, vehicleId: van.id, path: ph.path, ...(choose ? { chosen: true } : {}) }));
       setNeedsCard(r.needsCard);
       dashAsked.current = true;
       // Read while the driver carries on.
@@ -199,7 +199,8 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
         <Steps kind={kind} at="dash" card={null} />
         <Now title={kind === 'parts' ? t('First, the dashboard') : kind === 'wash' ? t('Before you start the wash') : t('Before you start the pump')}
           line={t('A photo of the dashboard with the ignition on: the odometer and the fuel gauge readable.')}>
-          <Button v="primary" wide title={busy || t('Photo of the dashboard')} loading={!!busy} disabled={!!busy} onPress={takeDash} />
+          <Button v="primary" wide title={busy || t('Photo of the dashboard')} loading={!!busy} disabled={!!busy} onPress={() => takeDash()} />
+          {s.testPhotos ? <Button wide title={t('Choose photo')} disabled={!!busy} onPress={() => takeDash(true)} /> : null}
         </Now>
         {errLine}
         {!busy ? <Button small v="link" title={t('Cancel')} onPress={() => router.back()} /> : null}
@@ -459,7 +460,7 @@ function Summary({ p }: { p: Purchase }) {
     <>
       <View style={{ gap: 6 }}>
         <T v="h1">{buyTitle(p.kind, s.vanName(p))}</T>
-        <Row><Pill v={st.v} text={st.text} /></Row>
+        <Row><Pill v={st.v} text={st.text} />{p.dash.chosen ? <Pill v="amber" text={t('Chosen photos')} /> : null}</Row>
         <T v="hint">{own ? t('You') : p.byName}, {fmtWhen(p.createdAt)}{had ? `. ${t('{name} had the van.', { name: had })}` : ''}</T>
       </View>
 

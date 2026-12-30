@@ -44,3 +44,13 @@ test('A3: only finished reviews make the record; a reopened one is out of it unt
   assert.equal(buildDamages(van, [k], [walk('w5', 'dana', 5)]).length, 1);
   assert.equal(buildDamages(van, [{ ...k, status: 'submitted', reopens: [{ by: 'mgr', byName: 'Max Manager', at: 12 }] }], [walk('w5', 'dana', 5)]).length, 0);
 });
+
+test('A3: damage seen in chosen photos (test photos) says so', () => {
+  const [a] = buildDamages(van, [reviewed('k6', 'w6', { walkBy: 'dana' })], [{ ...walk('w6', 'dana', 5), chosen: true }]);
+  assert.equal(a.chosen, true);
+  // Only the close-ups were chosen.
+  const [b] = buildDamages(van, [reviewed('k7', 'w7', { walkBy: 'dana', spots: [{ ...spot, chosen: true }] })], [walk('w7', 'dana', 5)]);
+  assert.equal(b.chosen, true);
+  const [c] = buildDamages(van, [reviewed('k8', 'w8', { walkBy: 'dana' })], [walk('w8', 'dana', 5)]);
+  assert.equal(c.chosen, false);
+});
