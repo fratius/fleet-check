@@ -3967,7 +3967,7 @@ test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off
   } finally { await ctx.close(); await other.ctx.close(); }
 });
 
-// The two tests below share a demo company with "Test photos" on: a driver who has a van, and an owner.
+// The tests below share a demo company with "Test photos" on: a driver who has a van, and an owner.
 let chosenSeed;
 const chosenCompany = () => (chosenSeed ||= (async () => {
   const now = Date.now(), ORG = 'chosenOrg', ST = 'chosenSt', VAN = 'chosenVan';
@@ -4042,4 +4042,26 @@ test('A3, A4: a walk-around refused because "Test photos" went off says so, and 
     // And the refusal had said why.
     assert.match(said, /Chosen photos only work in the demo company/);
   } finally { await testPhotos(true); await ctx.close(); }
+});
+
+test('A2, A3: the dashboard step of a refuel, wash or parts offers "Choose photo" too, and the record says "Chosen photos"', async () => {
+  const { ORG, VAN, DR, OW } = await chosenCompany();
+  const driver = await cameraPhone(DR), owner = await cameraPhone(OW);
+  const testPhotos = (on) => db.doc(`orgs/${ORG}`).update({ testPhotos: on });
+  try {
+    // Off: only the camera (A4).
+    await testPhotos(false);
+    await driver.page.goto(`${URL0}/buy/new?van=${VAN}&kind=wash`);
+    await button(driver.page, 'Photo of the dashboard').waitFor({ timeout: 60_000 });
+    assert.equal(await button(driver.page, 'Choose photo').count(), 0);
+    await testPhotos(true);
+    await chooseGrey(driver.page);
+    const wash = await until(async () => (await db.collection(`orgs/${ORG}/purchases`).where('vehicleId', '==', VAN).get()).docs[0], 60_000, 'the wash');
+    assert.equal(wash.data().dash.chosen, true);
+    await owner.page.goto(`${URL0}/buy/${wash.id}`);
+    await visible(owner.page, 'Chosen photos').waitFor({ timeout: 30_000 });
+    await owner.page.goto(`${URL0}/data`);
+    await tab(owner.page, 'Fuel, wash').click({ timeout: 60_000 });
+    await visible(owner.page, 'Chosen photos').waitFor({ timeout: 30_000 });
+  } finally { await testPhotos(true); await driver.ctx.close(); await owner.ctx.close(); }
 });

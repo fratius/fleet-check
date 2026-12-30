@@ -1910,6 +1910,23 @@ test('A3, A4: chosen photos are a drop-off and pick-up proof only while the demo
   assert.equal((await record('readings', saved.readingId)).chosen, true);
   assert.equal((await record('tours', saved.tourId))[saved.role === 'start' ? 'start' : 'end'].chosen, true);
   assert.equal((await record('vehicles', van.id)).dash.chosen, true);
+  // The dashboard step of a refuel, wash or parts: refused while it's off; the record and the van's card say so.
+  await adminDb().doc(`orgs/${orgId}/vehicleDetails/${van.id}`).set({ fuelCard: '' }, { merge: true });
+  const buyShot = async (name) => {
+    const p = `orgs/${orgId}/buys/${alex.uid}/${name}.jpg`;
+    await uploadBytes(ref(alex.st, p), jpeg(), { contentType: 'image/jpeg' });
+    return p;
+  };
+  const start = { orgId, action: 'start', kind: 'wash', vehicleId: van.id, path: await buyShot('chosendash'), chosen: true };
+  await on(false);
+  await refused('purchase', start);
+  await on(true);
+  const wash = await alex.call('purchase', start);
+  assert.equal((await record('purchases', wash.id)).dash.chosen, true);
+  await alex.call('purchase', { orgId, action: 'receipt', id: wash.id, path: await buyShot('receipt') });
+  await alex.call('purchase', { orgId, action: 'finish', id: wash.id, values: { odometerKm: 450_010, total: 12 }, typed: true });
+  const card = (await record('vehicles', van.id)).dash;
+  assert.deepEqual([card.from, card.chosen], ['wash', true]);
   await me.call('deleteDemoCompany', { orgId });
 });
 
