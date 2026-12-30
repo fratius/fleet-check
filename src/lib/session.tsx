@@ -628,11 +628,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         (d) => got(d.exists() ? [{ ...(d.data() as Omit<DriverRecord, 'id'>), id: d.id }] : [], { fromCache: d.metadata.fromCache }), () => setOwnRecord(null)));
     }
     // The company's plan (billing, which the server writes from Stripe) and the vans counted for it, as they change.
+    // Test photos too: switched off, "Choose photo" goes from phones that are already open.
     if (store.mode === 'firebase') {
       const orgId = store.orgId;
       subs.push(onSnapshot(doc(fb()!.db, 'orgs', orgId), (d) => {
         const x = d.data() as Partial<Org> | undefined;
-        if (x) setOrg((o) => (o && o.id === orgId && (o.billing !== x.billing || o.fleetSize !== x.fleetSize) ? { ...o, billing: x.billing, fleetSize: x.fleetSize } : o));
+        if (x) setOrg((o) => (o && o.id === orgId && (o.billing !== x.billing || o.fleetSize !== x.fleetSize || o.testPhotos !== x.testPhotos) ? { ...o, billing: x.billing, fleetSize: x.fleetSize, testPhotos: x.testPhotos } : o));
       }, () => {}));
     }
     // Type scans and AI speed and cost: only the app creator reads them (the rules refuse everyone else).

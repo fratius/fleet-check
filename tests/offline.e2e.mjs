@@ -3866,15 +3866,21 @@ test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off
     await visible(page, 'Photo demo DSP').waitFor({ timeout: 60_000 }).catch(() => {});
     return { ctx, page };
   };
-  const choose = () => page.locator('[role=button] >> text="Choose photo" >> visible=true');
+  const choose = (p) => p.locator('[role=button] >> text="Choose photo" >> visible=true');
   const switchRow = () => page.getByRole('radiogroup', { name: 'Test photos' });
+  // What Off and On are drawn like: the chosen one is the dark half (the web page says no aria-checked for it).
+  const halves = () => Promise.all(['Off', 'On'].map((x) => switchRow().getByRole('radio', { name: x, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor)));
+  const gone = (p, what) => until(async () => (await choose(p).count()) === 0 || null, 30_000, what);
 
-  // Another owner of the demo company, not the app creator: no switch (A1).
+  // Another owner of the demo company, not the app creator: no switch (A1). Their phone stays open on a damage
+  // check's close-ups, to see the button come and go there without loading again.
   const other = await newPage(OW);
-  try {
-    await accountTab(other.page);
-    assert.equal(await other.page.getByRole('radiogroup', { name: 'Test photos' }).count(), 0);
-  } finally { await other.ctx.close(); }
+  await accountTab(other.page);
+  assert.equal(await other.page.getByRole('radiogroup', { name: 'Test photos' }).count(), 0);
+  await other.page.goto(`${URL0}/check/tpK1`);
+  await button(other.page, 'Take close-ups of 1 spot').click({ timeout: 30_000 });
+  await button(other.page, 'Take photo').waitFor({ timeout: 10_000 });
+  assert.equal(await choose(other.page).count(), 0);
 
   const { ctx, page } = await newPage(CR);
   const errors = [];
@@ -3887,36 +3893,42 @@ test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off
     await openCompany(page, 'Photo demo DSP');
     // The demo company: the switch, off (A1); no "Choose photo" on any step (A4).
     await accountTab(page);
-    assert.equal(await switchRow().getByRole('radio', { name: 'Off' }).getAttribute('aria-checked'), 'true');
+    await switchRow().waitFor({ timeout: 30_000 });
+    const [offAtFirst, onAtFirst] = await halves();
+    assert.notEqual(offAtFirst, onAtFirst);
     await page.goto(`${URL0}/scan/${VAN_T}`);
     await frameNow(page);
-    assert.equal(await choose().count(), 0);
+    assert.equal(await choose(page).count(), 0);
     await page.goto(`${URL0}/check/tpK1`);
     await button(page, 'Take close-ups of 1 spot').click({ timeout: 30_000 });
     await button(page, 'Take photo').waitFor({ timeout: 10_000 });
-    assert.equal(await choose().count(), 0);
+    assert.equal(await choose(page).count(), 0);
     await page.goto(`${URL0}/vehicle/${VAN_T}`);
     await button(page, 'Photo of the dashboard').click({ timeout: 30_000 });
     await button(page, 'Take the photo').waitFor({ timeout: 10_000 });
-    assert.equal(await choose().count(), 0);
+    assert.equal(await choose(page).count(), 0);
     // On.
     await page.goto(`${URL0}/`);
     await accountTab(page);
-    await switchRow().getByRole('radio', { name: 'On' }).click();
+    await switchRow().getByRole('radio', { name: 'On', exact: true }).click();
     await until(async () => (await db.doc(`orgs/${ORG_T}`).get()).data().testPhotos === true, 30_000, 'test photos on');
+    // The two halves swapped, so Off was the chosen one before (A1).
+    await until(async () => { const [off, on] = await halves(); return off === onAtFirst && on === offAtFirst; }, 10_000, 'On drawn as chosen');
+    // The other phone gets the button without loading again (A2).
+    await choose(other.page).first().waitFor({ timeout: 30_000 });
     // Every photo step offers "Choose photo" (A2).
     await page.goto(`${URL0}/check/tpK1`);
     await button(page, 'Take close-ups of 1 spot').click({ timeout: 30_000 });
-    await choose().first().waitFor({ timeout: 10_000 });
-    assert.equal(await choose().count(), 2);
+    await choose(page).first().waitFor({ timeout: 10_000 });
+    assert.equal(await choose(page).count(), 2);
     await page.goto(`${URL0}/vehicle/${VAN_T}`);
     await button(page, 'Photo of the dashboard').click({ timeout: 30_000 });
-    await choose().first().waitFor({ timeout: 10_000 });
+    await choose(page).first().waitFor({ timeout: 10_000 });
     // The walk-around: a chosen photo goes in like a taken one, and the walk-around says it was chosen (A3).
     await page.goto(`${URL0}/scan/${VAN_T}`);
     await frameNow(page);
     const buffer = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#8a8f98' } }).jpeg().toBuffer();
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 30_000 }), choose().first().click()]);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 30_000 }), choose(page).first().click()]);
     await chooser.setFiles({ name: 'front.jpg', mimeType: 'image/jpeg', buffer });
     await page.locator('[role=button] >> text=/^(Use photo|Use anyway)$/ >> visible=true').first().click({ timeout: 30_000 });
     await button(page, 'Close').click();
@@ -3926,6 +3938,12 @@ test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off
     assert.equal(saved.data().source, 'camera');
     await page.goto(`${URL0}/walk/${saved.id}`);
     await visible(page, 'Chosen photos').waitFor({ timeout: 30_000 });
+    // Off again: the button goes on the other phone too, without loading again (A4).
+    await page.goto(`${URL0}/`);
+    await accountTab(page);
+    await switchRow().getByRole('radio', { name: 'Off', exact: true }).click();
+    await until(async () => (await db.doc(`orgs/${ORG_T}`).get()).data().testPhotos === false, 30_000, 'test photos off');
+    await gone(other.page, 'the button to go on the other phone');
     assert.deepEqual(errors, []);
-  } finally { await ctx.close(); }
+  } finally { await ctx.close(); await other.ctx.close(); }
 });
