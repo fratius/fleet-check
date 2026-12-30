@@ -996,3 +996,35 @@ describe('payments: the plan\'s van limit, sign-up links, Stripe\'s data', () =>
     await assertFails(mine(as('newbie'), 'orgN2'));
   });
 });
+
+// Test photos (ROLES.md, 30 Dec 2026): photos chosen from the phone instead of the camera's, in demo companies only.
+describe('test photos: a demo company, switched by the app creator', () => {
+  const boss = () => as('boss', { creator: true });
+  const demo = (testPhotos) => env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), `orgs/${O}`), { demo: true, ...(testPhotos === undefined ? {} : { testPhotos }) });
+  });
+  const walk = (db, id, chosen) => setDoc(doc(db, `orgs/${O}/walkarounds/${id}`), { vehicleId: 'v1', stationId: S1, createdBy: 'drv1', createdAt: 20, source: 'camera', ...(chosen === undefined ? {} : { chosen }) });
+  test('A1 only the app creator switches test photos, and only in a demo company', async () => {
+    await assertFails(updateDoc(doc(boss(), `orgs/${O}`), { testPhotos: true }));
+    await demo();
+    await assertFails(updateDoc(doc(as('own'), `orgs/${O}`), { testPhotos: true }));
+    await assertFails(updateDoc(doc(as('mgr1'), `orgs/${O}`), { testPhotos: true }));
+    await assertFails(updateDoc(doc(as('drv1'), `orgs/${O}`), { testPhotos: true }));
+    await assertFails(updateDoc(doc(boss(), `orgs/${O}`), { testPhotos: 'yes' }));
+    await assertSucceeds(updateDoc(doc(boss(), `orgs/${O}`), { testPhotos: true }));
+    await assertSucceeds(updateDoc(doc(boss(), `orgs/${O}`), { testPhotos: false }));
+    await assertFails(setDoc(doc(as('new2'), 'orgs/fresh4'), { name: 'Fresh', createdBy: 'new2', createdAt: Date.now(), testPhotos: true }));
+  });
+  test('A4 a chosen walk-around is refused in a real company, and in a demo company with test photos off', async () => {
+    await assertFails(walk(as('drv1'), 'c1', true));
+    await env.withSecurityRulesDisabled(async (ctx) => { await updateDoc(doc(ctx.firestore(), `orgs/${O}`), { testPhotos: true }); });
+    await assertFails(walk(as('drv1'), 'c2', true));
+    await demo(false);
+    await assertFails(walk(as('drv1'), 'c3', true));
+    await assertSucceeds(walk(as('drv1'), 'c4'));
+  });
+  test('A3 with test photos on, a driver saves a chosen walk-around', async () => {
+    await demo(true);
+    await assertSucceeds(walk(as('drv1'), 'c5', true));
+  });
+});

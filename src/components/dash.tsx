@@ -46,6 +46,13 @@ export async function takePhoto(): Promise<{ uri: string; w: number; h: number }
   return { uri: a.uri, w: a.width, h: a.height };
 }
 
+/** A photo from the phone or computer instead of the camera's: only where test photos are on (ROLES.md). */
+export async function choosePhoto(): Promise<{ uri: string; w: number; h: number } | null> {
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
+  const a = r.canceled ? null : r.assets?.[0];
+  return a ? { uri: a.uri, w: a.width, h: a.height } : null;
+}
+
 /** What a photo will do, in words for the button and the form. */
 function intent(s: ReturnType<typeof useSession>, v: Vehicle) {
   const me = s.user?.uid;
@@ -110,7 +117,7 @@ export function DashReading({ v, onDone }: { v: Vehicle; onDone: () => void }) {
   const [err, setErr] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   // The photo taken, and where it went: if reading it fails, it's sent again without taking it again.
-  const [shot, setShot] = useState<{ uri: string; w: number; h: number; path?: string } | null>(null);
+  const [shot, setShot] = useState<{ uri: string; w: number; h: number; path?: string; chosen?: boolean } | null>(null);
   const [read, setRead] = useState<DashRead | null>(null);
   // The photo was read lower than the van's km (they never go down): the driver types the km instead.
   const [low, setLow] = useState<{ read: number; van: number } | null>(null);
@@ -121,12 +128,14 @@ export function DashReading({ v, onDone }: { v: Vehicle; onDone: () => void }) {
   const [jump, setJump] = useState<string | null>(null);
   const [fromReceipts, setFromReceipts] = useState(0);
   const ev = v.fuel === 'electric';
-  const shoot = async (same?: boolean) => {
+  const shoot = async (same?: boolean, choose?: boolean) => {
     setErr(null); setJump(null);
     try {
-      const p = same && shot ? shot : await takePhoto();
+      const p = same && shot ? shot : await (choose ? choosePhoto() : takePhoto());
       if (!p) return;
-      if (!same) setShot({ uri: p.uri, w: p.w, h: p.h });
+      // Chosen, not taken (test photos): said to the server, which keeps it with the reading.
+      const chosen = same && shot ? !!shot.chosen : !!choose;
+      if (!same) setShot({ uri: p.uri, w: p.w, h: p.h, chosen });
       setPhoto(p.uri);
       setStep(t('Uploading the photo…'));
       let path = same && shot?.path;
@@ -134,11 +143,11 @@ export function DashReading({ v, onDone }: { v: Vehicle; onDone: () => void }) {
         // Without a connection it waits and uploads by itself (lib/images.ts).
         const small = await prepare(p.uri, p.w, p.h, 2000, 0.85);
         path = await upload(small.uri, `orgs/${s.org!.id}/dash/${s.user!.uid}/${newId()}.jpg`);
-        setShot({ uri: p.uri, w: p.w, h: p.h, path });
+        setShot({ uri: p.uri, w: p.w, h: p.h, path, chosen });
       }
       setStep(t('Reading the dashboard…'));
       const at = path;
-      const r = await retrying(() => ai.readDashboard({ orgId: s.org!.id, vehicleId: v.id, path: at }));
+      const r = await retrying(() => ai.readDashboard({ orgId: s.org!.id, vehicleId: v.id, path: at, ...(chosen ? { chosen: true } : {}) }));
       setRead(r);
       const lower = r.vanKm != null && r.values.odometerKm != null && r.values.odometerKm < r.vanKm;
       setLow(lower ? { read: r.values.odometerKm!, van: r.vanKm! } : null);
@@ -191,6 +200,7 @@ export function DashReading({ v, onDone }: { v: Vehicle; onDone: () => void }) {
             <Button small v="link" title={t('Take a new photo')} onPress={() => shoot()} />
           </>
         ) : <Button v="primary" wide title={step || t('Take the photo')} loading={!!step} disabled={!!step} onPress={() => shoot()} />}
+        {s.testPhotos && !step ? <Button wide title={t('Choose photo')} onPress={() => shoot(false, true)} /> : null}
         <T v="small" color="#000">{ev ? t('Ignition on, the whole display in the picture: odometer, battery and any warning lights. No flash.')
           : t('Ignition on, the whole display in the picture: odometer, fuel gauge and any warning lights. No flash.')}</T>
         {err ? <T v="small" color={c.alert}>{err}</T> : null}

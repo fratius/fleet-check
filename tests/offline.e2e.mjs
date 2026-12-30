@@ -3827,3 +3827,105 @@ test('MUST 14.4: a double tap on "Check for damage" starts one check', async () 
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); await htClean('rvT3'); }
 });
+
+// ---------- Test photos (30 Dec 2026, ROLES.md): chosen instead of taken, in a demo company only ----------
+test('A1, A2, A4: only the app creator has "Test photos", in a demo company, off at first; on, the photo steps offer "Choose photo"', async () => {
+  const now = Date.now();
+  const ORG_T = 'testPhotoOrg', ST_T = 'testPhotoSt', VAN_T = 'testPhotoVan', ORG_R = 'testPhotoRealOrg';
+  const CR = { email: 'cleo.creator@example.com', password: 'creator-pass-1', name: 'Cleo Creator' };
+  const OW = { email: 'otto.owner@example.com', password: 'otto-pass-12', name: 'Otto Owner' };
+  const cr = await auth.createUser({ email: CR.email, password: CR.password, displayName: CR.name });
+  const ow = await auth.createUser({ email: OW.email, password: OW.password, displayName: OW.name });
+  await auth.setCustomUserClaims(cr.uid, { creator: true });
+  const b = db.batch();
+  b.set(db.doc(`orgs/${ORG_T}`), { name: 'Photo demo DSP', createdBy: cr.uid, createdAt: now, stationsReady: true, aiTier: 'quick', demo: true, dashScans: true });
+  b.set(db.doc(`orgs/${ORG_R}`), { name: 'Photo real DSP', createdBy: cr.uid, createdAt: now, stationsReady: true, aiTier: 'quick' });
+  for (const org of [ORG_T, ORG_R]) {
+    b.set(db.doc(`orgs/${org}/members/${cr.uid}`), { role: 'owner', stationIds: [], email: CR.email, name: CR.name, joinedAt: now });
+    b.set(db.doc(`orgs/${org}/stations/${ST_T}`), { name: 'Main station', code: 'DBE6', createdAt: now });
+  }
+  b.set(db.doc(`orgs/${ORG_T}/members/${ow.uid}`), { role: 'owner', stationIds: [], email: OW.email, name: OW.name, joinedAt: now });
+  // The creator has the van, so its page asks for a dashboard photo.
+  b.set(db.doc(`orgs/${ORG_T}/vehicles/${VAN_T}`), { name: '', plate: 'QUIET 7', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', stationId: ST_T, createdAt: now, createdBy: cr.uid, scanId: null,
+    assignedTo: { assignmentId: 'tpA1', driverId: cr.uid, since: now, kmStart: null, kmEnd: null } });
+  b.set(db.doc(`orgs/${ORG_T}/assignments/tpA1`), { vehicleId: VAN_T, vehicleName: 'QUIET 7', plate: 'QUIET 7', driverId: cr.uid, driverName: CR.name, stationId: ST_T, start: now, end: null,
+    startedBy: cr.uid, startedByName: CR.name, endedBy: null, endedByName: null, endReason: null, createdAt: now });
+  // A damage check of the creator's photos, waiting for close-ups.
+  b.set(db.doc(`orgs/${ORG_T}/walkarounds/tpW0`), { vehicleId: VAN_T, vehicleName: 'QUIET 7', cls: 'large_van', stationId: ST_T, source: 'camera', createdAt: now - 60_000, createdBy: cr.uid, demo: true,
+    totalMs: null, frames: 1, taken: 1, skipped: 0, retakes: 0, photos: [{ n: 1, label: 'Front', w: 900, h: 1200, takenAt: now - 60_000 }] });
+  b.set(db.doc(`orgs/${ORG_T}/checks/tpK1`), { vehicleId: VAN_T, vehicleName: 'QUIET 7', cls: 'large_van', walkId: 'tpW0', createdAt: now - 50_000, createdBy: cr.uid, walkBy: cr.uid, stationId: ST_T,
+    status: 'checking', submittedAt: null, review: null, closeupBy: now + 29 * 60_000, tier: 'quick', model: 'test', photos: 1, notVisible: [], missedNote: '',
+    spots: [{ photo: 0, photoLabel: 'Front', box: [0.3, 0.35, 0.5, 0.5], panel: 'front bumper', type: 'scratch', sizeCm: 6, conf: 0.8, mightBe: null, closeup: '', refPath: null, closeups: [], verdict: null, feedback: null, markPath: null }] });
+  for (const [u, who, orgs] of [[cr, CR, [ORG_T, ORG_R]], [ow, OW, [ORG_T]]]) b.set(db.doc(`users/${u.uid}`), { orgIds: orgs, orgId: ORG_T, email: who.email, name: who.name });
+  await b.commit();
+
+  const newPage = async (who) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', permissions: ['camera'] });
+    const page = await ctx.newPage();
+    await signIn(page, who);
+    await visible(page, 'Photo demo DSP').waitFor({ timeout: 60_000 }).catch(() => {});
+    return { ctx, page };
+  };
+  const choose = () => page.locator('[role=button] >> text="Choose photo" >> visible=true');
+  const switchRow = () => page.getByRole('radiogroup', { name: 'Test photos' });
+
+  // Another owner of the demo company, not the app creator: no switch (A1).
+  const other = await newPage(OW);
+  try {
+    await accountTab(other.page);
+    assert.equal(await other.page.getByRole('radiogroup', { name: 'Test photos' }).count(), 0);
+  } finally { await other.ctx.close(); }
+
+  const { ctx, page } = await newPage(CR);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  try {
+    // A real company: no switch, even for the app creator (A1).
+    await openCompany(page, 'Photo real DSP');
+    await accountTab(page);
+    assert.equal(await switchRow().count(), 0);
+    await openCompany(page, 'Photo demo DSP');
+    // The demo company: the switch, off (A1); no "Choose photo" on any step (A4).
+    await accountTab(page);
+    assert.equal(await switchRow().getByRole('radio', { name: 'Off' }).getAttribute('aria-checked'), 'true');
+    await page.goto(`${URL0}/scan/${VAN_T}`);
+    await frameNow(page);
+    assert.equal(await choose().count(), 0);
+    await page.goto(`${URL0}/check/tpK1`);
+    await button(page, 'Take close-ups of 1 spot').click({ timeout: 30_000 });
+    await button(page, 'Take photo').waitFor({ timeout: 10_000 });
+    assert.equal(await choose().count(), 0);
+    await page.goto(`${URL0}/vehicle/${VAN_T}`);
+    await button(page, 'Photo of the dashboard').click({ timeout: 30_000 });
+    await button(page, 'Take the photo').waitFor({ timeout: 10_000 });
+    assert.equal(await choose().count(), 0);
+    // On.
+    await page.goto(`${URL0}/`);
+    await accountTab(page);
+    await switchRow().getByRole('radio', { name: 'On' }).click();
+    await until(async () => (await db.doc(`orgs/${ORG_T}`).get()).data().testPhotos === true, 30_000, 'test photos on');
+    // Every photo step offers "Choose photo" (A2).
+    await page.goto(`${URL0}/check/tpK1`);
+    await button(page, 'Take close-ups of 1 spot').click({ timeout: 30_000 });
+    await choose().first().waitFor({ timeout: 10_000 });
+    assert.equal(await choose().count(), 2);
+    await page.goto(`${URL0}/vehicle/${VAN_T}`);
+    await button(page, 'Photo of the dashboard').click({ timeout: 30_000 });
+    await choose().first().waitFor({ timeout: 10_000 });
+    // The walk-around: a chosen photo goes in like a taken one, and the walk-around says it was chosen (A3).
+    await page.goto(`${URL0}/scan/${VAN_T}`);
+    await frameNow(page);
+    const buffer = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#8a8f98' } }).jpeg().toBuffer();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 30_000 }), choose().first().click()]);
+    await chooser.setFiles({ name: 'front.jpg', mimeType: 'image/jpeg', buffer });
+    await page.locator('[role=button] >> text=/^(Use photo|Use anyway)$/ >> visible=true').first().click({ timeout: 30_000 });
+    await button(page, 'Close').click();
+    await button(page, 'Save 1 photo').click({ timeout: 10_000 });
+    const saved = await until(async () => (await db.collection(`orgs/${ORG_T}/walkarounds`).where('vehicleId', '==', VAN_T).get()).docs.find((d) => d.id !== 'tpW0'), 60_000, 'the walk-around');
+    assert.equal(saved.data().chosen, true);
+    assert.equal(saved.data().source, 'camera');
+    await page.goto(`${URL0}/walk/${saved.id}`);
+    await visible(page, 'Chosen photos').waitFor({ timeout: 30_000 });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});

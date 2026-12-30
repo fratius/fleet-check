@@ -81,7 +81,7 @@ function jpeg() {
 }
 
 /** A walk-around with every photo uploaded, as the app's scanner saves it. */
-async function photos(p, orgId, van, { frames = 3, source = 'camera', skipped = 0, real = false, takenAgo = 0, forHandover = null } = {}) {
+async function photos(p, orgId, van, { frames = 3, source = 'camera', skipped = 0, real = false, takenAgo = 0, forHandover = null, chosen = false } = {}) {
   const id = doc(collection(p.db, 'orgs', orgId, 'walkarounds')).id;
   const ps = [];
   for (let n = 1; n <= frames; n++) {
@@ -94,6 +94,7 @@ async function photos(p, orgId, van, { frames = 3, source = 'camera', skipped = 
     totalMs: null, frames, taken: frames - skipped, skipped, retakes: 0, photos: ps.slice(0, frames - skipped),
     // The app says a pick-up or drop-off follows (src/lib/outbox.ts queueWalk).
     ...(forHandover ? { forHandover } : {}),
+    ...(chosen ? { chosen: true } : {}),
   });
   return id;
 }
@@ -1865,6 +1866,42 @@ test('the demo company: only the app creator opens one; a driver login with a va
   await fails(getDoc(doc(alex.db, 'orgs', orgId, 'vehicles', van.id)), 'permission-denied');
   await me.call('deleteDemoCompany', { orgId });
   await fails(person(null, login.email, login.password));
+});
+
+// Test photos (ROLES.md, 30 Dec 2026): chosen from the phone instead of taken, in a demo company only.
+test('A3, A4: chosen photos are a drop-off and pick-up proof only while the demo company has test photos on', async () => {
+  const me = await appCreator('Photo Tester');
+  const { orgId } = await me.call('createDemoCompany', {});
+  const org = (await getDoc(doc(me.db, 'orgs', orgId))).data();
+  const login = org.demoLogins.find((l) => l.role === 'driver');
+  const alex = await person(null, login.email, login.password);
+  const [open] = (await getDocs(query(collection(alex.db, 'orgs', orgId, 'assignments'), where('driverId', '==', alex.uid), where('end', '==', null)))).docs.map((d) => d.data());
+  const van = { id: open.vehicleId, name: open.vehicleName, stationId: open.stationId };
+  const on = (testPhotos) => updateDoc(doc(me.db, 'orgs', orgId), { testPhotos });
+  // Off (as it starts): the rules refuse the walk-around, the server the close-ups and the dashboard photo.
+  assert.equal(org.testPhotos, undefined);
+  await fails(photos(alex, orgId, van, { chosen: true }), 'permission-denied');
+  const refused = async (fn, data) => assert.match((await fails(alex.call(fn, data), 'failed-precondition')).message, /Chosen photos/);
+  const extras = async () => {
+    await refused('checkSpot', { orgId, checkId: 'testphotos1', spot: 0, closeups: [`orgs/${orgId}/checks/testphotos1/a.jpg`], chosen: true });
+    await refused('readDashboard', { orgId, vehicleId: van.id, path: `orgs/${orgId}/dash/${alex.uid}/a.jpg`, chosen: true });
+  };
+  await extras();
+  // Switched off between saving the photos and dropping off: the server refuses them as proof.
+  await on(true);
+  const walkId = await photos(alex, orgId, van, { chosen: true });
+  await on(false);
+  await refused('dropOffVan', { orgId, vehicleId: van.id, walkId });
+  await on(true);
+  await alex.call('dropOffVan', { orgId, vehicleId: van.id, walkId });
+  const w = (await getDoc(doc(me.db, 'orgs', orgId, 'walkarounds', walkId))).data();
+  assert.equal(w.chosen, true);
+  assert.equal(w.handover.kind, 'dropoff');
+  // And the pick-up, by the plate, with chosen photos too.
+  const plate = (await getDoc(doc(me.db, 'orgs', orgId, 'vehicles', van.id))).data().plate;
+  await alex.call('pickUpVan', { orgId, vehicleId: van.id, plate, walkId: await photos(alex, orgId, van, { chosen: true, real: true }) });
+  assert.equal((await getDoc(doc(me.db, 'orgs', orgId, 'vehicles', van.id))).data().assignedTo.driverId, alex.uid);
+  await me.call('deleteDemoCompany', { orgId });
 });
 
 test('the website request form: stored for the team, spam and bad input refused, a daily limit per connection', async () => {

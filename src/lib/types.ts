@@ -310,6 +310,8 @@ export interface Reading extends DashValues {
   at: number;
   createdAt: number;
   path: string;
+  /** The photo was chosen from the phone, not taken (test photos, a demo company). */
+  chosen?: boolean;
   /** What the AI read, and which values the person changed. */
   ai: DashValues & { confidence: number | null };
   corrected: string[];
@@ -592,6 +594,8 @@ export interface Walkaround {
   vehicleName: string;
   cls: string;
   source: 'camera' | 'library';
+  /** Some photos were chosen from the phone, not taken with the camera (test photos, a demo company; ROLES.md). */
+  chosen?: boolean;
   createdAt: number;
   createdBy: string | null;
   totalMs: number | null;
@@ -645,6 +649,8 @@ export interface Verdict {
 }
 
 export interface Spot {
+  /** Its close-ups were chosen from the phone, not taken (test photos, a demo company). */
+  chosen?: boolean;
   photo: number;
   photoLabel: string;
   box: [number, number, number, number];
@@ -885,6 +891,8 @@ export interface Org {
   aiTier?: Tier;
   /** The automatic damage comparison after every walk-around: on unless the app creator switched it off (false). */
   aiCompare?: boolean;
+  /** Photos may also be chosen from the phone (demo companies only; the app creator's switch, ROLES.md). */
+  testPhotos?: boolean;
   /** A demo company full of made-up data. */
   demo?: boolean;
   /**

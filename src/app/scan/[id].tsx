@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { choosePhoto } from '@/components/dash';
 import { usePickupWay } from '@/components/pickup';
 import { F, MARKER, Svg, mmss, hs } from '@/components/ui';
 import { buildFrames, makeSpec, overlaySVG, VER, type Ver } from '@/lib/frames';
@@ -107,7 +108,8 @@ export default function ScanScreen() {
   const [i, setI] = useState(0);
   const [slots, setSlots] = useState<Slot[]>(() => frames.map(() => null));
   // `turned`: the photo opened lying on its side and was stored turned upright (lib/sideways.ts).
-  const [pending, setPending] = useState<{ uri: string; w: number; h: number; turned: boolean } | null>(null);
+  // `chosen`: from the phone's photos instead of the camera (test photos).
+  const [pending, setPending] = useState<{ uri: string; w: number; h: number; turned: boolean; chosen?: boolean } | null>(null);
   // The photo check of the photo under review (lib/quality.ts): 'checking' until it's measured, null if it couldn't be.
   const [quality, setQuality] = useState<PhotoQuality | null | 'checking'>(null);
   const checkSeq = useRef(0);
@@ -212,17 +214,19 @@ export default function ScanScreen() {
         if (mine) await show(mine); else { setWalkId(got.draft.id); setPhase('summary'); }
       } else if (got) {
         draft.current = got.draft;
-        got.slots.forEach((x, k) => { const d = got.draft.slots[k]; if (x && x !== 'skip' && d && d !== 'skip') kept.current.set(d.n, { key: d.key, uri: x.uri }); });
-        setVer(got.ver); setSlots(got.slots); setRetakes(got.draft.retakes);
+        // Test photos switched off since: the chosen ones are taken again (the server would refuse them).
+        const back = s.testPhotos ? got.slots : got.slots.map((x) => (x && x !== 'skip' && x.chosen ? null : x));
+        back.forEach((x, k) => { const d = got.draft.slots[k]; if (x && x !== 'skip' && d && d !== 'skip') kept.current.set(d.n, { key: d.key, uri: x.uri }); });
+        setVer(got.ver); setSlots(back); setRetakes(got.draft.retakes);
         t0.current = Date.now() - (got.draft.elapsedMs || 0); totalMs.current = got.draft.totalMs;
-        const first = got.slots.findIndex((x) => !x);
+        const first = back.findIndex((x) => !x);
         if (first < 0) setPhase('summary'); else setI(first);
-        setResumed({ kept: got.slots.filter((x) => !!x && x !== 'skip').length, dropped: got.dropped });
+        setResumed({ kept: back.filter((x) => !!x && x !== 'skip').length, dropped: got.dropped });
       } else if (busy) await show(busy);
       return true;
     })().catch((e) => { console.warn('Draft not read', e); return known; }).then((looked) => { if (looked && !gone) setRestoredFor(dkey); });
     return () => { gone = true; };
-  }, [dkey, known, restored, ho, id, s.user?.uid]);
+  }, [dkey, known, restored, ho, id, s.user?.uid, s.testPhotos]);
 
 
   const goAway = () => {
@@ -364,14 +368,34 @@ export default function ScanScreen() {
           if (turned) { const up = await upright(shot.uri); dropTemp(shot.uri); shot = up; }
         } catch (e) { dropTemp(p.uri); setCamErr(whyFailed(e)); setCamDetail(failDetail(e)); return; }
         dropTemp(p.uri);
-        setCamErr(null); setCamDetail(null);
-        setPending({ ...shot, turned }); setPhase('review');
-        const seq = ++checkSeq.current;
-        setQuality('checking');
-        checkPhoto(shot.uri).then((q) => { if (seq === checkSeq.current) setQuality(q); });
+        review({ ...shot, turned });
       }
     } catch { setCamErr(t('Couldn\'t take the photo. Try again.')); }
     finally { setBusyShot(false); }
+  };
+  /** The photo just taken or chosen, on the screen to use or retake, while its check runs. */
+  const review = (next: NonNullable<typeof pending>) => {
+    setCamErr(null); setCamDetail(null);
+    setPending(next); setPhase('review');
+    const seq = ++checkSeq.current;
+    setQuality('checking');
+    checkPhoto(next.uri).then((q) => { if (seq === checkSeq.current) setQuality(q); });
+  };
+  // Test photos (ROLES.md): a photo from the phone or computer instead of the camera's, kept and sent the same way.
+  const choose = async () => {
+    if (busyShot) return;
+    setBusyShot(true);
+    try {
+      const p = await choosePhoto();
+      if (!p) return;
+      const shot = await prepare(p.uri, p.w, p.h);
+      dropTemp(p.uri);
+      review({ ...shot, turned: false, chosen: true });
+    } catch (e) {
+      console.warn('A chosen photo failed:', e);
+      setCamErr(String((e as { code?: unknown } | null)?.code || '').startsWith('photo/') ? whyFailed(e) : t('Couldn\'t open the photo.'));
+      setCamDetail(failDetail(e));
+    } finally { setBusyShot(false); }
   };
   const use = () => {
     if (!pending) return;
@@ -380,7 +404,8 @@ export default function ScanScreen() {
     setCamErr(null); setCamDetail(null);
     const prev = slots[i];
     const shot: LocalShot = { n: f.n, label: f.label, uri: pending.uri, w: pending.w, h: pending.h, takenAt: Date.now(),
-      retakes: prev && prev !== 'skip' ? (prev.retakes || 0) + 1 : 0, q: quality && quality !== 'checking' ? quality : null, small: true };
+      retakes: prev && prev !== 'skip' ? (prev.retakes || 0) + 1 : 0, q: quality && quality !== 'checking' ? quality : null, small: true,
+      ...(pending.chosen ? { chosen: true } : {}) };
     checkSeq.current++; setQuality(null);
     if (prev && prev !== 'skip') setRetakes((r) => r + 1);
     const next = slots.slice(); next[i] = shot; setSlots(next); setPending(null); setResumed(null);
@@ -400,7 +425,7 @@ export default function ScanScreen() {
     if (ho && shots.length < frames.length) return;
     setPhase('saving'); setSaveErr(null); setSaveDetail(null);
     const meta = { source: 'camera' as const, frames: frames.length, skipped: slots.filter((x) => x === 'skip').length, retakes, totalMs: totalMs.current,
-      ...(sp.ver >= 2 ? { overlay: sp.ver } : {}) };
+      ...(sp.ver >= 2 ? { overlay: sp.ver } : {}), ...(shots.some((x) => x.chosen) ? { chosen: true } : {}) };
     if (s.mode !== 'firebase') {
       // Test mode: the photos stay on this phone as they are.
       setProgress(t('Saving'));
@@ -578,10 +603,11 @@ export default function ScanScreen() {
             // on its side, so the stored upright photo is turned a quarter clockwise in the upright box, as the outline
             // is drawn. In a browser the preview is the camera's picture as it comes: turned back only if it came
             // lying on its side; a browser that turned the page shows it flat.
-            land && !wide && (Platform.OS !== 'web' || pending.turned)
+            // A chosen photo (test photos) is shown whole, as it is.
+            !pending.chosen && land && !wide && (Platform.OS !== 'web' || pending.turned)
               ? <Image source={{ uri: pending.uri }} contentFit="cover"
                   style={{ position: 'absolute', width: boxH, height: boxW, left: (boxW - boxH) / 2, top: (boxH - boxW) / 2, transform: [{ rotate: '90deg' }] }} />
-              : <Image source={{ uri: pending.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+              : <Image source={{ uri: pending.uri }} style={[StyleSheet.absoluteFill, pending.chosen ? { backgroundColor: '#111' } : null]} contentFit={pending.chosen ? 'contain' : 'cover'} />
           ) : null}
           <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg xml={xml} width={boxW} height={boxH} /></View>
           {!ready && !camErr ? <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" /> : null}
@@ -626,6 +652,7 @@ export default function ScanScreen() {
             <View style={{ flex: 1, alignItems: 'flex-end' }}>{ho ? null : <Btn title={t('Skip')} kind="ghost" onPress={skip} />}</View>
           </View>
         )}
+        {phase === 'aim' && s.testPhotos ? <View style={{ alignItems: 'center' }}><Btn title={t('Choose photo')} onPress={choose} /></View> : null}
       </View>
       </View>
       {sheet}

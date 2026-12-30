@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { CheckPill, CompareCard, DriverCompareCard, useCheck } from '@/components/compare';
 import { KeepCard, useMediaGone } from '@/components/keep';
-import { Button, Card, Row, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
+import { Button, Card, Pill, Row, Screen, ZoomPhoto, Stat, Stats, T, fmtWhen, mmss, secs, usd, useColors, frame } from '@/components/ui';
 import { reviewResult } from '@/lib/compare';
 import { openSpots, uncheckedSpots } from '@/lib/damage';
 import { comma, t, tp } from '@/lib/i18n';
@@ -52,6 +52,7 @@ export default function WalkScreen() {
           return who ? t('{what}, {van}, by {who}', { what, van: s.vanName(w), who }) : t('{what}, {van}', { what, van: s.vanName(w) });
         })()}</T>
         <T v="h1">{fmtWhen(w.createdAt)}</T>
+        {w.chosen ? <Row><Pill v="amber" text={t('Chosen photos')} /></Row> : null}
       </View>
       <Stats>
         <Stat value={w.totalMs ? mmss(w.totalMs) : '–'} label={t('total time')} />

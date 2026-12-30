@@ -11,7 +11,7 @@ import { vanName } from '@/lib/vans';
  * A walk-around photo on this phone. `small`: already shrunk to its size for sending when it was taken (the camera,
  * since 8 Dec 2026), so it isn't opened and re-encoded a second time when it's saved.
  */
-export interface LocalShot { n: number; label: string; uri: string; w: number; h: number; takenAt: number; retakes?: number; q?: PhotoQuality | null; small?: boolean }
+export interface LocalShot { n: number; label: string; uri: string; w: number; h: number; takenAt: number; retakes?: number; q?: PhotoQuality | null; small?: boolean; chosen?: boolean }
 
 async function pool<T>(items: T[], n: number, fn: (t: T, i: number) => Promise<void>) {
   let next = 0;

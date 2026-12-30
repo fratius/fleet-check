@@ -329,7 +329,7 @@ const BATCH = 10; // photos per call: keeps every request well under 100k tokens
 
 interface Spot {
   photo: number; photoLabel: string; box: Box; panel: string; type: string; sizeCm: number | null; conf: number;
-  mightBe: 'dirt' | 'reflection' | null; closeup: string; refPath: string | null; closeups: string[];
+  chosen?: boolean; mightBe: 'dirt' | 'reflection' | null; closeup: string; refPath: string | null; closeups: string[];
   verdict: null | Record<string, unknown>; feedback: null; markPath: string | null;
   /** The automatic comparison's verdict (Opus), kept apart from the close-ups' verdict. */
   cmp?: { verdict: 'damage' | 'unclear'; confidence: number; reason: string; severity: string | null } | null;
@@ -419,6 +419,8 @@ export const checkSpot = onCallOnce('checkSpot', { ...opts(180), secrets: [ANTHR
   const raw = Array.isArray(req.data?.closeups) ? req.data.closeups : [];
   if (!raw.length || raw.length > 2) throw fail('invalid-argument', 'Send 1 or 2 close-ups.');
   const closeups = raw.map((p: unknown) => checkPath(p, `orgs/${orgId}/checks/${checkId}/`));
+  const chosen = req.data?.chosen === true;
+  if (chosen) await needTestPhotos(orgId);
   const cref = db().doc(`orgs/${orgId}/checks/${checkId}`);
   const snap = await cref.get();
   if (!snap.exists) throw fail('not-found', 'This check was deleted.');
@@ -453,7 +455,8 @@ export const checkSpot = onCallOnce('checkSpot', { ...opts(180), secrets: [ANTHR
     const d = cur.data() as { spots: Spot[] };
     const prev = (u.data() as { pass2?: Usage | null } | undefined)?.pass2 || noUsage();
     const next = d.spots.slice();
-    next[j] = { ...next[j], closeups, verdict, markPath, feedback: null };
+    const { chosen: _before, ...was } = next[j];
+    next[j] = { ...was, closeups, verdict, markPath, feedback: null, ...(chosen ? { chosen: true } : {}) };
     tx.update(cref, { spots: next, updatedAt: FieldValue.serverTimestamp() });
     tx.set(uref, { checkId, pass2: addUsage(prev, a.usage), spotMs: { [j]: a.usage.ms } }, { merge: true });
   });
@@ -1669,16 +1672,23 @@ async function selfService(tx: FirebaseFirestore.Transaction, who: Who, vehicleI
   return { org, vref, van };
 }
 
+/** Photos chosen from the phone instead of taken: only in a demo company while the app creator has test photos on (ROLES.md). */
+async function needTestPhotos(orgId: string) {
+  const o = (await db().doc(`orgs/${orgId}`).get()).data();
+  if (o?.demo !== true || o.testPhotos !== true) throw fail('failed-precondition', 'Chosen photos are only for testing in the demo company.');
+}
+
 // A pick-up or drop-off needs a full walk-around of that van, taken with the camera by this person just now:
 // every photo of the van's frame set, none skipped, uploaded in the last two hours, used for one handover only.
 const HANDOVER_MAX_AGE = 2 * 3600_000;
-interface WalkDoc { vehicleId: string; createdBy: string | null; source: string; frames: number; taken: number; skipped: number; photos: { path?: string; takenAt?: number }[]; handover?: unknown }
+interface WalkDoc { vehicleId: string; createdBy: string | null; source: string; frames: number; taken: number; skipped: number; photos: { path?: string; takenAt?: number }[]; handover?: unknown; chosen?: boolean }
 async function checkHandoverPhotos(who: Who, vehicleId: string, walkId: string) {
   if (!ID.test(walkId)) throw fail('invalid-argument', 'Take the photos of the van first.');
   const w = await db().doc(`orgs/${who.orgId}/walkarounds/${walkId}`).get();
   const d = w.data() as WalkDoc | undefined;
   if (!d || d.vehicleId !== vehicleId || d.createdBy !== who.uid) throw fail('failed-precondition', 'These photos aren\'t yours or aren\'t of this van.');
   if (d.handover) throw fail('failed-precondition', 'These photos were already used. Take new ones.');
+  if (d.chosen) await needTestPhotos(who.orgId);
   if (d.source !== 'camera' || d.skipped > 0 || d.frames < 1 || d.taken < d.frames || (d.photos || []).length < d.frames) {
     throw fail('failed-precondition', 'Every photo of the walk-around is needed, taken with the camera. Take the missing ones.');
   }
@@ -2357,6 +2367,8 @@ export const readDashboard = onCallOnce('readDashboard', opts(120), async (req) 
   await dashOn(who.orgId);
   const vehicleId = String(req.data?.vehicleId || '');
   const path = checkPath(req.data?.path, `orgs/${who.orgId}/dash/${who.uid}/`);
+  const chosen = req.data?.chosen === true;
+  if (chosen) await needTestPhotos(who.orgId);
   const org = db().doc(`orgs/${who.orgId}`);
   const ctx = await readingContext(org, who, vehicleId, (q) => q.get(), (r) => r.get());
   const img = await fit(await download(path));
@@ -2368,7 +2380,7 @@ export const readDashboard = onCallOnce('readDashboard', opts(120), async (req) 
   const ref = org.collection('dashReads').doc();
   await ref.set({
     by: who.uid, byName: who.name, vehicleId, stationId: ctx.van.stationId || null, path, at: Date.now(), createdAt: Date.now(),
-    ai: values, confidence, readable, issue, model: a.model, tier: who.tier, usage: a.usage, used: false,
+    ai: values, confidence, readable, issue, model: a.model, tier: who.tier, usage: a.usage, used: false, ...(chosen ? { chosen: true } : {}),
   });
   return {
     readId: ref.id, values, confidence, readable, issue, will: ctx.plan.will, tourDriver: staffAt(who, ctx.van.stationId) ? ctx.plan.tourDriver : null, last: ctx.last,
@@ -2413,7 +2425,7 @@ export const saveReading = onCallOnce('saveReading', { timeoutSeconds: 30 }, asy
   const rref = org.collection('dashReads').doc(readId);
 
   const out = await db().runTransaction(async (tx) => {
-    const rd = (await tx.get(rref)).data() as { by: string; vehicleId: string; path: string; at: number; used?: boolean; ai: Record<string, unknown>; confidence: number | null } | undefined;
+    const rd = (await tx.get(rref)).data() as { by: string; vehicleId: string; path: string; at: number; used?: boolean; ai: Record<string, unknown>; confidence: number | null; chosen?: boolean } | undefined;
     if (!rd || rd.by !== who.uid) throw fail('not-found', 'Take the dashboard photo again.');
     if (rd.used) throw fail('failed-precondition', 'This photo is already saved.');
     if (Date.now() - rd.at > READ_MAX_AGE) throw fail('failed-precondition', 'This photo is more than two hours old. Take a new one.');
@@ -2467,6 +2479,7 @@ export const saveReading = onCallOnce('saveReading', { timeoutSeconds: 30 }, asy
       vehicleId: rd.vehicleId, vehicleName: vanName(van), stationId: van.stationId || null, by: who.uid, byName: who.name,
       driverId: started?.driverId || ended?.driverId || van.assignedTo?.driverId || null, at: now, createdAt: now, path: rd.path,
       ...values, ai, corrected, refuel: ended ? refuel : null, tourId: started?.id || ended?.id || null, endedTourId: ended?.id || null, role,
+      ...(rd.chosen ? { chosen: true } : {}),
       ...(lower ? { kmLower: { typed: odometerKm, kept: km } } : {}),
     });
     tx.update(rref, { used: true, readingId: reading.id, values, corrected });

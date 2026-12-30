@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { KnownChooser, useVanRecords } from '@/components/damage';
+import { choosePhoto } from '@/components/dash';
 import { useMediaGone } from '@/components/keep';
 import { BackBar } from '@/components/nav';
 import { Button, Card, Chip, F, Field, MARKER, Notice, Pill, Row, Screen, T, ZoomPhoto, cap, fmtWhen, secs, usd, useColors, type PillV, hs, frame } from '@/components/ui';
@@ -108,6 +109,8 @@ function CheckView({ id }: { id: string }) {
   const [phase, setPhase] = useState<'list' | 'capture' | 'running'>('list');
   const [i, setI] = useState(0);
   const [local, setLocal] = useState<Local>({});
+  // Close-ups chosen from the phone instead of taken (test photos).
+  const chosenShots = useRef(new Set<string>());
   const [run, setRun] = useState<{ done: number; total: number; t0: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -125,21 +128,26 @@ function CheckView({ id }: { id: string }) {
   const n = k.spots.length;
   const checked = k.spots.some((p) => p.verdict);
 
-  const shot = async (spot: number, slot: number) => {
+  const shot = async (spot: number, slot: number, choose?: boolean) => {
     setErr(null);
     try {
-      const p = await ImagePicker.requestCameraPermissionsAsync();
-      if (!p.granted) { setErr(t('Allow camera access in Settings to take close-ups.')); return; }
-      const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
-      if (r.canceled) return;
-      const a = r.assets[0];
-      const prep = await prepare(a.uri, a.width, a.height);
+      let a: { uri: string; w: number; h: number } | null;
+      if (choose) a = await choosePhoto();
+      else {
+        const p = await ImagePicker.requestCameraPermissionsAsync();
+        if (!p.granted) { setErr(t('Allow camera access in Settings to take close-ups.')); return; }
+        const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
+        a = r.canceled ? null : { uri: r.assets[0].uri, w: r.assets[0].width, h: r.assets[0].height };
+      }
+      if (!a) return;
+      const prep = await prepare(a.uri, a.w, a.h);
       dropTemp(a.uri); // the camera's full-size file: the shrunk copy is what's sent
+      if (choose) chosenShots.current.add(prep.uri);
       setLocal((L) => { const cur = (L[spot] || [null, null]).slice(); cur[slot] = prep.uri; return { ...L, [spot]: cur }; });
     } catch (e) {
       // The camera that didn't open, or a photo that couldn't be got ready afterwards: not the same thing.
       console.warn('A close-up failed:', e);
-      setErr(String((e as { code?: unknown } | null)?.code || '').startsWith('photo/') ? whyFailed(e) : t('Couldn\'t open the camera.'));
+      setErr(String((e as { code?: unknown } | null)?.code || '').startsWith('photo/') ? whyFailed(e) : choose ? t('Couldn\'t open the photo.') : t('Couldn\'t open the camera.'));
     }
   };
 
@@ -156,7 +164,8 @@ function CheckView({ id }: { id: string }) {
         try {
           const uris = (L[j] || []).filter(Boolean) as string[];
           const paths = await Promise.all(uris.map((u, m) => upload(u, `orgs/${s.store!.orgId}/checks/${k.id}/spot${j + 1}_${m + 1}_${newId()}.jpg`)));
-          await retrying(() => ai.checkSpot({ orgId: s.store!.orgId, checkId: k.id, spot: j, closeups: paths, tier: s.tier }));
+          const chosen = uris.some((u) => chosenShots.current.has(u));
+          await retrying(() => ai.checkSpot({ orgId: s.store!.orgId, checkId: k.id, spot: j, closeups: paths, tier: s.tier, ...(chosen ? { chosen: true } : {}) }));
         } catch (e) { failed++; setErr(e instanceof AiError ? e.message : t('Some close-ups couldn\'t be checked. Try again.')); }
         setRun((r) => (r ? { ...r, done: r.done + 1 } : r));
       }
@@ -210,6 +219,7 @@ function CheckView({ id }: { id: string }) {
                 {mine[m] ? <Image source={{ uri: mine[m]! }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <T v="hint">{label}</T>}
               </View>
               <Button small v={mine[m] ? 'secondary' : m === 0 ? 'primary' : 'secondary'} title={mine[m] ? t('Retake') : t('Take photo')} onPress={() => shot(i, m)} />
+              {s.testPhotos ? <Button small title={t('Choose photo')} onPress={() => shot(i, m, true)} /> : null}
             </View>
           ))}
         </Row>
@@ -338,6 +348,7 @@ function CheckView({ id }: { id: string }) {
         <Row>
           <Pill v={status === 'reviewed' ? 'solid' : status === 'submitted' ? 'amber' : 'muted'} text={status === 'reviewed' ? t('Reviewed') : status === 'submitted' ? t('Waiting for review') : t('Close-ups pending')} />
           {blind ? <Pill v="muted" text={tp(blind, '{n} spot not checked', '{n} spots not checked')} /> : null}
+          {walkOfK?.chosen || k.spots.some((p) => p.chosen) ? <Pill v="amber" text={t('Chosen photos')} /> : null}
           {s.stations.length > 1 ? <Pill text={s.stationName(k.stationId)} /> : null}
         </Row>
       </View>

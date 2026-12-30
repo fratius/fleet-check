@@ -317,7 +317,7 @@ const endsOf = (then: Then | null, v: Vehicle) => (then?.fn === 'dropOffVan' ? v
  */
 export async function queueWalk(o: {
   orgId: string; uid: string; v: Vehicle; shots: LocalShot[]; what: 'pickup' | 'dropoff' | 'walkaround'; assignmentId?: string | null;
-  meta: { source: 'camera' | 'library'; frames: number; skipped: number; retakes: number; totalMs: number | null; overlay?: Ver };
+  meta: { source: 'camera' | 'library'; frames: number; skipped: number; retakes: number; totalMs: number | null; overlay?: Ver; chosen?: boolean };
   /** The walk-around's id, made on the phone when the first photo was taken (lib/walkdraft.ts): sent once, whatever is pressed. */
   id?: string;
   pick?: PickInfo | null;
@@ -357,6 +357,7 @@ export async function queueWalk(o: {
       vehicleId: v.id, vehicleName: vanName(v), cls: v.cls, stationId: v.stationId, source: o.meta.source, createdAt: now, createdBy: o.uid,
       totalMs: o.meta.totalMs, frames: o.meta.frames, taken: o.shots.length, skipped: o.meta.skipped, retakes: o.meta.retakes, photos,
       ...(o.meta.overlay ? { overlay: o.meta.overlay } : {}),
+      ...(o.meta.chosen ? { chosen: true } : {}),
       // Says the pick-up or drop-off step follows, so the AI comparison waits for it (functions/src/index.ts
       // handoverKind) and tells this driver the result. Only a hint: the server marks the handover itself (handover).
       ...(o.what !== 'walkaround' ? { forHandover: o.what } : {}),

@@ -419,7 +419,7 @@ export const ai = {
   deleteDemoCompany: call<{ orgId: string }, { ok: boolean }>('deleteDemoCompany', 130000),
   submitCheck: call<{ orgId: string; checkId: string; missedNote: string }, { ok: boolean }>('submitCheck', 40000),
   setupStations: call<{ orgId: string }, { done: boolean; stationId?: string }>('setupStations', 130000),
-  readDashboard: call<{ orgId: string; vehicleId: string; path: string }, DashRead>('readDashboard', 130000),
+  readDashboard: call<{ orgId: string; vehicleId: string; path: string; chosen?: boolean }, DashRead>('readDashboard', 130000),
   saveReading: call<{ orgId: string; readId: string; values: DashValues; refuel: { litres: number | null; kwh: number | null; unknown: boolean } | null; sure?: boolean; typed?: boolean },
     { readingId: string; tourId: string | null; role: 'start' | 'end' | 'none'; tour: Tour | null; kmKept?: number | null }>('saveReading', 40000),
   recordLicenceCheck: call<{ orgId: string; uid: string; ok: boolean; note: string; day: string }, { ok: boolean }>('recordLicenceCheck', 30000),
@@ -444,7 +444,7 @@ export const ai = {
     cancel: call<{ orgId: string; action: 'cancel'; id: string; reason?: string }, { ok: boolean }>('purchase', 40000),
     contacts: call<{ orgId: string; action: 'contacts'; id: string }, { people: Contact[] }>('purchase', 40000),
   },
-  checkSpot: call<{ orgId: string; checkId: string; spot: number; closeups: string[]; tier: Tier }, { verdict: Verdict; usage?: Usage; ms?: number; model: string }>('checkSpot'),
+  checkSpot: call<{ orgId: string; checkId: string; spot: number; closeups: string[]; tier: Tier; chosen?: boolean }, { verdict: Verdict; usage?: Usage; ms?: number; model: string }>('checkSpot'),
   /** Checks for drivers: an owner or fleet manager adds, changes or removes one. */
   routine: {
     save: call<{ orgId: string; action: 'save'; id?: string; key: string | null; name: string; how: RoutineHow; days: number | null; vans: Routine['vans']; stationId: string | null; photo: boolean }, { id: string }>('routine', 60000),

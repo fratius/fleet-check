@@ -15,7 +15,7 @@ import type { LocalShot } from './walks';
  * queueWalk). One draft per person, company, van and kind (walk-around, pick-up, drop-off, a manager's pick-up).
  */
 
-export type DraftSlot = { n: number; label: string; key: string; w: number; h: number; takenAt: number; retakes?: number; q?: PhotoQuality | null; small?: boolean } | 'skip' | null;
+export type DraftSlot = { n: number; label: string; key: string; w: number; h: number; takenAt: number; retakes?: number; q?: PhotoQuality | null; small?: boolean; chosen?: boolean } | 'skip' | null;
 /** `ver`: the frames it was started with (lib/frames.ts; missing: 4, before 23 Dec 2026). It's finished with those. */
 export interface WalkDraft { id: string; ver?: Ver; slots: DraftSlot[]; retakes: number; elapsedMs: number; totalMs: number | null; savedAt: number }
 export type Slot = LocalShot | 'skip' | null;
