@@ -1,0 +1,87 @@
+# The story tester: an AI plays whole stories (qa's blind tester checks one change; this one plays a day at a company)
+# in the real Android app, on a simulated phone, signed in to the app creator's demo company on the live project. It
+# gets a person and what that person wants, never the rules, the code or what should happen; another AI compares its
+# notes with stories/stories.json afterwards. See stories/README.md.
+#
+# By hand only, from main: Actions > Story tester > Run workflow.
+name: Story tester
+
+on:
+  workflow_dispatch:
+    inputs:
+      stories:
+        description: 'Which stories, in order: "1-5", "14", "1-5,11,14"'
+        default: '1'
+      files:
+        description: The branch with the encrypted photos and papers (empty - stories without photos only)
+        default: ''
+  # While it's being built (taken out before it's merged).
+  push:
+    branches: [story-tester]
+    paths: ['.github/workflows/story-tester.yml', 'stories/run.txt']
+
+concurrency:
+  group: story-tester-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FIREBASE_TOOLS: firebase-tools@15.33.0
+
+jobs:
+  app:
+    name: The Android app, from this code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      # The app takes every Deploy's update when it starts, like the one from Google Play, so it's only built again when
+      # its native packages or settings change.
+      - uses: actions/cache@v5
+        id: apk
+        with:
+          path: fratius.apk
+          key: story-apk-v1-${{ hashFiles('store/native.json', 'app.json', 'app.config.js', 'package-lock.json') }}
+      - uses: actions/setup-java@v6
+        if: steps.apk.outputs.cache-hit != 'true'
+        with: { distribution: temurin, java-version: 17 }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: npm ci
+      - uses: google-github-actions/auth@v3
+        if: steps.apk.outputs.cache-hit != 'true'
+        id: auth
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Its settings for notifications (google-services.json, as the Store build)
+        if: steps.apk.outputs.cache-hit != 'true'
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+        run: |
+          set -euo pipefail
+          PKG=$(jq -r .expo.android.package app.json)
+          fb() { npx -y "$FIREBASE_TOOLS" "$@" --project "$PROJECT" --json; }
+          for a in $(fb apps:list ANDROID | jq -r '.result[]?.appId'); do
+            C=$(fb apps:sdkconfig ANDROID "$a" | jq -r '.result.fileContents')
+            if printf '%s' "$C" | jq -e --arg p "$PKG" 'any(.client[]?; .client_info.android_client_info.package_name == $p)' > /dev/null; then printf '%s' "$C" > google-services.json; break; fi
+          done
+          jq -e '.project_info.project_id' google-services.json > /dev/null
+      - name: Build it (signed with a throwaway key, for the simulator only)
+        if: steps.apk.outputs.cache-hit != 'true'
+        env:
+          STORE_BUILD: '1'
+          NODE_ENV: production
+        run: |
+          set -euo pipefail
+          # The store app's update channel (EAS adds it to its own builds).
+          node -e 'const f="app.json",j=JSON.parse(require("fs").readFileSync(f));j.expo.updates={...j.expo.updates,requestHeaders:{"expo-channel-name":"production"}};require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
+          npx expo prebuild -p android --no-install
+          cd android
+          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g"
+          cp app/build/outputs/apk/release/app-release.apk ../fratius.apk
+          ls -la ../fratius.apk
+      - uses: actions/upload-artifact@v5
+        with: { name: story-app, path: fratius.apk, retention-days: 5 }
