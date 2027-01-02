@@ -244,8 +244,7 @@ class Phone:
             self.click(f)
             time.sleep(0.4)
             self.write(v)
-        self.d.press('back')  # the keyboard
-        time.sleep(0.5)
+        self.keyboard_away()
         buttons = [i for i in (self.tree(), self.items)[1] if i['label'] == 'Sign in']
         if not buttons:
             raise RuntimeError('No "Sign in" button.')
@@ -254,6 +253,12 @@ class Phone:
             raise RuntimeError('Signed in, but the app didn\'t open.')
         self.who = p['name']
         self.settle()
+
+    def keyboard_away(self):
+        """Back closes the keyboard; without one it would leave the page."""
+        if 'mInputShown=true' in shell('dumpsys input_method'):
+            self.d.press('back')
+            time.sleep(0.6)
 
     def write(self, text, clear=True):
         if clear:
