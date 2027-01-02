@@ -214,7 +214,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf "$STORY_WORK/home" "$STORY_WORK/photos"; rm -f "$STORY_PEOPLE"
-          python3 stories/seal.py close stories/reports.pub.pem "$STORY_WORK" story-report.sealed
+          python3 stories/seal.py close stories/reports.pub "$STORY_WORK" story-report.sealed
           [ -f "$RUNNER_TEMP/ci.pub.pem" ] && python3 stories/seal.py close "$RUNNER_TEMP/ci.pub.pem" "$STORY_WORK/state" state.sealed
           if [ -f "$STORY_WORK/public.md" ]; then cp "$STORY_WORK/public.md" story-report.md; cat story-report.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/cache/save@v5

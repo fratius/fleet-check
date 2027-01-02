@@ -3,7 +3,7 @@
 # a phone from Google Play does, and plays the stories.
 set -euo pipefail
 adb root > /dev/null || true; adb wait-for-device
-adb shell 'cmd alarm set-timezone Europe/Berlin; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put secure show_ime_with_hard_keyboard 0; svc power stayon true' > /dev/null || true
+adb shell 'setprop persist.sys.timezone Europe/Berlin; service call alarm 3 s16 Europe/Berlin; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put secure show_ime_with_hard_keyboard 0; svc power stayon true' > /dev/null || true
 adb install -r fratius.apk
 open() { adb shell monkey -p com.fratius.app -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; }
 # The first start fetches the update, the next one runs it.
