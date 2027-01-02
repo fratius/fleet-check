@@ -1,0 +1,20 @@
+name: Diagnose, chosen photos only
+on: { push: { branches: ['diag/rest-**'] } }
+env: { FIREBASE_TOOLS: firebase-tools@15.33.0 }
+jobs:
+  four:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm ci --prefix tests && bash scripts/ci-functions.sh && npm --prefix functions run build
+      - run: cd tests && (npx playwright install --with-deps chromium || npx playwright install chromium)
+      - run: FLEET_EMULATORS=1 npx expo export -p web --output-dir dist-e2e
+      - shell: bash
+        run: |
+          { echo "ANTHROPIC_API_KEY=not-used-in-tests"; echo "WEBPUSH_KEYS='$(node -e "process.stdout.write(JSON.stringify(require('./functions/node_modules/web-push').generateVAPIDKeys()))")'"; echo "SMTP_URL=none"; echo "STRIPE_SECRET_KEY=not-used-in-tests"; echo "STRIPE_WEBHOOK_SECRET=whsec_not_used_in_tests"; } > functions/.secret.local
+          cd tests; APP_DIR="$PWD/../dist-e2e" npx -y "$FIREBASE_TOOLS" --config ../firebase.json emulators:exec --only auth,firestore,functions,storage --project demo-fleet-check "node --test --test-timeout=600000 --test-name-pattern='^A1, A3, A5: a driver finds|^A1, A3, A4, A5: a chosen|^A2, A4, A5: parts|^A1, A4, A5: the photo' offline.e2e.mjs"
