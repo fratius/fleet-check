@@ -4065,3 +4065,123 @@ test('A2, A3: the dashboard step of a refuel, wash or parts offers "Choose photo
     await visible(owner.page, 'Chosen photos').waitFor({ timeout: 30_000 });
   } finally { await testPhotos(true); await driver.ctx.close(); await owner.ctx.close(); }
 });
+
+// The other camera steps (2 January 2027): a company of its own, so the marks above aren't taken for these.
+let restSeed;
+const restCompany = () => (restSeed ||= (async () => {
+  const now = Date.now(), ORG = 'restOrg', ST = 'restSt', VAN = 'restVan', FREE = 'restFree';
+  const DR = { email: 'rest.rosa@example.com', password: 'rosa-pass-12', name: 'Rosa Driver' };
+  const WALKER = { email: 'rest.walt@example.com', password: 'walt-pass-12', name: 'Walt Driver' };
+  const OW = { email: 'rest.otto@example.com', password: 'otto-pass-12', name: 'Otto Owner' };
+  const [dr, wa, ow] = await Promise.all([DR, WALKER, OW].map((x) => auth.createUser({ email: x.email, password: x.password, displayName: x.name })));
+  const b = db.batch();
+  b.set(db.doc(`orgs/${ORG}`), { name: 'Rest demo DSP', createdBy: ow.uid, createdAt: now, stationsReady: true, aiTier: 'quick', demo: true, testPhotos: true });
+  b.set(db.doc(`orgs/${ORG}/stations/${ST}`), { name: 'Main station', code: 'DBE7', createdAt: now, selfAssign: true });
+  for (const [u, who, role] of [[dr, DR, 'driver'], [wa, WALKER, 'driver'], [ow, OW, 'owner']]) {
+    b.set(db.doc(`orgs/${ORG}/members/${u.uid}`), { role, stationIds: role === 'owner' ? [] : [ST], email: who.email, name: who.name, joinedAt: now });
+    b.set(db.doc(`users/${u.uid}`), { orgIds: [ORG], orgId: ORG, email: who.email, name: who.name });
+  }
+  const check = { key: 'Oil level', name: 'Oil level', photo: true };
+  b.set(db.doc(`orgs/${ORG}/routines/restOil`), { ...check, how: 'daily', days: null, vans: 'all', stationId: ST, createdAt: now });
+  const van = { name: '', cls: 'large_van', roof: 'high', slideL: 'no', slideR: 'yes', rear: 'barn', fuel: 'diesel', stationId: ST, createdAt: now, createdBy: ow.uid, scanId: null };
+  b.set(db.doc(`orgs/${ORG}/vehicles/${VAN}`), { ...van, plate: 'REST 1', todo: [{ id: 'restOil', ...check, since: now, period: 'now' }],
+    assignedTo: { assignmentId: 'reA1', driverId: dr.uid, since: now, kmStart: null, kmEnd: null } });
+  // The plate the made-up AI reads on every photo of one.
+  b.set(db.doc(`orgs/${ORG}/vehicles/${FREE}`), { ...van, plate: 'B-FR 1234', assignedTo: null });
+  b.set(db.doc(`orgs/${ORG}/assignments/reA1`), { vehicleId: VAN, vehicleName: 'REST 1', plate: 'REST 1', driverId: dr.uid, driverName: DR.name, stationId: ST, start: now, end: null,
+    startedBy: ow.uid, startedByName: OW.name, endedBy: null, endedByName: null, endReason: null, createdAt: now });
+  // A refuel and a parts purchase whose dashboard photo was taken with the camera.
+  const buy = (u, who, role, kind) => ({ kind, status: 'open', vehicleId: VAN, vehicleName: 'REST 1', plate: 'REST 1', stationId: ST, model: null, vanFuel: 'diesel', tankL: 70, by: u.uid, byName: who.name, role,
+    vanDriverId: dr.uid, notTheirVan: false, dash: { path: 'x', at: now, ai: null, confidence: null, readable: false, issue: null, done: true }, lastKm: null,
+    card: { needed: kind === 'fuel', expected: kind === 'fuel' ? '4471' : null, result: null, read: null, tries: 0, why: null, expired: null, at: null }, decision: null, receipt: null, parts: [], note: null,
+    flags: [], corrected: [], odometerKm: null, fuelPct: null, litres: null, total: null, currency: null, merchant: null, cancel: null, createdAt: now, updatedAt: now, doneAt: null });
+  b.set(db.doc(`orgs/${ORG}/purchases/restFuel`), buy(dr, DR, 'driver', 'fuel'));
+  b.set(db.doc(`orgs/${ORG}/purchases/restParts`), buy(ow, OW, 'owner', 'parts'));
+  await b.commit();
+  return { ORG, VAN, DR, WALKER, OW };
+})());
+const restPhotos = (ORG, on) => db.doc(`orgs/${ORG}`).update({ testPhotos: on });
+
+test('A1, A3, A5: a driver finds the van from a chosen photo of its plate; no such button while test photos are off', async () => {
+  const { ORG, WALKER } = await restCompany();
+  const { ctx, page } = await cameraPhone(WALKER);
+  try {
+    await restPhotos(ORG, false);
+    await page.goto(`${URL0}/pickup`);
+    await button(page, 'Take a photo of the plate').waitFor({ timeout: 60_000 });
+    assert.equal(await button(page, 'Choose photo').count(), 0);
+    await restPhotos(ORG, true);
+    await chooseGrey(page);
+    await button(page, 'Take the photos to pick it up').waitFor({ timeout: 60_000 });
+  } finally { await restPhotos(ORG, true); await ctx.close(); }
+});
+
+test('A1, A3, A4, A5: a chosen fuel card and a chosen receipt go through, and the refuel says "Chosen photos"', async () => {
+  const { ORG, DR, OW } = await restCompany();
+  const driver = await cameraPhone(DR), owner = await cameraPhone(OW);
+  const buy = async () => (await db.doc(`orgs/${ORG}/purchases/restFuel`).get()).data();
+  try {
+    await owner.page.goto(`${URL0}/buy/restFuel`);
+    await visible(owner.page, 'Refuel: REST 1').waitFor({ timeout: 60_000 });
+    assert.equal(await visible(owner.page, 'Chosen photos').count(), 0);
+    await restPhotos(ORG, false);
+    await driver.page.goto(`${URL0}/buy/restFuel`);
+    await button(driver.page, 'Photo of the fuel card').waitFor({ timeout: 60_000 });
+    assert.equal(await button(driver.page, 'Choose photo').count(), 0);
+    await restPhotos(ORG, true);
+    await chooseGrey(driver.page);
+    await visible(driver.page, 'ending 4471').waitFor({ timeout: 60_000 });
+    assert.equal((await buy()).chosen, true);
+    await visible(owner.page, 'Chosen photos').waitFor({ timeout: 30_000 });
+    await button(driver.page, 'Photo of the receipt').waitFor({ timeout: 30_000 });
+    await chooseGrey(driver.page);
+    await until(async () => (await buy()).receipt, 60_000, 'the receipt');
+  } finally { await restPhotos(ORG, true); await driver.ctx.close(); await owner.ctx.close(); }
+});
+
+test('A2, A4, A5: parts and their receipt can be chosen too, and the purchase says "Chosen photos"', async () => {
+  const { ORG, OW } = await restCompany();
+  const { ctx, page } = await cameraPhone(OW);
+  const buy = async () => (await db.doc(`orgs/${ORG}/purchases/restParts`).get()).data();
+  const choose = () => page.locator('[role=button] >> text="Choose photo" >> visible=true');
+  const pick = async (i) => {
+    const buffer = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#8a8f98' } }).jpeg().toBuffer();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 30_000 }), choose().nth(i).click({ timeout: 30_000 })]);
+    await chooser.setFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer });
+  };
+  try {
+    await restPhotos(ORG, false);
+    await page.goto(`${URL0}/buy/restParts`);
+    await button(page, 'Photo of the parts').waitFor({ timeout: 60_000 });
+    assert.equal(await choose().count(), 0);
+    await restPhotos(ORG, true);
+    // One under the parts, one under the receipt.
+    await until(async () => (await choose().count()) === 2 || null, 30_000, 'both buttons');
+    await pick(0);
+    await button(page, 'Add another photo').waitFor({ timeout: 60_000 });
+    await page.locator('textarea').first().fill('New wiper blades');
+    await pick(1);
+    await until(async () => (await buy()).receipt, 60_000, 'the receipt of the parts');
+    assert.deepEqual([(await buy()).chosen, (await buy()).parts.length], [true, 1]);
+  } finally { await restPhotos(ORG, true); await ctx.close(); }
+});
+
+test('A1, A4, A5: the photo of a driver\'s check can be chosen, and the van\'s details say so', async () => {
+  const { ORG, VAN, DR, OW } = await restCompany();
+  const driver = await cameraPhone(DR), owner = await cameraPhone(OW);
+  try {
+    await restPhotos(ORG, false);
+    await driver.page.goto(`${URL0}/vehicle/${VAN}`);
+    await button(driver.page, 'Take the photo').waitFor({ timeout: 60_000 });
+    assert.equal(await button(driver.page, 'Choose photo').count(), 0);
+    await restPhotos(ORG, true);
+    await chooseGrey(driver.page);
+    await button(driver.page, 'Photo taken. Take again').waitFor({ timeout: 30_000 });
+    await button(driver.page, 'Done, all fine').click();
+    const done = await until(async () => (await db.collection(`orgs/${ORG}/routineDone`).get()).docs[0], 60_000, 'the check done');
+    assert.equal(done.data().chosen, true);
+    await owner.page.goto(`${URL0}/vehicle/${VAN}?tab=details`);
+    await visible(owner.page, 'Checks for drivers').waitFor({ timeout: 60_000 });
+    await visible(owner.page, 'Chosen photos').waitFor({ timeout: 30_000 });
+  } finally { await restPhotos(ORG, true); await driver.ctx.close(); await owner.ctx.close(); }
+});

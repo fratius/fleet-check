@@ -1933,6 +1933,92 @@ test('A3, A4: chosen photos are a drop-off and pick-up proof only while the demo
   await me.call('deleteDemoCompany', { orgId });
 });
 
+// The other camera steps (ROLES.md, 2 January 2027): a number plate, a fuel card, a receipt, parts, a check for drivers.
+test('A1 to A6: chosen photos of a plate, a fuel card, a receipt, parts and a driver\'s check work and are marked, only while test photos are on', async () => {
+  const me = await appCreator('Rest Tester');
+  const { orgId } = await me.call('createDemoCompany', {});
+  const logins = (await getDoc(doc(me.db, 'orgs', orgId))).data().demoLogins;
+  const [alex, morgan] = await Promise.all(['driver', 'manager'].map((role) => { const l = logins.find((x) => x.role === role); return person(null, l.email, l.password); }));
+  const [open] = (await getDocs(query(collection(alex.db, 'orgs', orgId, 'assignments'), where('driverId', '==', alex.uid), where('end', '==', null)))).docs.map((d) => d.data());
+  const vanId = open.vehicleId;
+  const record = async (...path) => (await getDoc(doc(me.db, 'orgs', orgId, ...path))).data();
+  const on = (testPhotos) => updateDoc(doc(me.db, 'orgs', orgId), { testPhotos });
+  const put = async (p, folder, name) => {
+    const path = `orgs/${orgId}/${folder}/${p.uid}/${name}.jpg`;
+    await uploadBytes(ref(p.st, path), jpeg(), { contentType: 'image/jpeg' });
+    return path;
+  };
+  /** Refused while it's off (A5), then done once it's on. */
+  const offThenOn = async (p, fn, data) => {
+    await on(false);
+    assert.match((await fails(p.call(fn, data), 'failed-precondition')).message, /Chosen photos only work in the demo company/);
+    await on(true);
+  };
+  const buy = (p, x) => p.call('purchase', { orgId, ...x });
+  const details = (x) => adminDb().doc(`orgs/${orgId}/vehicleDetails/${vanId}`).set(x, { merge: true });
+
+  // The plate: the van is found from a chosen photo.
+  const other = (await getDocs(query(collection(me.db, 'orgs', orgId, 'vehicles'), where('stationId', '==', open.stationId)))).docs.find((d) => d.id !== vanId && !d.data().retired);
+  await adminDb().doc(`orgs/${orgId}/vehicles/${other.id}`).update({ plate: 'B-FR 1234' });
+  const plate = { orgId, path: await put(alex, 'dash', 'plate-chosen'), chosen: true };
+  await offThenOn(alex, 'vanByPlate', plate);
+  assert.equal((await alex.call('vanByPlate', plate)).id, other.id);
+  // Never in a real company.
+  assert.match((await fails(S.d1.call('vanByPlate', { orgId: S.org, path: `orgs/${S.org}/dash/${S.d1.uid}/plate-x.jpg`, chosen: true }), 'failed-precondition')).message, /Chosen photos/);
+
+  // The fuel card: the dashboard's photo was taken, the card's chosen. A refused one isn't kept either (A6).
+  const waiting = await getDocs(query(collection(me.db, 'orgs', orgId, 'purchases'), where('by', '==', alex.uid), where('status', '==', 'waiting')));
+  for (const d of waiting.docs) await me.call('purchase', { orgId, action: 'cancel', id: d.id });
+  await adminDb().doc(`orgs/${orgId}/vehicles/${vanId}`).update({ fuel: 'diesel' });
+  await details({ fuelCard: 'DKV card ending 4471' });
+  const fuel = await buy(alex, { action: 'start', kind: 'fuel', vehicleId: vanId, path: await put(alex, 'buys', 'dash1') });
+  const refusedCard = await put(alex, 'buys', 'card1');
+  await getBytes(ref(alex.st, refusedCard));
+  await offThenOn(alex, 'purchase', { orgId, action: 'card', id: fuel.id, path: refusedCard, chosen: true });
+  await fails(getBytes(ref(alex.st, refusedCard)));
+  const card = await put(alex, 'buys', 'card2');
+  assert.equal((await buy(alex, { action: 'card', id: fuel.id, path: card, chosen: true })).result, 'match');
+  await fails(getBytes(ref(alex.st, card)));
+  const withCard = await record('purchases', fuel.id);
+  assert.deepEqual([withCard.chosen, withCard.dash.chosen, withCard.card.read.last4], [true, undefined, '4471']);
+  // A chosen card that isn't the van's stops the pump like any other, marked.
+  await details({ fuelCard: 'DKV card ending 1234' });
+  const wrong = await buy(alex, { action: 'start', kind: 'fuel', vehicleId: vanId, path: await put(alex, 'buys', 'dash2') });
+  assert.equal((await buy(alex, { action: 'card', id: wrong.id, path: await put(alex, 'buys', 'card3'), chosen: true })).result, 'mismatch');
+  assert.deepEqual([(await record('purchases', wrong.id)).status, (await record('purchases', wrong.id)).chosen], ['waiting', true]);
+  await buy(alex, { action: 'cancel', id: wrong.id });
+
+  // The receipt of a wash; the one taken with the camera has no mark.
+  await details({ fuelCard: '' });
+  const taken = await buy(alex, { action: 'start', kind: 'wash', vehicleId: vanId, path: await put(alex, 'buys', 'dash3') });
+  await buy(alex, { action: 'receipt', id: taken.id, path: await put(alex, 'buys', 'receipt3') });
+  assert.equal((await record('purchases', taken.id)).chosen, undefined);
+  const wash = await buy(alex, { action: 'start', kind: 'wash', vehicleId: vanId, path: await put(alex, 'buys', 'dash4') });
+  const receipt = { orgId, action: 'receipt', id: wash.id, path: await put(alex, 'buys', 'receipt4'), chosen: true };
+  await offThenOn(alex, 'purchase', receipt);
+  assert.equal((await alex.call('purchase', receipt)).receipt.total, 79.1);
+  assert.equal((await record('purchases', wash.id)).chosen, true);
+
+  // Parts, by the fleet manager.
+  const parts = await buy(morgan, { action: 'start', kind: 'parts', vehicleId: vanId, path: await put(morgan, 'buys', 'dash5') });
+  const bought = { orgId, action: 'receipt', id: parts.id, path: await put(morgan, 'buys', 'receipt5'), parts: [await put(morgan, 'buys', 'part5')], note: 'New wiper blades', chosen: true };
+  await offThenOn(morgan, 'purchase', bought);
+  await morgan.call('purchase', bought);
+  assert.equal((await record('purchases', parts.id)).chosen, true);
+
+  // A check for drivers: on its record and on the van.
+  const check = (await morgan.call('routine', { orgId, action: 'save', key: 'Tyres', how: 'daily', vans: 'all', stationId: open.stationId, photo: true })).id;
+  const done = { orgId, vehicleId: vanId, routineId: check, ok: true, path: await put(alex, 'routines', 'tyres'), id: 'chosenCheck1', chosen: true };
+  await offThenOn(alex, 'routineDone', done);
+  await alex.call('routineDone', done);
+  assert.equal((await record('routineDone', 'chosenCheck1')).chosen, true);
+  assert.equal((await record('vehicles', vanId)).routines[check].chosen, true);
+  // Done again with the camera: the mark goes.
+  await alex.call('routineDone', { ...done, path: await put(alex, 'routines', 'tyres2'), id: 'takenCheck1', chosen: undefined });
+  assert.equal((await record('vehicles', vanId)).routines[check].chosen, undefined);
+  await me.call('deleteDemoCompany', { orgId });
+});
+
 test('the website request form: stored for the team, spam and bad input refused, a daily limit per connection', async () => {
   const url = `http://${HOST}:5001/${cfg.projectId}/us-central1/websiteSignup`;
   // What the server stored (read past the rules, as the Firebase console does).

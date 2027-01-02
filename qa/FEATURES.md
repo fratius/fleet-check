@@ -362,6 +362,16 @@ a decision about what the app must do, so it goes in a pull request of its own t
   close-ups, up to the manager approving or rejecting each spot), and are marked "Chosen photos".
 - MUST 5.69 (A4, 30 Dec 2026) With it off, or in a real company, there's no "Choose photo" button and the server
   refuses chosen photos.
+- MUST 5.70 (A1, 2 Jan 2027, product owner) While "Test photos" is on in the demo company, drivers also get "Choose photo"
+  for the number plate at "Pick up a van", the fuel card, the receipt and the photo of a check for drivers.
+- MUST 5.71 (A2, 2 Jan 2027) Managers and owners also get it for parts and their receipt.
+- MUST 5.72 (A3, 2 Jan 2027) Chosen photos work like camera ones: the plate finds the van, a wrong card stops the pump, and
+  the receipt is read.
+- MUST 5.73 (A4, 2 Jan 2027) Refuels, washes, parts and checks for drivers with a chosen photo are marked "Chosen photos". No
+  record shows the photo of a plate, so that one gets no mark.
+- MUST 5.74 (A5, 2 Jan 2027) With it off, or in a real company, there's no button and the server refuses chosen photos.
+- MUST 5.75 (A6, 2 Jan 2027) Nothing else changes: the photo of a fuel card is still deleted once it's read, a refused one
+  too, and contracts, other papers, Add vehicle and fleet lists let you choose a photo as before.
 
 ## 6. Review and the damage record
 

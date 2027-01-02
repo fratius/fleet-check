@@ -40,7 +40,8 @@ export interface Routine {
   createdAt?: number;
 }
 /** On the van (drivers read it): who did it by account id only; their name is in the check done (routineDone). */
-export interface Last { at: number; by: string; byName?: string; ok: boolean; note: string | null }
+/** `chosen`: its photo was chosen from the phone, not taken (test photos, a demo company). */
+export interface Last { at: number; by: string; byName?: string; ok: boolean; note: string | null; chosen?: boolean }
 export interface Todo { id: string; key: string | null; name: string; photo: boolean; since: number; period: string }
 export interface VanForRoutines {
   stationId?: string | null; fuel?: string | null; retired?: boolean;

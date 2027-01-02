@@ -408,7 +408,7 @@ export const ai = {
   removePerson: call<{ orgId: string; uid: string }, { ok: boolean }>('removePerson', 30000),
   setSelfAssign: call<{ orgId: string; stationId: string; on: boolean }, { ok: boolean }>('setSelfAssign', 30000),
   pickUpVan: call<{ orgId: string; vehicleId: string; walkId?: string; videoId?: string }, { assignmentId: string; unchanged?: boolean; tookOver?: boolean }>('pickUpVan', 130000),
-  vanByPlate: call<{ orgId: string; plate?: string; path?: string }, { id: string; plate: string; name: string; cls: Vehicle['cls']; make: string | null; model: string | null; fuel: Vehicle['fuel'] | null;
+  vanByPlate: call<{ orgId: string; plate?: string; path?: string; chosen?: boolean }, { id: string; plate: string; name: string; cls: Vehicle['cls']; make: string | null; model: string | null; fuel: Vehicle['fuel'] | null;
     roof: string | null; slideL: string | null; slideR: string | null; rear: string | null; stationId: string | null; mine: boolean; taken: boolean; expect: string | null }>('vanByPlate', 70000),
   dropOffVan: call<{ orgId: string; vehicleId: string; walkId?: string; videoId?: string }, { ok: boolean }>('dropOffVan', 130000),
   addHandoverVideo: call<{ orgId: string; assignmentId: string; kind: 'pickup' | 'dropoff'; videoId: string }, { ok: boolean }>('addHandoverVideo', 130000),
@@ -437,9 +437,9 @@ export const ai = {
   buy: {
     start: call<{ orgId: string; action: 'start'; kind: BuyKind; vehicleId: string; path: string; chosen?: boolean }, { id: string; needsCard: boolean; lastKm: number | null }>('purchase', 60000),
     dash: call<{ orgId: string; action: 'dash'; id: string }, { values: DashValues | null; readable: boolean; confidence: number | null; issue: string | null }>('purchase', 130000),
-    card: call<{ orgId: string; action: 'card'; id: string; path?: string; missing?: boolean }, CardAnswer>('purchase', 130000),
+    card: call<{ orgId: string; action: 'card'; id: string; path?: string; missing?: boolean; chosen?: boolean }, CardAnswer>('purchase', 130000),
     decide: call<{ orgId: string; action: 'decide'; id: string; allow: boolean; note: string }, { ok: boolean; notified: number }>('purchase', 40000),
-    receipt: call<{ orgId: string; action: 'receipt'; id: string; path: string; parts?: string[]; note?: string }, { receipt: ReceiptRead; litres: number | null }>('purchase', 130000),
+    receipt: call<{ orgId: string; action: 'receipt'; id: string; path: string; parts?: string[]; note?: string; chosen?: boolean }, { receipt: ReceiptRead; litres: number | null }>('purchase', 130000),
     finish: call<{ orgId: string; action: 'finish'; id: string; values: { odometerKm: number; fuelPct: number | null; litres: number | null; total: number }; typed?: boolean }, { flags: Purchase['flags']; notified: number }>('purchase', 60000),
     cancel: call<{ orgId: string; action: 'cancel'; id: string; reason?: string }, { ok: boolean }>('purchase', 40000),
     contacts: call<{ orgId: string; action: 'contacts'; id: string }, { people: Contact[] }>('purchase', 40000),
@@ -451,5 +451,5 @@ export const ai = {
     remove: call<{ orgId: string; action: 'delete'; id: string }, { ok: boolean }>('routine', 60000),
   },
   /** A check done by the driver who has the van (or the station's fleet manager): fine, or a problem with a note. */
-  routineDone: call<{ orgId: string; vehicleId: string; routineId: string; ok: boolean; note?: string; path?: string | null; id?: string }, { id: string; todo: RoutineTodo[]; notified: number }>('routineDone', 60000),
+  routineDone: call<{ orgId: string; vehicleId: string; routineId: string; ok: boolean; note?: string; path?: string | null; id?: string; chosen?: boolean }, { id: string; todo: RoutineTodo[]; notified: number }>('routineDone', 60000),
 };

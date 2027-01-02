@@ -278,11 +278,11 @@ export interface Routine {
 /** Due on a van now: since when, and for which day or handover. */
 export interface RoutineTodo { id: string; key: string | null; name: string; photo: boolean; since: number; period: string }
 /** On the van: who did it by account id (the name only on older records; lib/names.ts). */
-export interface RoutineLast { at: number; by: string; byName?: string; ok: boolean; note: string | null }
+export interface RoutineLast { at: number; by: string; byName?: string; ok: boolean; note: string | null; /** Its photo was chosen from the phone, not taken (test photos, a demo company). */ chosen?: boolean }
 /** A check done (orgs/{org}/routineDone/{id}), written by the server and kept. */
 export interface RoutineDone {
   id: string; routineId: string; key: string | null; name: string; vehicleId: string; vehicleName: string; plate: string; stationId: string | null;
-  by: string; byName: string; driverId: string | null; ok: boolean; note: string | null; path: string | null; at: number; createdAt: number;
+  by: string; byName: string; driverId: string | null; ok: boolean; note: string | null; path: string | null; chosen?: boolean; at: number; createdAt: number;
 }
 
 /**
@@ -424,6 +424,8 @@ export interface Purchase {
   decision: { allow: boolean; by: string; byName: string; at: number; note: string } | null;
   receipt: { path: string; at: number; ai: ReceiptRead } | null;
   parts: string[]; note: string | null;
+  /** The photo of the card, the receipt or the parts was chosen from the phone (test photos); the dashboard's: `dash.chosen`. */
+  chosen?: boolean;
   /** `text` in English; `t` and `v`: the template and its values, so each reader sees it in their own language. */
   flags: { key: string; text: string; t?: string; v?: Record<string, string | number> }[]; corrected: string[];
   odometerKm: number | null; fuelPct: number | null; litres: number | null; total: number | null; currency: string | null; merchant: string | null;

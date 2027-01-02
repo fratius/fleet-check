@@ -2,7 +2,7 @@ import { Stack, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { takePhoto } from '@/components/dash';
+import { choosePhoto, takePhoto } from '@/components/dash';
 import { Button, Card, Field, MoreOptions, Notice, Plate, Row, Screen, T, useColors } from '@/components/ui';
 import { VideoHandover } from '@/components/video';
 import { t } from '@/lib/i18n';
@@ -41,19 +41,20 @@ export default function PickUp() {
   if (s.myVan) {
     return <Screen edges={[]}>{title}<Notice text={t('You have {van}. Drop it off first, with a video or its photos, then you can pick up this one.', { van: vanName(s.myVan) })} /></Screen>;
   }
-  const find = async (by: { plate?: string; path?: string }) => {
+  const find = async (by: { plate?: string; path?: string; chosen?: boolean }) => {
     setErr(null); setFound(null);
     try { setFound(await findVanByPlate(s.org!.id, by)); } catch (e) { setErr(failText(e, 'Finding the van by its plate')); } finally { setBusy(null); }
   };
-  const photo = async () => {
+  // `choose`: chosen from the phone instead (test photos, a demo company).
+  const photo = async (choose = false) => {
     setErr(null);
     try {
-      const p = await takePhoto();
+      const p = await (choose ? choosePhoto() : takePhoto());
       if (!p) return;
       setBusy(t('Reading the plate…'));
       const small = await prepare(p.uri, p.w, p.h, 1600, 0.85);
       const path = await upload(small.uri, `orgs/${s.org!.id}/dash/${s.user!.uid}/plate-${newId()}.jpg`);
-      await find({ path });
+      await find({ path, ...(choose ? { chosen: true } : {}) });
     } catch (e) { setBusy(null); setErr(e instanceof Error && e.message === 'camera' ? t('Allow camera access in Settings to take the photo.') : failText(e, 'The photo of the plate')); }
   };
   const go = () => {
@@ -71,7 +72,8 @@ export default function PickUp() {
         <T>{t('Take a photo of the number plate of the van you were told to take, or type it. Then walk around it with the camera.')}</T>
       </View>
       <Card>
-        <Button v="primary" wide title={busy || t('Take a photo of the plate')} loading={!!busy} disabled={!!busy} onPress={photo} />
+        <Button v="primary" wide title={busy || t('Take a photo of the plate')} loading={!!busy} disabled={!!busy} onPress={() => photo()} />
+        {s.testPhotos ? <Button wide title={t('Choose photo')} disabled={!!busy} onPress={() => photo(true)} /> : null}
         <Field label={t('Or type the number plate')} value={plate} onChangeText={setPlate} autoCapitalize="characters" placeholder="B-XY 123" />
         <Row><Button title={t('Find the van')} disabled={!!busy || !plate.trim()} onPress={() => { setBusy(t('Finding the van…')); find({ plate: plate.trim() }); }} /></Row>
         {err ? <T v="hint" color={c.alert}>{err}</T> : null}
