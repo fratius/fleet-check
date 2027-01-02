@@ -4070,9 +4070,9 @@ test('A2, A3: the dashboard step of a refuel, wash or parts offers "Choose photo
 let restSeed;
 const restCompany = () => (restSeed ||= (async () => {
   const now = Date.now(), ORG = 'restOrg', ST = 'restSt', VAN = 'restVan', FREE = 'restFree';
-  const DR = { email: 'rosa.driver@example.com', password: 'rosa-pass-12', name: 'Rosa Driver' };
-  const WALKER = { email: 'walt.driver@example.com', password: 'walt-pass-12', name: 'Walt Driver' };
-  const OW = { email: 'otto.owner@example.com', password: 'otto-pass-12', name: 'Otto Owner' };
+  const DR = { email: 'rest.rosa@example.com', password: 'rosa-pass-12', name: 'Rosa Driver' };
+  const WALKER = { email: 'rest.walt@example.com', password: 'walt-pass-12', name: 'Walt Driver' };
+  const OW = { email: 'rest.otto@example.com', password: 'otto-pass-12', name: 'Otto Owner' };
   const [dr, wa, ow] = await Promise.all([DR, WALKER, OW].map((x) => auth.createUser({ email: x.email, password: x.password, displayName: x.name })));
   const b = db.batch();
   b.set(db.doc(`orgs/${ORG}`), { name: 'Rest demo DSP', createdBy: ow.uid, createdAt: now, stationsReady: true, aiTier: 'quick', demo: true, testPhotos: true });
