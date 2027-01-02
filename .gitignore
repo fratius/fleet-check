@@ -57,3 +57,4 @@ i18n/site-keys.json
 
 # The Android test app, fetched by scripts/website-apk.sh when the website is deployed
 website/downloads/
+__pycache__/

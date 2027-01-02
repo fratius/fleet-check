@@ -167,10 +167,19 @@ jobs:
             git fetch --depth=1 origin "$FILES"
             for f in $(git ls-tree -r --name-only FETCH_HEAD | grep '\.sealed$' || true); do
               git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/part.sealed"
-              python3 stories/seal.py open "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/part.sealed" "$STORY_WORK/photos"
+              python3 stories/seal.py open "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/part.sealed" "$RUNNER_TEMP/real"
             done
-            echo "Photo sets and papers: $(find "$STORY_WORK/photos" -type f | wc -l) files."
           fi
+      - name: The photos and papers of the stories
+        run: |
+          set -euo pipefail
+          KM=41250
+          if [ -d "$RUNNER_TEMP/real" ]; then
+            python3 stories/photos.py "$RUNNER_TEMP/real" "$STORY_PHOTOS"
+            KM=$(jq -r '.km // 41250' "$RUNNER_TEMP/real/recipe.json")
+            rm -rf "$RUNNER_TEMP/real"
+          fi
+          python3 stories/papers.py "$STORY_PHOTOS" "$((KM + 120))"
       - uses: google-github-actions/auth@v3
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

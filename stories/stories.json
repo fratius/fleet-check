@@ -933,7 +933,7 @@
    "manager"
   ],
   "start": "newdriver",
-  "tell": "You have a van. Start a tour, but the dashboard shows fewer km than yesterday (dash/fewer). Go through with it: first let the app read it, then type the low number yourself, then try 0. Then be the manager: what do you know about it?",
+  "tell": "You have B-ST 101 (if not: be the manager first and give it to Nina). Start a tour, but the dashboard shows fewer km than yesterday (dash/fewer). Go through with it: first let the app read it, then type the low number yourself, then try 0. Then be the manager: what do you know about it?",
   "photos": {
    "dash/fewer": "the dashboard"
   },
@@ -956,7 +956,7 @@
    "manager"
   ],
   "start": "newdriver",
-  "tell": "You have a van. End the tour or start one: the dashboard shows ten thousand km more than yesterday (dash/jump). Go through with it. Then be the manager: that can't be right, put the km right, and try an impossible number too. What does the van's history say?",
+  "tell": "You have B-ST 101. End the tour or start one: the dashboard shows ten thousand km more than yesterday (dash/jump). Go through with it. Then be the manager: that can't be right, put the km right, and try an impossible number too. What does the van's history say?",
   "photos": {
    "dash/jump": "the dashboard"
   },
