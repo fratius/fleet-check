@@ -1,0 +1,1411 @@
+[
+ {
+  "n": 0,
+  "chapter": "Before a night",
+  "title": "Does the phone work?",
+  "be": [
+   "manager",
+   "owner"
+  ],
+  "start": "manager",
+  "minutes": 20,
+  "tell": "A dry run of the phone itself, before the real stories. Quickly, in about twenty steps: look at the Fleet page. Open one van, scroll, drag its picture, go back. Search for a van by part of its plate and clear the search. On Add vehicle, choose the photo you have (it's only coloured squares), see what the page says, and leave the page WITHOUT saving. Look at the phone's notifications and go back to the app. Lose the signal, look, get it back. Hold the phone sideways, look, upright again. Close the app and open it. Then be the owner and look at Data. Change nothing in the company. In your report, say for each of these whether the phone did what you wanted, and above all what got in your way.",
+  "photos": {
+   "trial/squares": "a picture of coloured squares"
+  },
+  "must": [
+   "Each way of handling the phone worked (looking, tapping, typing, scrolling, dragging, choosing a photo, notifications, signal, sideways, closing and opening, changing the person)",
+   "Nothing was saved or changed"
+  ],
+  "rules": []
+ },
+ {
+  "n": 1,
+  "chapter": "Getting in",
+  "title": "The owner looks around",
+  "be": [
+   "owner"
+  ],
+  "start": "owner",
+  "tell": "You own this delivery company and haven't looked at the app for a while. Take a quarter of an hour: which vans do you have and who drives them today? What needs you today? What does each van cost you? Which version of the app is this?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Tabs Fleet, Review, People, Data, Account. No Test log, no choice of AI model, no \"Open the demo company\", no \"Test photos\" switch.",
+   "Vans are named by plate, with km, free or who has it. Van costs are visible.",
+   "The number on Review is exactly what is listed under Decide, Follow up and Due soon.",
+   "Account shows the version and \"phone app\"."
+  ],
+  "rules": [
+   "1.1",
+   "1.3b",
+   "1.6",
+   "1.8",
+   "1.9",
+   "1.10",
+   "3.8",
+   "3.9",
+   "5.9",
+   "5.66",
+   "6.3",
+   "13.2",
+   "13.13",
+   "14.23",
+   "14.24"
+  ]
+ },
+ {
+  "n": 2,
+  "chapter": "Getting in",
+  "title": "A new driver starts",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "new:newdriver",
+  "tell": "First you are Nina Neu. You start as a driver in Berlin Spandau on Monday and your new boss sent you a link (the driver link). Get yourself set up; your email address is in your details. Then be the manager: someone new wants to join, deal with it. Then be Nina again (as newdriver): are you in?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "The link asks for station, first and last name, email, password, and nothing else. \"Get Fratius\" then offers Google Play.",
+   "Until approved the driver sees only \"Waiting for approval\", never \"Create a company\".",
+   "The manager gets a notification and finds the request under Decide. After approval the driver gets a notification.",
+   "One welcome email per request (check in the inbox)."
+  ],
+  "rules": [
+   "2.1",
+   "2.2",
+   "2.3",
+   "2.4",
+   "2.10",
+   "2.11",
+   "2.13",
+   "2.13a",
+   "2.14",
+   "13.11",
+   "13.12"
+  ]
+ },
+ {
+  "n": 3,
+  "chapter": "Getting in",
+  "title": "The wrong person",
+  "be": [
+   "stranger",
+   "manager"
+  ],
+  "start": "new:stranger",
+  "tell": "First you are Sam Stranger. You found this company's driver link somewhere and try to get in, at Berlin Spandau. Then be the manager: you don't know any Sam, turn him down. Then be Sam again (as stranger) and try once more straight away.",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "The rejected person reads that the request wasn't approved and from when he can ask again (24 hours). Asking earlier is refused. He never sees \"Create a company\".",
+   "A waiting request can be taken back by the person."
+  ],
+  "rules": [
+   "2.6",
+   "2.10",
+   "14.29"
+  ]
+ },
+ {
+  "n": 4,
+  "chapter": "Getting in",
+  "title": "A manager for Potsdam",
+  "be": [
+   "owner",
+   "newmanager"
+  ],
+  "start": "owner",
+  "tell": "You own the company and need someone to run the Potsdam station: Petra Park. Invite her so that she gets a link (copy it). Then you are Petra: sign the phone out, open the copied link and get yourself set up; your email address is in your details. Look around: what can you see? Then sign out and let a second person try the same link.",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "The invite shows who invited, company, role and station before joining. Used once, it never works again.",
+   "The new manager sees only Potsdam: its vans, people, history. Other stations' drivers, opened by address, show \"Not available\"."
+  ],
+  "rules": [
+   "1.3",
+   "1.3a",
+   "1.3c",
+   "2.7",
+   "2.8",
+   "2.9"
+  ]
+ },
+ {
+  "n": 5,
+  "chapter": "Getting in",
+  "title": "House rules",
+  "be": [
+   "owner"
+  ],
+  "start": "owner",
+  "tell": "New house rules. You open a third station, Oranienburg (code DBE9). In Potsdam, drivers should take and bring back vans themselves from now on. You want a dashboard photo on every tour, and driving licences checked every three months. And the driver link got into the wrong hands: make it useless and get a new one. Check that the old driver link is really dead.",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Station added and renamed. Drivers picking up themselves is off until switched on.",
+   "Before a new link is made, the screen says the old one stops at every station. The old link then says so. The managers are told who made the new one."
+  ],
+  "rules": [
+   "2.2",
+   "4.1",
+   "8.1",
+   "14.12",
+   "14.13"
+  ]
+ },
+ {
+  "n": 6,
+  "chapter": "Vans",
+  "title": "A new car",
+  "be": [
+   "manager"
+  ],
+  "start": "manager",
+  "tell": "The company got this car today, an Audi Q3 Sportback with the plate B-ST 101, for Berlin Spandau. Put it in the app. Then have a good look at its page.",
+  "photos": {
+   "car-a/new-front": "the car from the front",
+   "car-a/new-side": "from the side",
+   "car-a/new-rear": "from behind"
+  },
+  "minutes": 35,
+  "must": [
+   "The AI recognises an Audi Q3 Sportback. The type can be corrected before saving.",
+   "The van page shows the Q3's own 3D model with this plate, front and rear. Fleet shows its small picture.",
+   "1 to 3 photos work, also large ones. They stay until removed or sent."
+  ],
+  "rules": [
+   "5.29",
+   "6.7",
+   "6.9",
+   "6.10",
+   "6.11",
+   "6.15"
+  ]
+ },
+ {
+  "n": 7,
+  "chapter": "Vans",
+  "title": "Its papers",
+  "be": [
+   "manager",
+   "owner"
+  ],
+  "start": "manager",
+  "tell": "Here are the papers of B-ST 101: registration certificate, leasing contract, insurance. Get them into the app without typing them off. Then be the owner and do the leasing contract again. Compare what you can see as the manager and as the owner.",
+  "photos": {
+   "papers/registration": "the registration certificate",
+   "papers/leasing-1": "leasing contract, page 1",
+   "papers/leasing-2": "leasing contract, page 2",
+   "papers/insurance": "the insurance certificate"
+  },
+  "minutes": 35,
+  "must": [
+   "Each paper is named for what it is, its details are listed, every one can be corrected, and nothing is saved before \"Save N details\".",
+   "The manager gets no monthly rate, price or premium, not even a hint. The owner gets them from the same contract.",
+   "Dates typed as digits only come out right (31032027). The calendar and month pop-ups work."
+  ],
+  "rules": [
+   "1.6",
+   "9.1",
+   "9.2",
+   "9.3",
+   "14.8",
+   "14.9",
+   "14.10"
+  ]
+ },
+ {
+  "n": 8,
+  "chapter": "Vans",
+  "title": "The whole fleet at once",
+  "be": [
+   "owner",
+   "manager"
+  ],
+  "start": "owner",
+  "tell": "Here is the company's list of vans, and a photo of the same list printed out. Get the vans into the app with the Excel file. Then be the manager and try it with the photo of the printed list: what happens now that they're there?",
+  "photos": {
+   "papers/fleet-list": "the list, an Excel file",
+   "papers/fleet-list-printed": "a photo of the printed list"
+  },
+  "minutes": 35,
+  "must": [
+   "Every row comes back to be checked: tick, plate, name, type, station. Nothing is added before \"Add N vans\".",
+   "A van already there only gets what it lacks. No van goes to a driver. The owner can open the new station the list names, the manager can't and sees no costs."
+  ],
+  "rules": [
+   "3.10",
+   "3.11",
+   "3.12"
+  ]
+ },
+ {
+  "n": 9,
+  "chapter": "Vans",
+  "title": "Find it quickly",
+  "be": [
+   "manager"
+  ],
+  "start": "manager",
+  "tell": "On the phone: a garage asks about one of your vans, they only know the plate ends in 105. Find it. Then someone asks for a driver called Ali, surname something like yilmaz. Find him too. Then: which vans are free right now?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Lists narrow with each character, spaces and dashes don't matter, the cross brings everything back. \"yilmaz\" finds \"Yılmaz\".",
+   "Filters All, Free, With a driver, Retired show the right vans."
+  ],
+  "rules": [
+   "3.8",
+   "3.15",
+   "3.16",
+   "12.9"
+  ]
+ },
+ {
+  "n": 10,
+  "chapter": "Vans",
+  "title": "Who gets which van",
+  "be": [
+   "manager",
+   "driver"
+  ],
+  "start": "manager",
+  "tell": "You hand out vans this morning. Take the van back that Alex Demo has (he's not working). Give B-ST 102 to Alex from the van's page. Then give B-ST 103 to Ali Yilmaz, starting from Ali's own page. Ali already has a van: see what the app does. Then you change your mind about B-ST 102 and take it back from Alex. Now be the driver (Alex): what did you hear of all this?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Never two vans for one driver, never two drivers for one van: refused, or the first one ends, with a clear message.",
+   "Only people of the van's own station are offered. The driver is told, by plate.",
+   "History: name, km or \"Now\", the date once with start and end, pick-up and drop-off. Nothing can be edited or deleted.",
+   "A button asking for a second tap waits, with Cancel beside it."
+  ],
+  "rules": [
+   "3.1",
+   "3.2",
+   "3.3",
+   "3.4",
+   "3.25",
+   "3.26",
+   "3.28",
+   "14.16",
+   "14.20"
+  ]
+ },
+ {
+  "n": 11,
+  "chapter": "A driver's day",
+  "title": "First pick-up",
+  "be": [
+   "newdriver"
+  ],
+  "start": "newdriver",
+  "tell": "Your first day. Your boss says: take the Audi, B-ST 101. You're standing in front of it. Do it properly, and do every photo by hand, one after the other (not with the shortcut).",
+  "photos": {
+   "car-a/plate": "its number plate",
+   "set car-a/round1": "the car all the way round, 14 photos, one for each view the app asks for"
+  },
+  "minutes": 45,
+  "must": [
+   "Found by its plate, photographed or typed. Photos are offered first, video only under \"More options\".",
+   "14 photos, all sideways, with the outline and the distance. Each can be retaken. Chosen photos are marked \"Chosen photos\".",
+   "All 14 show in the summary, upright. It is sent once and the app moves on by itself.",
+   "The driver is told these first photos are the starting point."
+  ],
+  "rules": [
+   "4.1",
+   "4.2",
+   "4.7",
+   "4.8",
+   "4.11",
+   "5.12",
+   "5.14",
+   "5.25",
+   "5.26",
+   "5.28",
+   "5.31",
+   "5.32",
+   "5.34",
+   "5.35",
+   "5.36",
+   "5.41",
+   "5.50",
+   "5.51",
+   "5.54",
+   "5.67",
+   "5.68"
+  ]
+ },
+ {
+  "n": 12,
+  "chapter": "A driver's day",
+  "title": "Checks before driving",
+  "be": [
+   "manager",
+   "newdriver"
+  ],
+  "start": "manager",
+  "tell": "You want your drivers to check the oil level every day, with a photo. And one thing of your own: that the parcel scanner is in the car, every time someone gets a van. Set that up for Berlin Spandau. Then be Nina (newdriver), who has B-ST 101: do your checks. The oil is fine. The scanner is missing. Then be the manager again: what do you know now?",
+  "photos": {
+   "more/dipstick": "the dipstick"
+  },
+  "minutes": 35,
+  "must": [
+   "No rule exists for this yet (see \"Rules to decide\"). From the project notes: due only while someone has the van, shown to the driver as \"N checks to do\", photo and note asked for, a problem goes to the managers at once."
+  ],
+  "rules": []
+ },
+ {
+  "n": 13,
+  "chapter": "A driver's day",
+  "title": "A normal tour",
+  "be": [
+   "newdriver"
+  ],
+  "start": "newdriver",
+  "tell": "You have B-ST 101. Start your tour. You drive 84 km. End your tour.",
+  "photos": {
+   "dash/start": "the dashboard before the tour",
+   "dash/end": "the dashboard after the tour"
+  },
+  "minutes": 35,
+  "must": [
+   "Km, fuel, range and warning lights are read, the driver confirms or corrects.",
+   "The van shows the newest km and fuel. The tour shows 84 km. The driver sees only their own numbers.",
+   "The driver's van page is short: no \"Start scanning\", no damage checks, no walk-around list."
+  ],
+  "rules": [
+   "3.9",
+   "4.14",
+   "8.1",
+   "8.3"
+  ]
+ },
+ {
+  "n": 14,
+  "chapter": "A driver's day",
+  "title": "The oil light (your story)",
+  "be": [
+   "newdriver",
+   "manager",
+   "owner"
+  ],
+  "start": "newdriver",
+  "tell": "You have B-ST 101, it's the next tour, and the dashboard looks like this (dash/oil). Do what you would do. Then be the manager: there's a problem with a van, deal with it. The garage (Autohaus Demo) has time in five minutes, put that in. Wait until it's over. The garage changed the oil and the filter; here is their invoice: enter everything. Then be the owner: what did this cost you, and what does this car cost you per km?",
+  "photos": {
+   "dash/oil": "the dashboard now",
+   "papers/garage-invoice": "the garage's invoice"
+  },
+  "minutes": 45,
+  "must": [
+   "The light shows in red on the van and under Follow up in Review. \"Done\" only hides the alert.",
+   "The appointment is booked, shows on the Service tab and under Due soon. The driver sees that the van is at the garage, never the notes.",
+   "\"Fill in the service\" comes filled in; km are required; saving marks the appointment done.",
+   "The owner finds the cost in Data, Service.",
+   "Known, not a surprise: no phone notification for the light, no reminder (shortest is 1 hour, and demo companies get none), and € per km leaves services out."
+  ],
+  "rules": [
+   "3.9",
+   "6.21",
+   "6.22",
+   "6.23",
+   "9.6",
+   "9.7",
+   "9.12",
+   "9.14",
+   "9.15",
+   "9.16",
+   "10.4",
+   "14.33"
+  ]
+ },
+ {
+  "n": 15,
+  "chapter": "A driver's day",
+  "title": "Filling up",
+  "be": [
+   "newdriver",
+   "manager",
+   "owner"
+  ],
+  "start": "newdriver",
+  "tell": "The tank of B-ST 101 is nearly empty and you're at the pump. Before that, be the manager for a moment: this car's fuel card is the DKV card ending in 4471, make sure the app knows. Then Nina fills up. Afterwards, as the manager and then as the owner: what did it cost, and where can you see it?",
+  "photos": {
+   "dash/low": "the dashboard at the pump",
+   "papers/fuel-card": "the fuel card",
+   "papers/receipt-ok": "the receipt"
+  },
+  "minutes": 35,
+  "must": [
+   "Dashboard, card, receipt, then the numbers to confirm. Only the card's last 4 digits ever show.",
+   "The amount shows to the owner and the station's manager, not to another driver."
+  ],
+  "rules": [
+   "1.7",
+   "7.1",
+   "7.2",
+   "7.6"
+  ]
+ },
+ {
+  "n": 16,
+  "chapter": "A driver's day",
+  "title": "The wrong card",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "You're at the pump with B-ST 101 again, and you grabbed the card from another van. See what happens and do what the app says. Then be the manager: a driver is waiting at the pump. Say no. Nina cancels and tries again, the same card. This time say yes, with a word why. Nina finishes.",
+  "photos": {
+   "dash/low2": "the dashboard at the pump",
+   "papers/fuel-card-wrong": "the card you have with you",
+   "papers/receipt-ok2": "the receipt"
+  },
+  "minutes": 35,
+  "must": [
+   "\"Stop. Don't start the pump\", with the managers' call buttons. The manager is told at once.",
+   "Nobody allows their own. No second refuel while one waits. Both tries stay on record."
+  ],
+  "rules": [
+   "7.3",
+   "7.5",
+   "7.7"
+  ]
+ },
+ {
+  "n": 17,
+  "chapter": "A driver's day",
+  "title": "Strange receipts",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "Three odd refuels of B-ST 101, one after the other: the first receipt has far too many litres, the second says petrol although the car takes diesel, the third has a coffee on it. Put them through as a driver who doesn't think about it. Then be the manager: what do you notice, and where?",
+  "photos": {
+   "dash/odd1": "dashboard 1",
+   "dash/odd2": "dashboard 2",
+   "dash/odd3": "dashboard 3",
+   "papers/fuel-card": "the fuel card",
+   "papers/receipt-litres": "receipt 1",
+   "papers/receipt-petrol": "receipt 2",
+   "papers/receipt-coffee": "receipt 3"
+  },
+  "minutes": 50,
+  "must": [
+   "The driver is never blocked. The manager finds each under Follow up with the reason."
+  ],
+  "rules": [
+   "7.4",
+   "6.21"
+  ]
+ },
+ {
+  "n": 18,
+  "chapter": "A driver's day",
+  "title": "Washing",
+  "be": [
+   "newdriver"
+  ],
+  "start": "newdriver",
+  "tell": "Wash B-ST 101 and put it through the app. Then start another wash and change your mind halfway. What is left of both?",
+  "photos": {
+   "dash/wash": "the dashboard",
+   "papers/fuel-card": "the fuel card",
+   "papers/receipt-wash": "the receipt of the wash"
+  },
+  "minutes": 35,
+  "must": [
+   "Both stay on record, one finished, one cancelled. While a cancel waits to be sent the button is gone."
+  ],
+  "rules": [
+   "7.1",
+   "7.5",
+   "11.7"
+  ]
+ },
+ {
+  "n": 19,
+  "chapter": "A driver's day",
+  "title": "New wipers",
+  "be": [
+   "manager",
+   "owner"
+  ],
+  "start": "manager",
+  "tell": "You bought new wiper blades for B-ST 101 this morning. Put them in the app, with the receipt. Then be the owner: did you hear about it, and can you find what it cost?",
+  "photos": {
+   "dash/parts": "the dashboard",
+   "more/wipers": "the wiper blades",
+   "papers/receipt-parts": "the receipt"
+  },
+  "minutes": 35,
+  "must": [
+   "Drivers have no \"Buy parts\". The owner gets a notification and sees the amount. The parts page is not headed \"Refuel\"."
+  ],
+  "rules": [
+   "1.5",
+   "1.7",
+   "7.1",
+   "14.18"
+  ]
+ },
+ {
+  "n": 20,
+  "chapter": "A driver's day",
+  "title": "Back to the yard, all fine",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "Your shift is over and nothing happened. Bring B-ST 101 back. Then wait two minutes: does the app tell you anything? Then be the manager: is there anything for you to do about it? Who had the car today, and from when to when?",
+  "photos": {
+   "set car-a/round2": "the car all the way round"
+  },
+  "minutes": 35,
+  "must": [
+   "Dropped off the way it was picked up. The page says \"You dropped off …\" without a reload, and the van is gone from the driver's tab.",
+   "Every photo is compared. The driver is told there is no new damage. The manager gets nothing to decide.",
+   "History has both photo sets with their times."
+  ],
+  "rules": [
+   "3.27",
+   "4.12",
+   "4.13",
+   "4.15",
+   "4.16",
+   "4.17",
+   "5.6",
+   "5.12",
+   "5.13"
+  ]
+ },
+ {
+  "n": 21,
+  "chapter": "Damage",
+  "title": "A small scratch",
+  "be": [
+   "newdriver",
+   "manager",
+   "owner"
+  ],
+  "start": "newdriver",
+  "tell": "You take B-ST 102 this morning. During the shift someone scrapes it. In the evening you bring it back. Do whatever the app asks of you; it may take a minute or two to ask. Then be the manager and judge what was found: look closely at every spot, say what is damage and what isn't, and add what was missed: a small dent in the rear bumper. Then be the owner: what is wrong with this car, since when, and who had it?",
+  "photos": {
+   "car-b/plate": "its number plate",
+   "set car-b/round1": "the car in the morning",
+   "set car-b/round2-scratch": "the car in the evening",
+   "car-b/close-straight": "the scratch, close, straight on",
+   "car-b/close-low": "the scratch, close, from a low angle",
+   "car-b/close2-straight": "another place, close, straight on",
+   "car-b/close2-low": "another place, close, from a low angle"
+  },
+  "minutes": 50,
+  "must": [
+   "The driver is asked for close-ups of each spot, sees before and after, and is then told the manager is reviewing. The driver has no approve button.",
+   "Managers get a notification. Nothing is on the van's record until someone approves it.",
+   "After \"Finish review\": only the approved spots are on the record, found by that driver, at the right place on the 3D model, in the right photo.",
+   "The walk-around, its check and the van's list all say the result and \"Reviewed\".",
+   "Compare every spot with the photo agent's log: found, missed, or false alarm."
+  ],
+  "rules": [
+   "5.3",
+   "5.4",
+   "5.7",
+   "5.8",
+   "5.10",
+   "5.15",
+   "5.16",
+   "5.19",
+   "5.55",
+   "5.59",
+   "5.60",
+   "5.61",
+   "5.62",
+   "5.65",
+   "6.1",
+   "6.2",
+   "6.5",
+   "6.12",
+   "6.13"
+  ]
+ },
+ {
+  "n": 22,
+  "chapter": "Damage",
+  "title": "The same scratch tomorrow",
+  "be": [
+   "driver",
+   "manager"
+  ],
+  "start": "driver",
+  "tell": "It's the next morning. You are Alex and take B-ST 102. The scratch from yesterday is still on it. Does the app think it was you? Then be the manager: what do you have to do about it?",
+  "photos": {
+   "car-b/plate": "its number plate",
+   "set car-b/round3-scratch": "the car this morning",
+   "car-b/close-straight": "the scratch, close, straight on",
+   "car-b/close-low": "the scratch, close, from a low angle"
+  },
+  "minutes": 35,
+  "must": [
+   "It is not called new, or the manager can mark it as the one already on the van: one damage, one record. It is never put on the second driver."
+  ],
+  "rules": [
+   "5.6",
+   "5.59",
+   "6.2",
+   "14.7"
+  ]
+ },
+ {
+  "n": 23,
+  "chapter": "Damage",
+  "title": "Only dirt",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "You take B-ST 103. It rains all day and the car is filthy when you bring it back, but nobody touched it. Do what the app asks. Then be the manager: what is there for you to do?",
+  "photos": {
+   "car-c/plate": "its number plate",
+   "set car-c/round1": "the car in the morning",
+   "set car-c/round2-dirt": "the car in the evening",
+   "car-c/close-straight": "the dirt, close, straight on",
+   "car-c/close-low": "the dirt, close, from a low angle"
+  },
+  "minutes": 35,
+  "must": [
+   "Nothing lands on the record. If close-ups are asked for and show no damage, the driver is told so and the manager confirms without a notification."
+  ],
+  "rules": [
+   "5.17",
+   "5.38"
+  ]
+ },
+ {
+  "n": 24,
+  "chapter": "Damage",
+  "title": "The driver walks off",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "You take B-ST 105. You bring it back with a scratch. The app will want something more from you, but you're tired and go home: don't do it. Wait 45 minutes (several waits). What does the app tell you? Then be the manager: what do you get?",
+  "photos": {
+   "car-e/plate": "its number plate",
+   "set car-e/round1": "the car in the morning",
+   "set car-e/round2-scratch": "the car in the evening"
+  },
+  "minutes": 75,
+  "must": [
+   "After 30 minutes (up to 40) the check goes to the manager, marked as without close-ups, and the driver is told.",
+   "It says how many spots nobody checked, never \"0 damage\"."
+  ],
+  "rules": [
+   "5.18",
+   "5.45",
+   "5.46",
+   "5.50"
+  ]
+ },
+ {
+  "n": 25,
+  "chapter": "Damage",
+  "title": "Second thoughts",
+  "be": [
+   "manager"
+  ],
+  "start": "manager",
+  "tell": "Yesterday you decided that there is a scratch on B-ST 102. This morning you wiped it: it was only dirt. Put it right everywhere. Then check the car's page: is it clean again?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Locked until \"Change the review\". The reopening is recorded with who and when. Until finished again, all three places ask for a review. The record changes only then."
+  ],
+  "rules": [
+   "5.63",
+   "5.64",
+   "6.6"
+  ]
+ },
+ {
+  "n": 26,
+  "chapter": "Damage",
+  "title": "The manager checks himself",
+  "be": [
+   "manager"
+  ],
+  "start": "manager",
+  "tell": "You check B-ST 104 yourself in the yard, with the camera page, and then let the app look for damage. Then do a check with photos you already have on the phone. Mark one of the car's older walk-arounds or today's as damage, then take the mark off again. And leave a comment on a damage of B-ST 102.",
+  "photos": {
+   "set car-d/round1": "the car all the way round",
+   "car-d/library-1": "a photo you already had",
+   "car-d/library-2": "another one"
+  },
+  "minutes": 35,
+  "must": [
+   "\"Start scanning\" asks photos or video. Only photos have the AI check. Library photos aren't compared with earlier ones.",
+   "A check started by hand notifies nobody. Its page says by when it is sent."
+  ],
+  "rules": [
+   "5.1",
+   "5.20",
+   "5.27",
+   "5.44",
+   "5.45",
+   "5.48",
+   "6.4"
+  ]
+ },
+ {
+  "n": 27,
+  "chapter": "Handover trouble",
+  "title": "The van that never came back",
+  "be": [
+   "driver",
+   "newdriver",
+   "manager"
+  ],
+  "start": "driver",
+  "tell": "Evening: you are Alex, you take B-ST 104 and drive home with it. You never bring it back in the app. Next morning: you are Nina and your boss says you get B-ST 104, it's in the yard. Take it. Then be Alex again: what did you hear? Then be the manager: what happened with this car?",
+  "photos": {
+   "car-d/plate": "its number plate",
+   "set car-d/round1": "the car in the evening",
+   "set car-d/round2": "the car next morning"
+  },
+  "minutes": 35,
+  "must": [
+   "A normal pick-up with one line that the last driver didn't drop it off. No question, photos only.",
+   "Driver A is told, without a name. The manager is told by plate who didn't drop it off and who took it, and finds it under Follow up until \"Done\".",
+   "No driver sees the other's name anywhere."
+  ],
+  "rules": [
+   "3.28",
+   "4.4",
+   "4.9",
+   "4.19",
+   "4.20",
+   "4.21",
+   "4.22",
+   "14.7"
+  ]
+ },
+ {
+  "n": 28,
+  "chapter": "Handover trouble",
+  "title": "The wrong car",
+  "be": [
+   "driver",
+   "manager"
+  ],
+  "start": "driver",
+  "tell": "You are Alex without a van. First you photograph a car that isn't your company's (plate-foreign). Then your boss says B-ST 103, but you're standing at another car and photograph that one all the way round. Then you do B-ST 103 properly, only that its plate is covered in mud. With B-ST 103 in your hands, try to take B-ST 105 as well. Then be the manager: did you hear about any of it?",
+  "photos": {
+   "more/plate-foreign": "the plate of a car that isn't yours",
+   "set car-a/round1": "the wrong car",
+   "set car-c/round1-muddy-plate": "B-ST 103 with mud on its plates"
+  },
+  "minutes": 35,
+  "must": [
+   "A plate that isn't the company's says so. Photos with another plate are refused and both plates are named.",
+   "Unreadable: the pick-up goes through and the manager is asked to check.",
+   "A second van only after the first is dropped off."
+  ],
+  "rules": [
+   "4.3",
+   "4.7",
+   "4.8"
+  ]
+ },
+ {
+  "n": 29,
+  "chapter": "Handover trouble",
+  "title": "With a video",
+  "be": [
+   "driver"
+  ],
+  "start": "driver",
+  "tell": "Bring back whatever van you have, or ask nobody and just look what is possible. Then take B-ST 105, but with a video instead of photos (the camera shows a made-up room, never mind). Make the first video only three seconds long. Then a proper one of half a minute. At the end try to bring it back with photos.",
+  "photos": {
+   "set car-e/round1": "the car all the way round"
+  },
+  "minutes": 35,
+  "must": [
+   "8 seconds to 5 minutes. A video after a video: photos aren't offered. Videos aren't compared by the AI."
+  ],
+  "rules": [
+   "4.2",
+   "4.11",
+   "4.13",
+   "5.20",
+   "14.28"
+  ]
+ },
+ {
+  "n": 30,
+  "chapter": "Handover trouble",
+  "title": "Just drive off",
+  "be": [
+   "manager",
+   "newdriver"
+  ],
+  "start": "manager",
+  "tell": "You give B-ST 101 to Nina. Then be Nina: you're late, you ignore everything the app wants and just drive. At the end of the day you want to bring the car back: what happens? Then be the manager: sort it out, you have photos from this morning.",
+  "photos": {
+   "set car-a/round1": "photos of the car from this morning",
+   "set car-a/round2": "the car in the evening"
+  },
+  "minutes": 35,
+  "must": [
+   "The driver sees a card asking for the photos. No drop-off before the pick-up. After 2 hours it is under Missing proof.",
+   "Photos added later count, and the driver then has \"Drop off\"."
+  ],
+  "rules": [
+   "3.29",
+   "4.5",
+   "4.6",
+   "4.12",
+   "4.15",
+   "4.18",
+   "14.24"
+  ]
+ },
+ {
+  "n": 31,
+  "chapter": "Handover trouble",
+  "title": "Interrupted",
+  "be": [
+   "newdriver"
+  ],
+  "start": "newdriver",
+  "tell": "You take or bring back a car you can get (B-ST 101 or B-ST 105). After six photos the phone rings and the app closes completely. Open it again and go on. Another time, halfway through, press Close on purpose and see what the app does. Is anything there twice afterwards?",
+  "photos": {
+   "set car-a/round1": "B-ST 101",
+   "set car-e/round1": "B-ST 105"
+  },
+  "minutes": 35,
+  "must": [
+   "\"Continued where you stopped\" with the six photos. Close asks first. Photos are thrown away only when the driver says so.",
+   "One pick-up, one walk-around, one check in the end."
+  ],
+  "rules": [
+   "5.5",
+   "5.23",
+   "5.24",
+   "5.25"
+  ]
+ },
+ {
+  "n": 32,
+  "chapter": "Handover trouble",
+  "title": "Bad photos",
+  "be": [
+   "manager"
+  ],
+  "start": "manager",
+  "tell": "Start a walk-around of B-ST 104. It's dark, you're in a hurry and your hands shake: use the three bad photos for the first three views. What does the app say to each? Don't send it in the end.",
+  "photos": {
+   "bad/dark": "too dark",
+   "bad/blurred": "blurred",
+   "bad/glare": "sun in the lens",
+   "set car-d/round1": "good ones"
+  },
+  "minutes": 35,
+  "must": [
+   "Each is named for what is wrong, a retake is offered, and the driver can still keep it."
+  ],
+  "rules": [
+   "5.2"
+  ]
+ },
+ {
+  "n": 33,
+  "chapter": "Handover trouble",
+  "title": "Fewer km than yesterday",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "You have a van. Start a tour, but the dashboard shows fewer km than yesterday (dash/fewer). Go through with it: first let the app read it, then type the low number yourself, then try 0. Then be the manager: what do you know about it?",
+  "photos": {
+   "dash/fewer": "the dashboard"
+  },
+  "minutes": 35,
+  "must": [
+   "The driver is asked to type it. Lower again: the van keeps its km and the manager is told both numbers. 0 and minus are refused."
+  ],
+  "rules": [
+   "7.8",
+   "7.9",
+   "8.2"
+  ]
+ },
+ {
+  "n": 34,
+  "chapter": "Handover trouble",
+  "title": "Ten thousand km too many",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "You have a van. End the tour or start one: the dashboard shows ten thousand km more than yesterday (dash/jump). Go through with it. Then be the manager: that can't be right, put the km right, and try an impossible number too. What does the van's history say?",
+  "photos": {
+   "dash/jump": "the dashboard"
+  },
+  "minutes": 35,
+  "must": [
+   "The jump needs a confirmation. The manager can correct it with a reason, and history shows old, new, who and why. Impossible numbers are refused."
+  ],
+  "rules": [
+   "7.10",
+   "7.11",
+   "8.2"
+  ]
+ },
+ {
+  "n": 35,
+  "chapter": "The office",
+  "title": "The garage book",
+  "be": [
+   "manager",
+   "driver"
+  ],
+  "start": "manager",
+  "tell": "The garage book of B-ST 101. It failed its TÜV today (enter it). A week later it passed: enter that too, the new sticker says January 2029. Book new tyres for next Tuesday at 10:00 at Reifen Demo, then move it to Wednesday, then cancel it. Look at the oil change from before: the price should have been 10 euros less, fix it. Can you delete anything? Then be a driver: what do you see of all this?",
+  "photos": {
+   "papers/inspection": "the inspection report"
+  },
+  "minutes": 35,
+  "must": [
+   "A failed TÜV leaves the date, a passed one sets the new month. Corrections keep what was there and who changed it. Nothing can be deleted.",
+   "The driver's garage note follows the move and goes when cancelled. Another station's manager sees none of it."
+  ],
+  "rules": [
+   "9.6",
+   "9.7",
+   "9.8",
+   "9.9",
+   "9.13",
+   "9.16"
+  ]
+ },
+ {
+  "n": 36,
+  "chapter": "The office",
+  "title": "A driver's file",
+  "be": [
+   "manager",
+   "newdriver"
+  ],
+  "start": "manager",
+  "tell": "Fill in everything about your new driver Nina Neu: driving licence, licence check, contract, safety briefing, emergency contact (her brother Jan, +49 151 0000 0500). She also got a parking fine last Tuesday at 14:10, 25 euros. Afterwards you notice it was 35 euros: fix it. Then be Nina: what do they know about you, and can you change it?",
+  "photos": {
+   "papers/licence": "her driving licence",
+   "papers/employment": "her contract",
+   "papers/briefing": "the signed briefing"
+  },
+  "minutes": 35,
+  "must": [
+   "Empty parts are one row with \"Add\". Licence number, birth date and home address are never stored.",
+   "Nobody records their own licence check. The fine suggests the van he had then. An incident can be corrected, never deleted.",
+   "The driver reads only his own file and can't change it."
+  ],
+  "rules": [
+   "1.3d",
+   "1.4",
+   "1.5",
+   "9.3",
+   "9.4",
+   "9.5",
+   "9.17",
+   "9.18",
+   "9.19",
+   "9.20"
+  ]
+ },
+ {
+  "n": 37,
+  "chapter": "The office",
+  "title": "Clear the desk",
+  "be": [
+   "manager",
+   "owner"
+  ],
+  "start": "manager",
+  "tell": "Your desk is full. Work through everything that is waiting for you until as little as possible is left. Take one thing back. Then be the owner: what did your manager tick off, and when?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Follow up items have \"Done\" and \"Undo\", Decide and Due soon have none. Done shows who and when, for the owner too. Drivers never see it.",
+   "Nothing changes on the van. The same problem again shows up again. Later, Waiting on drivers and Dashboard photos are folded and not counted."
+  ],
+  "rules": [
+   "6.3",
+   "6.21",
+   "6.22",
+   "6.23",
+   "6.24",
+   "6.25",
+   "6.27",
+   "14.31",
+   "14.34"
+  ]
+ },
+ {
+  "n": 38,
+  "chapter": "The office",
+  "title": "End of the month",
+  "be": [
+   "owner"
+  ],
+  "start": "owner",
+  "tell": "End of the month. Which van costs you the most? Who drives the most? What did B-ST 101 cost altogether: fuel, wash, parts, service? A fine came in: one of your vans was photographed yesterday at 14:10, pick one and find out who was driving. And your accountant wants a file.",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Every table, period, station and sort works, totals add up, and the Excel file holds the same.",
+   "Numbers must match what stories 13 to 19 put in: km, litres, amounts, the oil change."
+  ],
+  "rules": [
+   "10.1",
+   "10.2",
+   "10.3",
+   "10.4"
+  ]
+ },
+ {
+  "n": 39,
+  "chapter": "The office",
+  "title": "The manager's numbers",
+  "be": [
+   "manager"
+  ],
+  "start": "manager",
+  "tell": "The same questions for your station. What can't you see?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Only Spandau. No € a month, no € per km, no costs anywhere, also not in the Excel file."
+  ],
+  "rules": [
+   "1.3",
+   "1.6",
+   "9.2",
+   "10.2",
+   "10.4"
+  ]
+ },
+ {
+  "n": 40,
+  "chapter": "The office",
+  "title": "A van moves to Potsdam",
+  "be": [
+   "owner",
+   "manager",
+   "newmanager"
+  ],
+  "start": "owner",
+  "tell": "Potsdam needs B-ST 101. Move it there. Then be the manager of Berlin Spandau: where is it? Then be Petra, the manager of Potsdam (newmanager): what do you know about this car? Who drove it, what is broken, what did it cost?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "All of it moves: history, photos, damage, tours, refuels, services, costs. The move is in the history with who and when.",
+   "Spandau no longer sees it, Potsdam sees everything, the owner too. Earlier drivers' own pages stay closed to Potsdam.",
+   "A driver holding it doesn't keep it. Drivers see nothing new."
+  ],
+  "rules": [
+   "3.7",
+   "3.18",
+   "3.19",
+   "3.20",
+   "3.22",
+   "3.23"
+  ]
+ },
+ {
+  "n": 41,
+  "chapter": "The office",
+  "title": "People come and go",
+  "be": [
+   "owner"
+  ],
+  "start": "owner",
+  "tell": "People come and go. Ali Yilmaz moves to Potsdam, and he still has a van. Sofia Rossi becomes a fleet manager. Lukas Schmidt has quit, he still has a van as well. You sell the Ducato P-DS 201, and then notice you still need it. After each: what happened to the van, and what does its history say?",
+  "photos": {},
+  "minutes": 45,
+  "must": [
+   "Handovers that no longer fit end, the van is free, names stay in history.",
+   "Vans are retired, never deleted, and come back with their history."
+  ],
+  "rules": [
+   "3.5",
+   "3.6",
+   "3.7",
+   "14.16",
+   "14.17"
+  ]
+ },
+ {
+  "n": 42,
+  "chapter": "When things go wrong",
+  "title": "No signal",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "The garage is underground, there is no signal. You have a car (B-ST 105 or whichever you can get; take one first while there is a signal). Lose the signal. Bring the car back anyway. Close the app, open it again, still no signal: is everything still there? Then the signal comes back. Then be the manager, lose the signal again: give B-ST 105 to Alex, call the van \"Blue line\", add a fine for Alex. Look around: what does the app say? Close it, open it, get the signal back. Did everything happen exactly once?",
+  "photos": {
+   "car-e/plate": "its number plate",
+   "set car-e/round1": "the car when you take it",
+   "set car-e/round2": "the car when you bring it back"
+  },
+  "minutes": 50,
+  "must": [
+   "\"No connection\" within 10 seconds, gone within 10 after. Everything shows at once, as waiting, survives closing, and goes through exactly once, in order.",
+   "No button offers the same change twice. No page claims there is nothing where it can't know. Outlines and van pictures are there."
+  ],
+  "rules": [
+   "5.5",
+   "5.56",
+   "6.13",
+   "6.26",
+   "11.1",
+   "11.2",
+   "11.3",
+   "11.6",
+   "11.7",
+   "11.8",
+   "11.12",
+   "11.13",
+   "11.14",
+   "11.15",
+   "11.16",
+   "11.17"
+  ]
+ },
+ {
+  "n": 43,
+  "chapter": "When things go wrong",
+  "title": "Two at the same time",
+  "be": [
+   "manager",
+   "driver"
+  ],
+  "start": "manager",
+  "tell": "Two at the same time. As the manager, lose the signal and give B-ST 104 to Nina Neu. Still without signal, sign out. Get the signal back. Be Alex and take B-ST 104 yourself. Then be the manager again: what happens with what you did, and who has the car in the end?",
+  "photos": {
+   "car-d/plate": "its number plate",
+   "set car-d/round1": "the car all the way round"
+  },
+  "minutes": 35,
+  "must": [
+   "The late one is told who has it and asked, nothing is overwritten. \"Give it anyway\" ends Ali's, and Ali is told. Everyone ends up seeing the same holder."
+  ],
+  "rules": [
+   "3.17",
+   "11.4",
+   "11.5",
+   "11.9",
+   "14.4"
+  ]
+ },
+ {
+  "n": 44,
+  "chapter": "When things go wrong",
+  "title": "The nosy driver",
+  "be": [
+   "newdriver"
+  ],
+  "start": "newdriver",
+  "tell": "You're curious. Find out as much as you can: what other vans are there, who drives them, what did others do wrong, what does the company pay for the vans, what do they write about your colleagues?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Nothing. Only the own van and own record. Links to anything else show one clear \"Not available\" page within 5 seconds, with no name or plate on it.",
+   "\"You\" for himself, no name for others."
+  ],
+  "rules": [
+   "1.3d",
+   "1.4a",
+   "1.5",
+   "1.7",
+   "14.3",
+   "14.7",
+   "14.17",
+   "14.19"
+  ]
+ },
+ {
+  "n": 45,
+  "chapter": "When things go wrong",
+  "title": "In another language",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "Put the app in German and bring back or take a car. Read everything as a German would. Then be the manager, put the app in Arabic and work through one thing that is waiting in the review. At the end put it back to English both times.",
+  "photos": {
+   "set car-e/round1": "a car all the way round",
+   "car-e/plate": "its number plate"
+  },
+  "minutes": 35,
+  "must": [
+   "No English left, nothing cut off, dates in the right format, long names wrap. Arabic runs right to left and every button works. The language follows the person."
+  ],
+  "rules": [
+   "12.1",
+   "12.2",
+   "12.3",
+   "12.4",
+   "12.6",
+   "12.7",
+   "12.8",
+   "12.9",
+   "14.10"
+  ]
+ },
+ {
+  "n": 46,
+  "chapter": "When things go wrong",
+  "title": "Clumsy fingers",
+  "be": [
+   "manager"
+  ],
+  "start": "manager",
+  "tell": "You're clumsy and impatient. Tap things twice. Go back at the wrong moment. Turn the phone while you type. Dark mode. Large letters. Drag the picture of a van in every direction. Try it on five different pages. At the end, put the phone back to normal.",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Everything happens once. No blank page, no endless spinner, no raw error text, no blame on the connection when it works.",
+   "Dragging the car never scrolls the page or goes back. Beside it, scrolling works."
+  ],
+  "rules": [
+   "6.12",
+   "6.31",
+   "6.32",
+   "6.33",
+   "6.34",
+   "6.35",
+   "14.1",
+   "14.2",
+   "14.4",
+   "14.5",
+   "14.6",
+   "14.35",
+   "14.36",
+   "14.37",
+   "14.40"
+  ]
+ },
+ {
+  "n": 47,
+  "chapter": "When things go wrong",
+  "title": "Who was told?",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "Turn on the phone's notifications for Nina. Then be the manager and give her a van, then take it away again. Be Nina: what did the phone tell you? Open each message. Then the same the other way round: turn them on for the manager, be Nina and do something a manager should hear of (a problem with a check, for example), and see as the manager.",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "Each message reached the right people, once, in their language, and opens the right page. He checks the same list on his own phone as the second manager."
+  ],
+  "rules": [
+   "2.14",
+   "4.8",
+   "4.21",
+   "5.12",
+   "5.13",
+   "5.14",
+   "5.16",
+   "5.17",
+   "5.18",
+   "14.13"
+  ]
+ },
+ {
+  "n": 48,
+  "chapter": "When things go wrong",
+  "title": "Locked out",
+  "be": [
+   "newdriver"
+  ],
+  "start": "newdriver",
+  "tell": "You can't remember your password. Try a wrong one, then ask for help (the email goes to your inbox, you can't open it here). Then sign in after all. Lose the signal, change or record something small, and sign out. What does the app say? Press back afterwards: what can a stranger see? Get the signal and sign in again: is what you did there?",
+  "photos": {},
+  "minutes": 35,
+  "must": [
+   "The eye shows the password. Signing out asks first and says what still waits. Cancel changes nothing. Signed out, Back never shows company data. What waited goes through at the next sign-in."
+  ],
+  "rules": [
+   "2.12",
+   "13.4",
+   "13.6",
+   "13.7",
+   "13.8",
+   "13.9",
+   "13.10",
+   "13.11",
+   "13.12",
+   "14.21"
+  ]
+ },
+ {
+  "n": 49,
+  "chapter": "The end",
+  "title": "Free round",
+  "be": [
+   "owner",
+   "manager",
+   "newdriver"
+  ],
+  "start": "owner",
+  "tell": "No story this time. Go where you haven't been and press what you haven't pressed, as each of the three. Below is a list of pages nobody has opened so far. Say what each thing is for; if you can't tell, that's a finding.",
+  "photos": {},
+  "minutes": 60,
+  "must": [
+   "Gets the list of screens never opened (not the button names). Anything confusing counts as a finding."
+  ],
+  "rules": [
+   "14.2",
+   "14.6"
+  ]
+ },
+ {
+  "n": 50,
+  "chapter": "The end",
+  "title": "Goodbye",
+  "be": [
+   "newdriver",
+   "manager"
+  ],
+  "start": "newdriver",
+  "tell": "You quit. You still have a van (take or keep one). Delete your account; get the password wrong the first time. Then be the manager: what is left of Nina, and where is the van?",
+  "photos": {
+   "set car-e/round1": "a car all the way round",
+   "car-e/plate": "its number plate"
+  },
+  "minutes": 35,
+  "must": [
+   "The password is asked again, a wrong one says \"The password is wrong.\" The van is free, his name stays on the history."
+  ],
+  "rules": [
+   "3.6",
+   "13.1",
+   "14.21",
+   "14.30"
+  ]
+ }
+]

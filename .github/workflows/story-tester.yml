@@ -15,6 +15,13 @@ on:
       files:
         description: The branch with the encrypted photos and papers (empty - stories without photos only)
         default: ''
+      rounds:
+        description: How many runs of up to 5 hours, one after the other (each goes on where the last stopped)
+        default: '1'
+      again:
+        description: Start over (forget which stories were played)
+        type: boolean
+        default: false
   # While it's being built (taken out before it's merged).
   push:
     branches: [story-tester]
@@ -85,3 +92,129 @@ jobs:
           ls -la ../fratius.apk
       - uses: actions/upload-artifact@v5
         with: { name: story-app, path: fratius.apk, retention-days: 5 }
+
+  plan:
+    name: Which stories
+    runs-on: ubuntu-24.04
+    outputs:
+      stories: ${{ steps.p.outputs.stories }}
+      files: ${{ steps.p.outputs.files }}
+      rounds: ${{ steps.p.outputs.rounds }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        env:
+          S: ${{ inputs.stories }}
+          F: ${{ inputs.files }}
+          R: ${{ inputs.rounds || '1' }}
+        run: |
+          set -euo pipefail
+          # A push (while it's being built) names them in stories/run.txt: the stories, then the branch with the files.
+          if [ "$GITHUB_EVENT_NAME" = push ]; then { read -r S; read -r F || true; } < stories/run.txt; fi
+          [[ "$S" =~ ^[0-9,\ -]+$ ]] || { echo "::error::Which stories?"; exit 1; }
+          [[ "$F" =~ ^[A-Za-z0-9._/-]*$ ]] || { echo "::error::Which branch?"; exit 1; }
+          [[ "$R" =~ ^[1-9]$ ]] || R=1
+          { echo "stories=$S"; echo "files=$F"; echo "rounds=$(seq 1 "$R" | jq -cs .)"; } >> "$GITHUB_OUTPUT"
+
+  play:
+    name: Play them on the simulated phone
+    needs: [app, plan]
+    if: needs.plan.outputs.stories != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      max-parallel: 1
+      fail-fast: true
+      matrix:
+        round: ${{ fromJSON(needs.plan.outputs.rounds) }}
+    env:
+      STORIES: ${{ needs.plan.outputs.stories }}
+      FILES: ${{ needs.plan.outputs.files }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v6
+        with: { name: story-app }
+      - name: Tools
+        run: |
+          set -euo pipefail
+          npm install -g @anthropic-ai/claude-code > /dev/null
+          npm ci --prefix functions --omit=dev --ignore-scripts > /dev/null
+          pip install --break-system-packages -q -r stories/requirements.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          W="$RUNNER_TEMP/story"; mkdir -p "$W/photos" "$W/state"
+          { echo "STORY_WORK=$W"; echo "STORY_PHOTOS=$W/photos"; echo "STORY_PEOPLE=$W/people.json"; } >> "$GITHUB_ENV"
+      # What earlier runs played and found (closed, like everything that isn't meant for the public).
+      - uses: actions/cache/restore@v5
+        if: inputs.again != true || matrix.round != 1
+        with: { path: state.sealed, key: story-state-v1-none, restore-keys: story-state-v1- }
+      - name: Open the photos and what was played before
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077; printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
+          # The public half of the key, for closing the photos before they come here.
+          python3 stories/seal.py public "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/ci.pub.pem" -
+          echo "### The key the photos are closed with" >> "$GITHUB_STEP_SUMMARY"; { echo '```'; cat "$RUNNER_TEMP/ci.pub.pem"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/ci.pub.pem"
+          if [ -f state.sealed ]; then python3 stories/seal.py open "$RUNNER_TEMP/sa.json" state.sealed "$STORY_WORK/state" || echo "::warning::What was played before couldn't be opened."; fi
+          if [ -n "$FILES" ]; then
+            git fetch --depth=1 origin "$FILES"
+            for f in $(git ls-tree -r --name-only FETCH_HEAD | grep '\.sealed$' || true); do
+              git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/part.sealed"
+              python3 stories/seal.py open "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/part.sealed" "$STORY_WORK/photos"
+            done
+            echo "Photo sets and papers: $(find "$STORY_WORK/photos" -type f | wc -l) files."
+          fi
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: The people of the stories, in the demo company
+        run: STORY_NEEDS_PHOTOS=$([ -n "$FILES" ] && echo 1 || echo 0) node stories/setup.mjs "$STORY_PEOPLE"
+      - name: Take the deploy key away
+        run: |
+          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
+          { echo "GOOGLE_APPLICATION_CREDENTIALS="; echo "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE="; echo "GOOGLE_GHA_CREDS_PATH="; } >> "$GITHUB_ENV"
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          STORY_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          STORY_MINUTES: '290'
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 6144M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back virtualscene
+          script: bash stories/emulator.sh
+      - name: Compare with what should have happened
+        if: always()
+        env:
+          STORY_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python3 stories/run.py check
+      - name: Close the full report (the public one names nobody and has no pictures)
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf "$STORY_WORK/home" "$STORY_WORK/photos"; rm -f "$STORY_PEOPLE"
+          python3 stories/seal.py close stories/reports.pub.pem "$STORY_WORK" story-report.sealed
+          [ -f "$RUNNER_TEMP/ci.pub.pem" ] && python3 stories/seal.py close "$RUNNER_TEMP/ci.pub.pem" "$STORY_WORK/state" state.sealed
+          if [ -f "$STORY_WORK/public.md" ]; then cp "$STORY_WORK/public.md" story-report.md; cat story-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/cache/save@v5
+        if: always()
+        with: { path: state.sealed, key: 'story-state-v1-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.round }}' }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: story-report-${{ matrix.round }}
+          path: |
+            story-report.sealed
+            story-report.md
+          retention-days: 30

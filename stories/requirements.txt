@@ -1,0 +1,4 @@
+mcp==1.30.0
+uiautomator2==3.17.0
+pillow==13.0.0.post1
+cryptography==50.0.1
