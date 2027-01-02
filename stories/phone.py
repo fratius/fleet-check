@@ -83,7 +83,8 @@ def read_tree(xml, size):
                     state.append('selected')
                 i = len(items) + 1
                 items.append({'n': i, 'label': label, 'b': b, 'field': field, 'off': n.get('enabled') == 'false', 'pkg': n.get('package')})
-                lines.append((b[1], b[0], f"[{i}] {label or '(no words)'}" + (f"  <{', '.join(state)}>" if state else '')))
+                big = (b[2] - b[0]) * (b[3] - b[1]) > W * H * .12
+                lines.append((b[1], b[0], f"[{i}] {label or ('(no words, a large area: a picture?)' if big else '(no words)')}" + (f"  <{', '.join(state)}>" if state else '')))
                 if not inner:
                     return
                 for c in n:
@@ -110,7 +111,7 @@ class Phone:
         self.d.settings['wait_timeout'] = 5
         self.d.settings['operation_delay'] = (0, 0.2)
         self.size = self.d.window_size()
-        self.items, self.who, self.count = [], None, 0
+        self.items, self.who, self.count = [], os.environ.get('STORY_WHO') or None, 0
         self.sideways = False
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / 'shots').mkdir(exist_ok=True)
@@ -377,7 +378,10 @@ def main():
     def scroll(direction: str = 'down') -> str:
         """Scroll the page: 'down' (to see what's below), 'up', or swipe 'left' / 'right'."""
         def go():
-            phone.d.swipe_ext({'down': 'up', 'up': 'down', 'left': 'left', 'right': 'right'}[direction], scale=0.6)
+            W, H = phone.size
+            # Where a thumb scrolls: on the right, in the lower half.
+            a, b = {'down': ((.86, .8), (.86, .34)), 'up': ((.86, .4), (.86, .84)), 'left': ((.85, .6), (.2, .6)), 'right': ((.15, .6), (.85, .6))}[direction]
+            phone.d.swipe(a[0] * W, a[1] * H, b[0] * W, b[1] * H, 0.35)
             return after('scroll', direction)
         return guard(go)
 
@@ -442,7 +446,7 @@ def main():
 
     @mcp.tool()
     def phone_settings(sideways: bool | None = None, dark: bool | None = None, large_letters: bool | None = None) -> str:
-        """Hold the phone sideways or upright, switch the phone to dark mode or back, use large letters or normal ones."""
+        """Hold the phone sideways or upright (not every page has to turn with it), switch the phone to dark mode or back, use large letters or normal ones."""
         def go():
             if sideways is not None:
                 shell('settings put system accelerometer_rotation 0')

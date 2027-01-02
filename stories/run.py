@@ -120,6 +120,7 @@ def play(which):
     done = read(STATE / 'done.json', [])
     played = {d['n'] for d in done if d.get('taps')}
     known = (STATE / 'known.md').read_text() if (STATE / 'known.md').exists() else ''
+    people = json.loads(PEOPLE.read_text())['people']
     here = []  # played in this run
     tries = {}
     todo = [n for n in wanted(which) if n not in played or n == 0]
@@ -141,7 +142,7 @@ def play(which):
         folder = WORK / f'story-{n:02d}'
         folder.mkdir(parents=True, exist_ok=True)
         env = {'STORY_OUT': str(folder), 'STORY_PHOTOS': str(PHOTOS), 'STORY_PEOPLE': str(PEOPLE), 'STORY_MAY_BE': ','.join(s['be']),
-               'STORY_MINE': s['start'].split(':')[1] if s['start'].startswith('new:') else '', 'PATH': os.environ['PATH'], 'HOME': os.environ['HOME']}
+               'STORY_WHO': '' if s['start'].startswith('new:') else people[s['start']]['name'], 'STORY_MINE': s['start'].split(':')[1] if s['start'].startswith('new:') else '', 'PATH': os.environ['PATH'], 'HOME': os.environ['HOME']}
         # The phone in the right hands before the story starts.
         r = subprocess.run([sys.executable, str(HERE / 'ready.py'), s['start']], env={**os.environ, **env}, capture_output=True, text=True)
         if r.returncode:
@@ -227,7 +228,9 @@ def check():
 
 
 def tell():
-    """The tester's own words, in the run's log: text only, without names, emails or links."""
+    """The report and the tester's own words, in the run's log: text only, without names, emails or links."""
+    if (WORK / 'public.md').exists():
+        print((WORK / 'public.md').read_text())
     for f in sorted(WORK.glob('story-*')):
         for name in ('not-ready.txt', 'report.md', 'notes.md'):
             if (f / name).exists():

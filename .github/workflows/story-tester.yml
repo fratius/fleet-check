@@ -36,6 +36,7 @@ permissions:
 
 env:
   FIREBASE_TOOLS: firebase-tools@15.33.0
+  TZ: Europe/Berlin
 
 jobs:
   app:
