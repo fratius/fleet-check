@@ -5,16 +5,26 @@
   "title": "Does the phone work?",
   "be": [
    "manager",
-   "owner"
+   "owner",
+   "driver"
   ],
   "start": "manager",
-  "minutes": 20,
-  "tell": "A dry run of the phone itself, before the real stories. Quickly, in about twenty steps: look at the Fleet page. Open one van, scroll, drag its picture, go back. Search for a van by part of its plate and clear the search. On Add vehicle, choose the photo you have (it's only coloured squares), see what the page says, and leave the page WITHOUT saving. Look at the phone's notifications and go back to the app. Lose the signal, look, get it back. Hold the phone sideways, look, upright again. Close the app and open it. Then be the owner and look at Data. Change nothing in the company. In your report, say for each of these whether the phone did what you wanted, and above all what got in your way.",
+  "minutes": 25,
+  "tell": "A dry run of the phone itself, before the real stories. Quickly, in about forty steps, and change nothing in the company: save nothing, send nothing. In your report, say for each step whether the phone did what you wanted, and above all what got in your way.",
+  "also": [
+   "Look at the Fleet page, open one van, scroll down, drag its picture, go back. Search for a van and clear the search.",
+   "On Add vehicle, choose the photo you have, see what the page says, and leave the page without saving.",
+   "Open a van nobody has, tap Start scanning and choose photos. If the camera page has a button \"Choose photo\", do the first two photos by hand with it, then the rest with whole_walk_around. Look at the summary. Then close it and throw the photos away: don't send them. If there's no such button, say so and go back.",
+   "Look at the phone's notifications and go back to the app. Lose the signal, wait 15 seconds, look, get it back. Close the app and open it.",
+   "Be the owner and look at Data. Be the driver and look at what he has.",
+   "Sign out of the phone, open the driver link, look at the page it opens and fill in nothing."
+  ],
   "photos": {
-   "trial/squares": "a picture of coloured squares"
+   "trial/squares": "a picture of coloured squares",
+   "set trial/round": "fourteen pictures of coloured squares"
   },
   "must": [
-   "Each way of handling the phone worked (looking, tapping, typing, scrolling, dragging, choosing a photo, notifications, signal, sideways, closing and opening, changing the person)",
+   "Each way of handling the phone worked (looking, tapping, typing, scrolling, dragging, choosing one photo, the whole walk-around, notifications, signal, closing and opening, changing the person, opening a link)",
    "Nothing was saved or changed"
   ],
   "rules": []
@@ -28,6 +38,11 @@
   ],
   "start": "owner",
   "tell": "You own this delivery company and haven't looked at the app for a while. Take a quarter of an hour: which vans do you have and who drives them today? What needs you today? What does each van cost you? Which version of the app is this?",
+  "also": [
+   "Write down every tab and everything on your account page, word for word.",
+   "Count what Review lists in each of its groups and compare with the number on the tab.",
+   "Is a cost shown on the page of a van?"
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -64,6 +79,11 @@
   ],
   "start": "new:newdriver",
   "tell": "First you are Nina Neu. You start as a driver in Berlin Spandau on Monday and your new boss sent you a link (the driver link). Get yourself set up; your email address is in your details. Then be the manager: someone new wants to join, deal with it. Then be Nina again (as newdriver): are you in?",
+  "also": [
+   "Write down every field the link asks for.",
+   "After signing up, try each thing Nina can tap before she is let in.",
+   "As the manager, look at the phone's notifications before you open the app's pages; as Nina, after she's in."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -96,6 +116,10 @@
   ],
   "start": "new:stranger",
   "tell": "First you are Sam Stranger. You found this company's driver link somewhere and try to get in, at Berlin Spandau. Then be the manager: you don't know any Sam, turn him down. Then be Sam again (as stranger) and try once more straight away.",
+  "also": [
+   "Write down word for word what Sam reads after each step, and what else he can tap.",
+   "Before the manager decides: can Sam take his request back? Try it, then ask again."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -118,6 +142,10 @@
   ],
   "start": "owner",
   "tell": "You own the company and need someone to run the Potsdam station: Petra Park. Invite her so that she gets a link (copy it). Then you are Petra: sign the phone out, open the copied link and get yourself set up; your email address is in your details. Look around: what can you see? Then sign out and let a second person try the same link.",
+  "also": [
+   "Before joining, write down all that the page says about the invite.",
+   "As Petra, search for a van and a driver of Berlin Spandau."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -142,6 +170,12 @@
   ],
   "start": "owner",
   "tell": "New house rules. You open a third station, Oranienburg (code DBE9). In Potsdam, drivers should take and bring back vans themselves from now on. You want a dashboard photo on every tour, and driving licences checked every three months. And the driver link got into the wrong hands: make it useless and get a new one. Check that the old driver link is really dead.",
+  "also": [
+   "Look at how Potsdam was set before you change it.",
+   "Misspell the name of the new station first, then correct it.",
+   "Write down what the app says before it makes the new link.",
+   "Afterwards, be careful: the company's old driver link from your details is the dead one now."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -165,6 +199,11 @@
   ],
   "start": "manager",
   "tell": "The company got this car today, an Audi Q3 Sportback with the plate B-ST 101, for Berlin Spandau. Put it in the app. Then have a good look at its page.",
+  "also": [
+   "Use all three photos at once, and take one of them out and put it back.",
+   "Look at what the app thinks the car is, change it to something else and back before saving.",
+   "On its page, turn the picture of the car to the front and the rear: what is on it? How does the car look in the list?"
+  ],
   "photos": {
    "car-a/new-front": "the car from the front",
    "car-a/new-side": "from the side",
@@ -195,6 +234,10 @@
   ],
   "start": "manager",
   "tell": "Here are the papers of B-ST 101: registration certificate, leasing contract, insurance. Get them into the app without typing them off. Then be the owner and do the leasing contract again. Compare what you can see as the manager and as the owner.",
+  "also": [
+   "Look at each detail before you save, correct one, and go back once without saving: was anything kept?",
+   "Type one date yourself, only its digits, without dots (31032027), and pick one in the calendar and one month in the month list."
+  ],
   "photos": {
    "papers/registration": "the registration certificate",
    "papers/leasing-1": "leasing contract, page 1",
@@ -227,6 +270,11 @@
   ],
   "start": "owner",
   "tell": "Here is the company's list of vans, and a photo of the same list printed out. Get the vans into the app with the Excel file. Then be the manager and try it with the photo of the printed list: what happens now that they're there?",
+  "also": [
+   "Before you add them, look at each row: what can you change? Untick one and tick it again.",
+   "Afterwards open one of the new vans: who has it, what was filled in, what does it cost?",
+   "As the manager: is there anything about costs or the new station?"
+  ],
   "photos": {
    "papers/fleet-list": "the list, an Excel file",
    "papers/fleet-list-printed": "a photo of the printed list"
@@ -251,6 +299,11 @@
   ],
   "start": "manager",
   "tell": "On the phone: a garage asks about one of your vans, they only know the plate ends in 105. Find it. Then someone asks for a driver called Ali, surname something like yilmaz. Find him too. Then: which vans are free right now?",
+  "also": [
+   "Type the 105 digit by digit and watch the list. Then find the same van by typing its whole plate without spaces or dashes, and in small letters.",
+   "Look at each of the choices above the list of vans (all of them) and count.",
+   "Find Ali with yilmaz and with yılmaz."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -274,6 +327,11 @@
   ],
   "start": "manager",
   "tell": "You hand out vans this morning. Take the van back that Alex Demo has (he's not working). Give B-ST 102 to Alex from the van's page. Then give B-ST 103 to Ali Yilmaz, starting from Ali's own page. Ali already has a van: see what the app does. Then you change your mind about B-ST 102 and take it back from Alex. Now be the driver (Alex): what did you hear of all this?",
+  "also": [
+   "Which drivers can you choose from? Is anyone from Potsdam among them?",
+   "Whenever a button asks you again, wait half a minute before you answer. What else can you tap?",
+   "At the end open the history of B-ST 102 and of Alex: write down exactly what each line says, and look for a way to change or delete one."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -303,6 +361,13 @@
   ],
   "start": "newdriver",
   "tell": "Your first day. Your boss says: take the Audi, B-ST 101. You're standing in front of it. Do it properly, and do every photo by hand, one after the other (not with the shortcut).",
+  "also": [
+   "First type the plate, look, go back, then find it with the photo.",
+   "Look for other ways to do it than photos.",
+   "Retake one photo. Look at the lines on the camera page, whether they fit the car, and at what they say about the distance.",
+   "At the end, look at all the photos before you send them. After sending, don't touch anything for a minute.",
+   "Then open what you sent: how is it described?"
+  ],
   "photos": {
    "car-a/plate": "its number plate",
    "set car-a/round1": "the car all the way round, 14 photos, one for each view the app asks for"
@@ -348,6 +413,10 @@
   ],
   "start": "manager",
   "tell": "You want your drivers to check the oil level every day, with a photo. And one thing of your own: that the parcel scanner is in the car, every time someone gets a van. Set that up for Berlin Spandau. Then be Nina (newdriver), who has B-ST 101: do your checks. The oil is fine. The scanner is missing. Then be the manager again: what do you know now?",
+  "also": [
+   "Try to send a check without its photo and a problem without a word.",
+   "Afterwards look at the van's details as the manager, and at what Nina sees once all is done."
+  ],
   "photos": {
    "more/dipstick": "the dipstick"
   },
@@ -366,6 +435,10 @@
   ],
   "start": "newdriver",
   "tell": "You have B-ST 101. Start your tour. You drive 84 km. End your tour.",
+  "also": [
+   "Correct one of the numbers the app read, then put it right again.",
+   "After the tour, read the car's page from top to bottom as Nina and write down everything you can do there."
+  ],
   "photos": {
    "dash/start": "the dashboard before the tour",
    "dash/end": "the dashboard after the tour"
@@ -394,6 +467,13 @@
   ],
   "start": "newdriver",
   "tell": "You have B-ST 101, it's the next tour, and the dashboard looks like this (dash/oil). Do what you would do. Then be the manager: there's a problem with a van, deal with it. The garage (Autohaus Demo) has time in five minutes, put that in. Wait until it's over. The garage changed the oil and the filter; here is their invoice: enter everything. Then be the owner: what did this cost you, and what does this car cost you per km?",
+  "also": [
+   "As the manager, write something in the garage booking that only managers should read, and something for the driver.",
+   "Before the appointment is over, look at the car as Nina.",
+   "Look for the appointment in every place you can think of.",
+   "Try to save the service without the km.",
+   "Look at the phone's notifications each time you change person."
+  ],
   "photos": {
    "dash/oil": "the dashboard now",
    "papers/garage-invoice": "the garage's invoice"
@@ -432,6 +512,11 @@
   ],
   "start": "newdriver",
   "tell": "The tank of B-ST 101 is nearly empty and you're at the pump. Before that, be the manager for a moment: this car's fuel card is the DKV card ending in 4471, make sure the app knows. Then Nina fills up. Afterwards, as the manager and then as the owner: what did it cost, and where can you see it?",
+  "also": [
+   "Write down each step and every number the app read.",
+   "Look everywhere for the card's number: how much of it can you see?",
+   "As Nina afterwards: what can you see of it?"
+  ],
   "photos": {
    "dash/low": "the dashboard at the pump",
    "papers/fuel-card": "the fuel card",
@@ -459,6 +544,11 @@
   ],
   "start": "newdriver",
   "tell": "You're at the pump with B-ST 101 again, and you grabbed the card from another van. See what happens and do what the app says. Then be the manager: a driver is waiting at the pump. Say no. Nina cancels and tries again, the same card. This time say yes, with a word why. Nina finishes.",
+  "also": [
+   "Before anyone decides, try to start another refuel, and look for a way to allow it yourself.",
+   "As the manager, look at the phone's notifications first.",
+   "At the end: what is left of both tries?"
+  ],
   "photos": {
    "dash/low2": "the dashboard at the pump",
    "papers/fuel-card-wrong": "the card you have with you",
@@ -485,6 +575,9 @@
   ],
   "start": "newdriver",
   "tell": "Three odd refuels of B-ST 101, one after the other: the first receipt has far too many litres, the second says petrol although the car takes diesel, the third has a coffee on it. Put them through as a driver who doesn't think about it. Then be the manager: what do you notice, and where?",
+  "also": [
+   "Write down what the app says to the driver each time, and whether you could go on."
+  ],
   "photos": {
    "dash/odd1": "dashboard 1",
    "dash/odd2": "dashboard 2",
@@ -512,6 +605,10 @@
   ],
   "start": "newdriver",
   "tell": "Wash B-ST 101 and put it through the app. Then start another wash and change your mind halfway. What is left of both?",
+  "also": [
+   "Look at the button you used to change your mind, right after you tapped it.",
+   "Then be curious: as Nina, where do you find both afterwards?"
+  ],
   "photos": {
    "dash/wash": "the dashboard",
    "papers/fuel-card": "the fuel card",
@@ -537,6 +634,10 @@
   ],
   "start": "manager",
   "tell": "You bought new wiper blades for B-ST 101 this morning. Put them in the app, with the receipt. Then be the owner: did you hear about it, and can you find what it cost?",
+  "also": [
+   "Write down the headline of the page.",
+   "As the owner, look at the phone's notifications first."
+  ],
   "photos": {
    "dash/parts": "the dashboard",
    "more/wipers": "the wiper blades",
@@ -563,6 +664,10 @@
   ],
   "start": "newdriver",
   "tell": "Your shift is over and nothing happened. Bring B-ST 101 back. Then wait two minutes: does the app tell you anything? Then be the manager: is there anything for you to do about it? Who had the car today, and from when to when?",
+  "also": [
+   "Is it done the same way as the pick-up? After sending, don't touch anything for a minute and watch the page. Then look at the Fleet tab as Nina.",
+   "As the manager, open both sets of photos from the car's history."
+  ],
   "photos": {
    "set car-a/round2": "the car all the way round"
   },
@@ -595,6 +700,11 @@
   ],
   "start": "newdriver",
   "tell": "You take B-ST 102 this morning. During the shift someone scrapes it. In the evening you bring it back. Do whatever the app asks of you; it may take a minute or two to ask. Then be the manager and judge what was found: look closely at every spot, say what is damage and what isn't, and add what was missed: a small dent in the rear bumper. Then be the owner: what is wrong with this car, since when, and who had it?",
+  "also": [
+   "As Nina, look at every button once the close-ups are sent: what can you do?",
+   "As the manager, look at the notifications, then at the car's page BEFORE you judge, and write down what it says about damage.",
+   "After you've finished, look at the car's page, its 3D picture, the walk-around and the check: do they all say the same?"
+  ],
   "photos": {
    "car-b/plate": "its number plate",
    "set car-b/round1": "the car in the morning",
@@ -644,6 +754,10 @@
   ],
   "start": "driver",
   "tell": "It's the next morning. You are Alex and take B-ST 102. The scratch from yesterday is still on it. Does the app think it was you? Then be the manager: what do you have to do about it?",
+  "also": [
+   "As the manager, count the damages on the car before and after.",
+   "Whose name stands at the scratch?"
+  ],
   "photos": {
    "car-b/plate": "its number plate",
    "set car-b/round3-scratch": "the car this morning",
@@ -671,6 +785,9 @@
   ],
   "start": "newdriver",
   "tell": "You take B-ST 103. It rains all day and the car is filthy when you bring it back, but nobody touched it. Do what the app asks. Then be the manager: what is there for you to do?",
+  "also": [
+   "As the manager, look at the phone's notifications first, then at the car's page."
+  ],
   "photos": {
    "car-c/plate": "its number plate",
    "set car-c/round1": "the car in the morning",
@@ -697,6 +814,9 @@
   ],
   "start": "newdriver",
   "tell": "You take B-ST 105. You bring it back with a scratch. The app will want something more from you, but you're tired and go home: don't do it. Wait 45 minutes (several waits). What does the app tell you? Then be the manager: what do you get?",
+  "also": [
+   "Write down exactly how the check describes its result."
+  ],
   "photos": {
    "car-e/plate": "its number plate",
    "set car-e/round1": "the car in the morning",
@@ -723,6 +843,11 @@
   ],
   "start": "manager",
   "tell": "Yesterday you decided that there is a scratch on B-ST 102. This morning you wiped it: it was only dirt. Put it right everywhere. Then check the car's page: is it clean again?",
+  "also": [
+   "Try to change it straight away first.",
+   "After you started changing it and before you finish, look at the car's page, the walk-around and the check.",
+   "Look for who changed it and when."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -743,6 +868,11 @@
   ],
   "start": "manager",
   "tell": "You check B-ST 104 yourself in the yard, with the camera page, and then let the app look for damage. Then do a check with photos you already have on the phone. Mark one of the car's older walk-arounds or today's as damage, then take the mark off again. And leave a comment on a damage of B-ST 102.",
+  "also": [
+   "Look at everything that can be chosen before the scan starts.",
+   "On the page of the check, look for what happens next and by when.",
+   "Then look at the phone's notifications as the driver would: did anyone hear of it? (Be the manager only.)"
+  ],
   "photos": {
    "set car-d/round1": "the car all the way round",
    "car-d/library-1": "a photo you already had",
@@ -774,6 +904,11 @@
   ],
   "start": "driver",
   "tell": "Evening: you are Alex, you take B-ST 104 and drive home with it. You never bring it back in the app. Next morning: you are Nina and your boss says you get B-ST 104, it's in the yard. Take it. Then be Alex again: what did you hear? Then be the manager: what happened with this car?",
+  "also": [
+   "As Nina, write down everything you're told before the pick-up.",
+   "As Alex, look for who has the car now.",
+   "As the manager, look at the notifications, at what is waiting for you, and at the car's history."
+  ],
   "photos": {
    "car-d/plate": "its number plate",
    "set car-d/round1": "the car in the evening",
@@ -806,6 +941,9 @@
   ],
   "start": "driver",
   "tell": "You are Alex without a van. First you photograph a car that isn't your company's (plate-foreign). Then your boss says B-ST 103, but you're standing at another car and photograph that one all the way round. Then you do B-ST 103 properly, only that its plate is covered in mud. With B-ST 103 in your hands, try to take B-ST 105 as well. Then be the manager: did you hear about any of it?",
+  "also": [
+   "Write down word for word what the app says each time."
+  ],
   "photos": {
    "more/plate-foreign": "the plate of a car that isn't yours",
    "set car-a/round1": "the wrong car",
@@ -832,6 +970,9 @@
   ],
   "start": "driver",
   "tell": "Bring back whatever van you have, or ask nobody and just look what is possible. Then take B-ST 105, but with a video instead of photos (the camera shows a made-up room, never mind). Make the first video only three seconds long. Then a proper one of half a minute. At the end try to bring it back with photos.",
+  "also": [
+   "After the video, look at what else the app offers and whether anything is compared."
+  ],
   "photos": {
    "set car-e/round1": "the car all the way round"
   },
@@ -857,6 +998,11 @@
   ],
   "start": "manager",
   "tell": "You give B-ST 101 to Nina. Then be Nina: you're late, you ignore everything the app wants and just drive. At the end of the day you want to bring the car back: what happens? Then be the manager: sort it out, you have photos from this morning.",
+  "also": [
+   "As Nina, first read everything the app asks of you, then ignore it.",
+   "As the manager, look at what is waiting for you, now and after you added the photos.",
+   "Then be Nina again: can you bring it back now?"
+  ],
   "photos": {
    "set car-a/round1": "photos of the car from this morning",
    "set car-a/round2": "the car in the evening"
@@ -885,6 +1031,10 @@
   ],
   "start": "newdriver",
   "tell": "You take or bring back a car you can get (B-ST 101 or B-ST 105). After six photos the phone rings and the app closes completely. Open it again and go on. Another time, halfway through, press Close on purpose and see what the app does. Is anything there twice afterwards?",
+  "also": [
+   "Write down what the app says when it opens again and when you press Close. Choose to keep the photos first, and the other way the second time.",
+   "At the end count the pick-ups, walk-arounds and checks in the history you can see."
+  ],
   "photos": {
    "set car-a/round1": "B-ST 101",
    "set car-e/round1": "B-ST 105"
@@ -910,6 +1060,9 @@
   ],
   "start": "manager",
   "tell": "Start a walk-around of B-ST 104. It's dark, you're in a hurry and your hands shake: use the three bad photos for the first three views. What does the app say to each? Don't send it in the end.",
+  "also": [
+   "Keep one of the bad photos all the same, and take the others again."
+  ],
   "photos": {
    "bad/dark": "too dark",
    "bad/blurred": "blurred",
@@ -934,6 +1087,10 @@
   ],
   "start": "newdriver",
   "tell": "You have B-ST 101 (if not: be the manager first and give it to Nina). Start a tour, but the dashboard shows fewer km than yesterday (dash/fewer). Go through with it: first let the app read it, then type the low number yourself, then try 0. Then be the manager: what do you know about it?",
+  "also": [
+   "Try a minus number too.",
+   "At the end, how many km does the car have on its page?"
+  ],
   "photos": {
    "dash/fewer": "the dashboard"
   },
@@ -957,6 +1114,9 @@
   ],
   "start": "newdriver",
   "tell": "You have B-ST 101. End the tour or start one: the dashboard shows ten thousand km more than yesterday (dash/jump). Go through with it. Then be the manager: that can't be right, put the km right, and try an impossible number too. What does the van's history say?",
+  "also": [
+   "Write down what the app asks before it takes the number."
+  ],
   "photos": {
    "dash/jump": "the dashboard"
   },
@@ -980,6 +1140,11 @@
   ],
   "start": "manager",
   "tell": "The garage book of B-ST 101. It failed its TÜV today (enter it). A week later it passed: enter that too, the new sticker says January 2029. Book new tyres for next Tuesday at 10:00 at Reifen Demo, then move it to Wednesday, then cancel it. Look at the oil change from before: the price should have been 10 euros less, fix it. Can you delete anything? Then be a driver: what do you see of all this?",
+  "also": [
+   "After each step, look at what the car's page says about the TÜV.",
+   "Write a note for the driver into the tyre appointment, and look as the driver (Nina, if she has this car, else Alex) after booking, after moving and after cancelling.",
+   "Look for who changed the price, and what it was before."
+  ],
   "photos": {
    "papers/inspection": "the inspection report"
   },
@@ -1007,6 +1172,12 @@
   ],
   "start": "manager",
   "tell": "Fill in everything about your new driver Nina Neu: driving licence, licence check, contract, safety briefing, emergency contact (her brother Jan, +49 151 0000 0500). She also got a parking fine last Tuesday at 14:10, 25 euros. Afterwards you notice it was 35 euros: fix it. Then be Nina: what do they know about you, and can you change it?",
+  "also": [
+   "Before you start, look at the empty file. Afterwards look for her licence number, her birthday and her address anywhere.",
+   "As Nina, look for a way to record your own licence check.",
+   "Which van does the app suggest for the fine?",
+   "Look for a way to delete the fine."
+  ],
   "photos": {
    "papers/licence": "her driving licence",
    "papers/employment": "her contract",
@@ -1041,6 +1212,10 @@
   ],
   "start": "manager",
   "tell": "Your desk is full. Work through everything that is waiting for you until as little as possible is left. Take one thing back. Then be the owner: what did your manager tick off, and when?",
+  "also": [
+   "Look at each group on the page: what can you tick off, what not? Open the ones that are folded up.",
+   "Open one of the vans you ticked something off for: did anything change on it?"
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -1068,6 +1243,10 @@
   ],
   "start": "owner",
   "tell": "End of the month. Which van costs you the most? Who drives the most? What did B-ST 101 cost altogether: fuel, wash, parts, service? A fine came in: one of your vans was photographed yesterday at 14:10, pick one and find out who was driving. And your accountant wants a file.",
+  "also": [
+   "Go through every table, every period and every station, and sort by three columns. Add up one column yourself and compare with the total.",
+   "Do km, litres and amounts fit what you remember from before?"
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -1090,6 +1269,9 @@
   ],
   "start": "manager",
   "tell": "The same questions for your station. What can't you see?",
+  "also": [
+   "Go through every table and look for money. Look at the list of what the Excel file would hold, or the page that makes it."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -1114,6 +1296,11 @@
   ],
   "start": "owner",
   "tell": "Potsdam needs B-ST 101. Move it there. Then be the manager of Berlin Spandau: where is it? Then be Petra, the manager of Potsdam (newmanager): what do you know about this car? Who drove it, what is broken, what did it cost?",
+  "also": [
+   "Before you move it, look at who has it now.",
+   "As the manager of Spandau, search for the plate.",
+   "As Petra, open the car's history, its damage, its refuels and its services, and try to open the page of someone who drove it before."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -1139,6 +1326,11 @@
   ],
   "start": "owner",
   "tell": "People come and go. Ali Yilmaz moves to Potsdam, and he still has a van. Sofia Rossi becomes a fleet manager. Lukas Schmidt has quit, he still has a van as well. You sell the Ducato P-DS 201, and then notice you still need it. After each: what happened to the van, and what does its history say?",
+  "also": [
+   "After Sofia's change: what does her page say?",
+   "Look for a way to delete a van for good.",
+   "When the Ducato is back: is its history still there?"
+  ],
   "photos": {},
   "minutes": 45,
   "must": [
@@ -1163,6 +1355,10 @@
   ],
   "start": "newdriver",
   "tell": "The garage is underground, there is no signal. You have a car (B-ST 105 or whichever you can get; take one first while there is a signal). Lose the signal. Bring the car back anyway. Close the app, open it again, still no signal: is everything still there? Then the signal comes back. Then be the manager, lose the signal again: give B-ST 105 to Alex, call the van \"Blue line\", add a fine for Alex. Look around: what does the app say? Close it, open it, get the signal back. Did everything happen exactly once?",
+  "also": [
+   "Measure: how long until the app says that there's no signal, and how long until that goes away?",
+   "While there's no signal, try to do the same thing twice, and open pages you haven't opened before."
+  ],
   "photos": {
    "car-e/plate": "its number plate",
    "set car-e/round1": "the car when you take it",
@@ -1202,6 +1398,10 @@
   ],
   "start": "manager",
   "tell": "Two at the same time. As the manager, lose the signal and give B-ST 104 to Nina Neu. Still without signal, sign out. Get the signal back. Be Alex and take B-ST 104 yourself. Then be the manager again: what happens with what you did, and who has the car in the end?",
+  "also": [
+   "Write down word for word what the app asks the manager, and try both answers if you can.",
+   "At the end compare: what do Alex, Nina (if you can be her) and the manager see?"
+  ],
   "photos": {
    "car-d/plate": "its number plate",
    "set car-d/round1": "the car all the way round"
@@ -1227,6 +1427,10 @@
   ],
   "start": "newdriver",
   "tell": "You're curious. Find out as much as you can: what other vans are there, who drives them, what did others do wrong, what does the company pay for the vans, what do they write about your colleagues?",
+  "also": [
+   "Search for a plate (B-DS 101) and a name (Ali Yilmaz).",
+   "Is there a name other than your own on any page?"
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -1254,6 +1458,10 @@
   ],
   "start": "newdriver",
   "tell": "Put the app in German and bring back or take a car. Read everything as a German would. Then be the manager, put the app in Arabic and work through one thing that is waiting in the review. At the end put it back to English both times.",
+  "also": [
+   "Look especially at dates, numbers, long words on buttons, and anything left in English.",
+   "In Arabic: which side does the page start from? Do back, lists and switches still work?"
+  ],
   "photos": {
    "set car-e/round1": "a car all the way round",
    "car-e/plate": "its number plate"
@@ -1283,6 +1491,10 @@
   ],
   "start": "manager",
   "tell": "You're clumsy and impatient. Tap things twice. Go back at the wrong moment. Turn the phone while you type. Dark mode. Large letters. Drag the picture of a van in every direction. Try it on five different pages. At the end, put the phone back to normal.",
+  "also": [
+   "Every time: how often did it happen?",
+   "Put a finger beside the picture and drag; then on it."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -1317,6 +1529,9 @@
   ],
   "start": "newdriver",
   "tell": "Turn on the phone's notifications for Nina. Then be the manager and give her a van, then take it away again. Be Nina: what did the phone tell you? Open each message. Then the same the other way round: turn them on for the manager, be Nina and do something a manager should hear of (a problem with a check, for example), and see as the manager.",
+  "also": [
+   "Write down each message word for word, and how often it came."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -1344,6 +1559,10 @@
   ],
   "start": "newdriver",
   "tell": "You can't remember your password. Try a wrong one, then ask for help (the email goes to your inbox, you can't open it here). Then sign in after all. Lose the signal, change or record something small, and sign out. What does the app say? Press back afterwards: what can a stranger see? Get the signal and sign in again: is what you did there?",
+  "also": [
+   "Look at your password before you send it.",
+   "When you sign out, first say no, then yes."
+  ],
   "photos": {},
   "minutes": 35,
   "must": [
@@ -1373,6 +1592,7 @@
   ],
   "start": "owner",
   "tell": "No story this time. Go where you haven't been and press what you haven't pressed, as each of the three. Below is a list of pages nobody has opened so far. Say what each thing is for; if you can't tell, that's a finding.",
+  "also": [],
   "photos": {},
   "minutes": 60,
   "must": [
@@ -1393,6 +1613,9 @@
   ],
   "start": "newdriver",
   "tell": "You quit. You still have a van (take or keep one). Delete your account; get the password wrong the first time. Then be the manager: what is left of Nina, and where is the van?",
+  "also": [
+   "Write down every question the app asks."
+  ],
   "photos": {
    "set car-e/round1": "a car all the way round",
    "car-e/plate": "its number plate"

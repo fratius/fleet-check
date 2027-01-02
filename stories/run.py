@@ -66,7 +66,10 @@ def claude(prompt, folder, minutes, mcp=None, allowed=(), env=None):
 
 def prompt(s, known, minutes, unseen):
     people = json.loads(PEOPLE.read_text())['people']
-    lines = [(HERE / 'TESTER.md').read_text(), '\n---\n\n# Your story\n', s['tell'], '\n\n# Who you are\n']
+    lines = [(HERE / 'TESTER.md').read_text(), '\n---\n\n# Your story\n', s['tell']]
+    if s.get('also'):
+        lines.append('\nOn the way:\n\n' + '\n'.join(f'- {x}' for x in s['also']))
+    lines.append('\n\n# Who you are\n')
     first = s['start'].split(':')
     for k in s['be']:
         p = people[k]
@@ -102,17 +105,21 @@ def never_pressed():
 def by_page(buttons):
     pages = {}
     for b in buttons:
-        pages.setdefault(b['page'], []).append(b['texts'][0])
+        pages.setdefault(b['page'], []).append(re.sub(r'\{\w*\}?', '…', b['texts'][0]))
     return '\n'.join(f'- {p}: {", ".join(dict.fromkeys(t))}' for p, t in pages.items())
 
 
 def sample():
-    """The picture for story 0."""
-    from PIL import Image
-    (PHOTOS / 'trial').mkdir(parents=True, exist_ok=True)
-    im = Image.new('RGB', (1600, 1200))
-    im.putdata([((x // 200 * 40) % 256, (y // 200 * 50) % 256, 120) for y in range(1200) for x in range(1600)])
-    im.save(PHOTOS / 'trial/squares.jpg', quality=85)
+    """The pictures for story 0."""
+    from PIL import Image, ImageDraw
+    (PHOTOS / 'trial/round').mkdir(parents=True, exist_ok=True)
+    for n in range(15):
+        im = Image.new('RGB', (1920, 1080), (70, 80, 90))
+        d = ImageDraw.Draw(im)
+        for x in range(12):
+            for y in range(7):
+                d.rectangle([x * 160 + 8, y * 160 + 8, x * 160 + 150, y * 160 + 150], fill=((x * 37 + n * 50) % 256, (y * 60 + n * 23) % 256, 90 + n * 8))
+        im.save(PHOTOS / (f'trial/round/{n:02d}-squares.jpg' if n else 'trial/squares.jpg'), quality=90)
 
 
 def play(which):
@@ -205,7 +212,7 @@ def check():
         parts.append('\n\n# What was changed in the photos\n\n' + log.read_text())
     for d in done:
         s, f = STORIES[d['n']], WORK / f'story-{d["n"]:02d}'
-        parts.append(f'\n\n---\n\n# Story {s["n"]}: {s["title"]}\n\nWhat the tester was told: {s["tell"]}\n\n## Expected (the tester doesn\'t know this)\n\n'
+        parts.append(f'\n\n---\n\n# Story {s["n"]}: {s["title"]}\n\nWhat the tester was told: {s["tell"]} {" ".join(s.get("also", []))}\n\n## Expected (the tester doesn\'t know this)\n\n'
                      + '\n'.join(f'- {m}' for m in s['must']) + f'\n\nRules: {", ".join(s["rules"]) or "none yet"}\n\n## The tester\'s report\n\n' + (f / 'report.md').read_text()
                      + '\n\n## Notes on the way\n\n' + ((f / 'notes.md').read_text() if (f / 'notes.md').exists() else '(none)'))
         acts = [json.loads(x) for x in open(f / 'actions.jsonl')]
@@ -221,7 +228,7 @@ def check():
     head = f'# Story tester: {len(done)} stories, {sum(d["taps"] for d in done)} steps, {round(sum(d["minutes"] for d in done))} minutes\n\nOn the plan\'s usage (about ${total:.0f} at API prices, nothing billed).\n\n'
     rest = never_pressed()
     every = len(json.loads((HERE / 'buttons.json').read_text()))
-    tail = f'\n\n# Buttons never pressed so far, in all runs: {len(rest)} of {every}\n\n(Found by their text; about 80 more have none of their own.)\n\n' + by_page(rest)
+    tail = f'\n\n# Buttons never pressed so far, in all runs: {len(rest)} of {every}\n\n(Found by their text; about a fifth of all buttons have no fixed text of their own and aren\'t counted.)\n\n' + by_page(rest)
     (WORK / 'report.md').write_text(head + (a['text'] or 'The comparison gave no answer.') + tail)
     (WORK / 'public.md').write_text(redact((WORK / 'report.md').read_text()))
     print(f'Compared in {a["minutes"]} minutes.')
