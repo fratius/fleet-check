@@ -275,8 +275,10 @@ For DSPs that assign vans in Amazon's tools and just tell drivers which van to t
   that driver, 8 seconds to 5 minutes long, recorded and uploaded in the last two hours, used once. The server
   checks it (`pickUpVan`, `dropOffVan`) before anything changes. A drop-off always needs one of the two.
 - **One exception, for testing** (product owner, 2026-12-30): in a demo company, while the app creator has "Test
-  photos" switched on, walk-around, dashboard and close-up photos may also be chosen from the phone or computer.
-  They're marked "Chosen photos" and count like camera photos, as handover proof and in the automatic comparison.
+  photos" switched on, walk-around, dashboard and close-up photos may also be chosen from the phone or computer; since
+  2 January 2027 also the photo of a number plate at a pick-up, of a fuel card, of a receipt, of parts and of a check
+  for drivers. They're marked "Chosen photos" and count like camera photos, as handover proof and in the automatic
+  comparison. (No record shows a plate's photo, so that one has no mark.)
   The switch starts off, exists only in demo companies and only the app creator turns it. Anywhere else the server
   refuses photos marked as chosen.
 - **The drop-off is done the way of the pick-up** (product owner, 2026-12-23): a driver drops off only once the
