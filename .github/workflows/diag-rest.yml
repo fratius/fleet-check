@@ -3,7 +3,7 @@ on: { push: { branches: ['diag/rest-**'] } }
 env: { FIREBASE_TOOLS: firebase-tools@15.33.0 }
 jobs:
   four:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
