@@ -88,10 +88,10 @@ def read_tree(xml, size):
                 if field:
                     secret = n.get('password') == 'true'
                     state.append('password field' if secret else 'text field')
-                    label = ('filled in' if secret and mine else 'empty' if not mine else f'"{mine}"')
-                    hint = clean(n.get('hint'))
-                    if hint and hint != mine:
-                        label += f' (hint: {hint})'
+                    # An empty field gives its hint as its text.
+                    name, value, hint = clean(n.get('content-desc')), clean(n.get('text')), clean(n.get('hint'))
+                    value = '' if value == hint else value
+                    label = (f'{name}: ' if name else '') + ('filled in' if secret and value else 'empty' if not value else f'"{value}"') + (f' (hint: {hint})' if hint and hint != name else '')
                 if n.get('enabled') == 'false':
                     state.append('greyed out')
                 if n.get('checked') == 'true':

@@ -22,10 +22,6 @@ on:
         description: Start over (forget which stories were played)
         type: boolean
         default: false
-  # While it's being built (taken out before it's merged).
-  push:
-    branches: [story-tester]
-    paths: ['.github/workflows/story-tester.yml', 'stories/run.txt']
 
 concurrency:
   group: story-tester-${{ github.ref }}
@@ -110,9 +106,7 @@ jobs:
           R: ${{ inputs.rounds || '1' }}
         run: |
           set -euo pipefail
-          # A push (while it's being built) names them in stories/run.txt: the stories, then the branch with the files.
-          if [ "$GITHUB_EVENT_NAME" = push ]; then { read -r S; read -r F || true; } < stories/run.txt; fi
-          [[ "$S" =~ ^[0-9,\ -]+$ || "$S" == none ]] || { echo "::error::Which stories?"; exit 1; }
+          [[ "$S" =~ ^[0-9,\ -]+$ ]] || { echo "::error::Which stories?"; exit 1; }
           [[ "$F" =~ ^[A-Za-z0-9._/-]*$ ]] || { echo "::error::Which branch?"; exit 1; }
           [[ "$R" =~ ^[1-9]$ ]] || R=1
           { echo "stories=$S"; echo "files=$F"; echo "rounds=$(seq 1 "$R" | jq -cs .)"; } >> "$GITHUB_OUTPUT"
@@ -120,7 +114,6 @@ jobs:
   play:
     name: Play them on the simulated phone
     needs: [app, plan]
-    if: needs.plan.outputs.stories != 'none'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:

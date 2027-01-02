@@ -38,6 +38,14 @@ test('the tester has no tools but the phone', () => {
   assert.deepEqual(offered, allowed);
 });
 
+test('the texts the phone control taps by name are still in the app', () => {
+  const texts = JSON.parse(read('public/i18n/de.json'));
+  const phone = read('stories/phone.py');
+  const used = [...phone.matchAll(/(?:said|patterns)\('([^']+)'/g)].map((m) => m[1]);
+  assert.ok(used.length >= 7);
+  for (const x of used) assert.ok(x in texts, x);
+});
+
 test('no password is ever printed by the set-up', () => {
   for (const line of read('stories/setup.mjs').split('\n').filter((l) => l.includes('console.log'))) assert.doesNotMatch(line, /password|pw\b|email/i);
 });

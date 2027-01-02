@@ -7,7 +7,7 @@ adb shell 'settings put global auto_time_zone 0; setprop persist.sys.timezone Eu
 adb install -r fratius.apk
 open() { adb shell monkey -p com.fratius.app -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; }
 # A link opens Chrome's page straight away, not its welcome.
-adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome" > /dev/null 2>&1 || true
+adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome; pm grant com.android.chrome android.permission.POST_NOTIFICATIONS" > /dev/null 2>&1 || true
 # The first start fetches the update, the next one runs it.
 open; sleep 50; adb shell am force-stop com.fratius.app; open; sleep 25; adb shell am force-stop com.fratius.app
 adb shell "date '+%H:%M, %Z'"
