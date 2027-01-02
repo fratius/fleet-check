@@ -98,7 +98,7 @@ async function shoot(orgId: string, uid: string, edge = 2000, choose = false) {
   if (!ph) return null;
   const small = await prepare(ph.uri, ph.w, ph.h, edge, 0.85);
   const path = await upload(small.uri, `orgs/${orgId}/buys/${uid}/${newId()}.jpg`);
-  return { path, uri: ph.uri };
+  return { path, uri: ph.uri, chosen: choose };
 }
 
 type StepKey = 'dash' | 'card' | 'go' | 'parts' | 'check';
@@ -142,7 +142,7 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
   const [needsCard, setNeedsCard] = useState<boolean | null>(null);
   const [cardMsg, setCardMsg] = useState<string | null>(null);
   const [people, setPeople] = useState<Contact[] | null>(null);
-  const [parts, setParts] = useState<{ path: string; uri: string }[]>([]);
+  const [parts, setParts] = useState<{ path: string; uri: string; chosen: boolean }[]>([]);
   const [note, setNote] = useState('');
   const [thumbs, setThumbs] = useState<{ dash?: string; receipt?: string }>({});
   const dashAsked = useRef(false);
@@ -248,12 +248,12 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
   /* 2. The fuel card */
   const cardNeeded = p.card.needed;
   if (kind !== 'parts' && cardNeeded && !p.card.result && !p.decision) {
-    const takeCard = () => run(t('Uploading…'), async () => {
+    const takeCard = (choose = false) => run(t('Uploading…'), async () => {
       setCardMsg(null);
-      const ph = await shoot(orgId, uid, 1600);
+      const ph = await shoot(orgId, uid, 1600, choose);
       if (!ph) return;
       setBusy(t('Checking the card…'));
-      const r = await retrying(() => ai.buy.card({ orgId, action: 'card', id: p.id, path: ph.path }));
+      const r = await retrying(() => ai.buy.card({ orgId, action: 'card', id: p.id, path: ph.path, ...(choose ? { chosen: true } : {}) }));
       // The server's reason, in this person's language when it sent its template.
       const w = r as { whyT?: string; whyV?: Record<string, string | number> };
       if (r.result === 'retake') setCardMsg(w.whyT ? t(w.whyT, w.whyV) : t(r.why));
@@ -269,7 +269,8 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
         <Steps kind={kind} at="card" card />
         <Now title={t('The fuel card')} line={t('A photo of the front of the van\'s fuel card, close enough to read the number. Only its last 4 digits are kept; the photo is deleted.')}>
           {cardMsg ? <T v="medium" color="#000">{t('Take it again: {why}', { why: cardMsg })}</T> : null}
-          <Button v="primary" wide title={busy || (cardMsg ? t('Take it again') : t('Photo of the fuel card'))} loading={!!busy} disabled={!!busy} onPress={takeCard} />
+          <Button v="primary" wide title={busy || (cardMsg ? t('Take it again') : t('Photo of the fuel card'))} loading={!!busy} disabled={!!busy} onPress={() => takeCard()} />
+          {s.testPhotos ? <Button wide title={t('Choose photo')} disabled={!!busy} onPress={() => takeCard(true)} /> : null}
         </Now>
         {errLine}
         {!busy ? <Button small v="link" title={t('I don\'t have the van\'s card')} onPress={noCard} /> : null}
@@ -280,19 +281,20 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
 
   /* 3. Parts: photos of the parts, why, the receipt */
   if (kind === 'parts' && !p.receipt) {
-    const addPart = () => run(t('Uploading…'), async () => {
-      const ph = await shoot(orgId, uid);
+    const addPart = (choose = false) => run(t('Uploading…'), async () => {
+      const ph = await shoot(orgId, uid, 2000, choose);
       if (ph) setParts((x) => [...x, ph].slice(0, 6));
     }, 'The photo of the parts');
-    const takeReceipt = () => {
+    const takeReceipt = (choose = false) => {
       if (!parts.length) { setErr(t('Take a photo of the parts first.')); return; }
       if (note.trim().length < 5) { setErr(t('Say why the parts were needed.')); return; }
       run(t('Uploading the receipt…'), async () => {
-        const ph = await shoot(orgId, uid);
+        const ph = await shoot(orgId, uid, 2000, choose);
         if (!ph) return;
         setThumbs((x) => ({ ...x, receipt: ph.uri }));
         setBusy(t('Reading the receipt…'));
-        await retrying(() => ai.buy.receipt({ orgId, action: 'receipt', id: p.id, path: ph.path, parts: parts.map((x) => x.path), note: note.trim() }));
+        await retrying(() => ai.buy.receipt({ orgId, action: 'receipt', id: p.id, path: ph.path, parts: parts.map((x) => x.path), note: note.trim(),
+          ...(choose || parts.some((x) => x.chosen) ? { chosen: true } : {}) }));
       }, 'Reading the parts receipt');
     };
     return (
@@ -302,11 +304,13 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
         <Card>
           <T v="h3">{t('The parts')}</T>
           {parts.length ? <Row>{parts.map((x) => <ZoomPhoto key={x.path} src={x.uri} style={{ width: 88, height: 66 }} caption={t('Parts')} />)}</Row> : null}
-          <Button title={parts.length ? t('Add another photo') : t('Photo of the parts')} disabled={!!busy || parts.length >= 6} onPress={addPart} />
+          <Button title={parts.length ? t('Add another photo') : t('Photo of the parts')} disabled={!!busy || parts.length >= 6} onPress={() => addPart()} />
+          {s.testPhotos ? <Button title={t('Choose photo')} disabled={!!busy || parts.length >= 6} onPress={() => addPart(true)} /> : null}
           <Field label={t('Why were they needed?')} value={note} onChangeText={setNote} multiline placeholder={t('For example: left mirror glass broke on the tour')} style={{ minHeight: 88, textAlignVertical: 'top' }} />
         </Card>
         <Now title={t('The receipt')} line={t('A photo of the whole receipt or invoice.')}>
-          <Button v="primary" wide title={busy || t('Photo of the receipt')} loading={!!busy} disabled={!!busy} onPress={takeReceipt} />
+          <Button v="primary" wide title={busy || t('Photo of the receipt')} loading={!!busy} disabled={!!busy} onPress={() => takeReceipt()} />
+          {s.testPhotos ? <Button wide title={t('Choose photo')} disabled={!!busy} onPress={() => takeReceipt(true)} /> : null}
         </Now>
         {errLine}
         {!busy ? <Button small v="link" title={cancelText('parts')} onPress={cancel} /> : null}
@@ -316,12 +320,12 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
 
   /* 3. Fill up (or wash), then the receipt */
   if (!p.receipt) {
-    const takeReceipt = () => run(t('Uploading the receipt…'), async () => {
-      const ph = await shoot(orgId, uid);
+    const takeReceipt = (choose = false) => run(t('Uploading the receipt…'), async () => {
+      const ph = await shoot(orgId, uid, 2000, choose);
       if (!ph) return;
       setThumbs((x) => ({ ...x, receipt: ph.uri }));
       setBusy(t('Reading the receipt…'));
-      await retrying(() => ai.buy.receipt({ orgId, action: 'receipt', id: p.id, path: ph.path }));
+      await retrying(() => ai.buy.receipt({ orgId, action: 'receipt', id: p.id, path: ph.path, ...(choose ? { chosen: true } : {}) }));
     }, 'Reading the receipt');
     const ok = p.card.result === 'match';
     return (
@@ -331,7 +335,8 @@ function Flow({ van, kind, p, onStarted }: { van: Vehicle; kind: BuyKind; p: Pur
         {ok ? <Banner tone="ok" text={p.card.read?.last4 ? t('It\'s the van\'s card (ending {last4}).', { last4: p.card.read.last4 }) : t('It\'s the van\'s card.')} /> : null}
         {p.decision?.allow ? <Banner tone="ok" text={p.decision.note ? t('{name} allowed it: "{note}"', { name: p.decision.byName, note: p.decision.note }) : t('{name} allowed it.', { name: p.decision.byName })} /> : null}
         <Now title={kind === 'wash' ? t('Wash the van now') : t('Fill up now')} line={t('Then take a photo of the whole receipt: the litres, the total and the card number on it.')}>
-          <Button v="primary" wide title={busy || t('Photo of the receipt')} loading={!!busy} disabled={!!busy} onPress={takeReceipt} />
+          <Button v="primary" wide title={busy || t('Photo of the receipt')} loading={!!busy} disabled={!!busy} onPress={() => takeReceipt()} />
+          {s.testPhotos ? <Button wide title={t('Choose photo')} disabled={!!busy} onPress={() => takeReceipt(true)} /> : null}
         </Now>
         {errLine}
         {!busy ? <Button small v="link" title={cancelText(kind)} onPress={cancel} /> : null}
@@ -460,7 +465,7 @@ function Summary({ p }: { p: Purchase }) {
     <>
       <View style={{ gap: 6 }}>
         <T v="h1">{buyTitle(p.kind, s.vanName(p))}</T>
-        <Row><Pill v={st.v} text={st.text} />{p.dash.chosen ? <Pill v="amber" text={t('Chosen photos')} /> : null}</Row>
+        <Row><Pill v={st.v} text={st.text} />{p.dash.chosen || p.chosen ? <Pill v="amber" text={t('Chosen photos')} /> : null}</Row>
         <T v="hint">{own ? t('You') : p.byName}, {fmtWhen(p.createdAt)}{had ? `. ${t('{name} had the van.', { name: had })}` : ''}</T>
       </View>
 

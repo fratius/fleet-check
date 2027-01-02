@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 
-import { takePhoto } from '@/components/dash';
+import { choosePhoto, takePhoto } from '@/components/dash';
 import { dur } from '@/components/history';
 import { Button, Card, Chip, ConfirmButton, Field, Pill, Row, T, fmtWhen, useColors, frame } from '@/components/ui';
 import { UploadRow, useWaitingFor } from '@/components/uploads';
@@ -89,15 +89,16 @@ function DueCheck({ v, x, first }: { v: Vehicle; x: RoutineTodo; first: boolean 
   const c = useColors();
   const [problem, setProblem] = useState(false);
   const [note, setNote] = useState('');
-  const [photo, setPhoto] = useState<{ uri: string; w: number; h: number } | null>(null);
+  const [photo, setPhoto] = useState<{ uri: string; w: number; h: number; chosen: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const doneId = useRef(newId());
   const now = useNow();
   const late = now - x.since > 3 * 3600_000;
-  const shoot = async () => {
+  // `choose`: chosen from the phone instead (test photos, a demo company).
+  const shoot = async (choose = false) => {
     setErr(null);
-    try { const p = await takePhoto(); if (p) setPhoto(p); }
+    try { const p = await (choose ? choosePhoto() : takePhoto()); if (p) setPhoto({ ...p, chosen: choose }); }
     catch (e) { setErr(e instanceof Error && e.message === 'camera' ? t('The camera isn\'t allowed. Allow it in the phone\'s settings.') : failText(e, 'Taking the photo for a check')); }
   };
   const save = async (ok: boolean) => {
@@ -114,7 +115,7 @@ function DueCheck({ v, x, first }: { v: Vehicle; x: RoutineTodo; first: boolean 
         path = `orgs/${s.org!.id}/routines/${s.user!.uid}/${newId()}.jpg`;
         files.push({ uri: small.uri, path, mime: 'image/jpeg' });
       }
-      await sendCall('routineDone', { orgId: s.org!.id, vehicleId: v.id, routineId: x.id, ok, note: ok ? '' : note.trim(), path, id: doneId.current },
+      await sendCall('routineDone', { orgId: s.org!.id, vehicleId: v.id, routineId: x.id, ok, note: ok ? '' : note.trim(), path, id: doneId.current, ...(photo?.chosen ? { chosen: true } : {}) },
         { title: t('{check} on {van}', { check: routineName(x), van: vanName(v) }), vehicleId: v.id, vehicleName: vanName(v), files });
       setBusy(null);
     } catch (e) {
@@ -137,7 +138,12 @@ function DueCheck({ v, x, first }: { v: Vehicle; x: RoutineTodo; first: boolean 
         <T v="h3">{routineName(x)}</T>
         <T v="small" color={late ? c.alert : undefined}>{t('Due since {when} ({ago})', { when: fmtWhen(x.since), ago: dur(now - x.since) })}{x.photo ? `. ${t('Needs a photo.')}` : ''}</T>
       </View>
-      {x.photo ? <Button small title={photo ? t('Photo taken. Take again') : t('Take the photo')} onPress={shoot} /> : null}
+      {x.photo ? (
+        <Row>
+          <Button small title={photo ? t('Photo taken. Take again') : t('Take the photo')} onPress={() => shoot()} />
+          {s.testPhotos ? <Button small title={t('Choose photo')} onPress={() => shoot(true)} /> : null}
+        </Row>
+      ) : null}
       {problem ? (
         <>
           <Field label={t('What\'s wrong?')} value={note} onChangeText={setNote} maxLength={500} multiline placeholder={t('For example: oil below the minimum, needs a litre')} />
@@ -186,6 +192,7 @@ export function VanRoutines({ v }: { v: Vehicle }) {
                   ? (by ? (last.ok ? t('Last done {when}, {name}: fine.', { when: fmtWhen(last.at), name: by }) : t('Last done {when}, {name}: {note}', { when: fmtWhen(last.at), name: by, note: last.note || '' }))
                     : last.ok ? t('Last done {when}: fine.', { when: fmtWhen(last.at) }) : t('Last done {when}: {note}', { when: fmtWhen(last.at), note: last.note || '' }))
                   : t('Not done yet.')}</T>
+                {last?.chosen ? <Row><Pill v="amber" text={t('Chosen photos')} /></Row> : null}
               </View>
             );
           })}

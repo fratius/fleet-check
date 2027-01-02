@@ -13,7 +13,7 @@ import type { Vehicle } from './types';
 export interface PickVan { van: Vehicle; plate: string; taken: boolean; mine: boolean; expect: string | null }
 const known = new Map<string, PickVan>();
 
-export async function findVanByPlate(orgId: string, by: { plate?: string; path?: string }): Promise<PickVan> {
+export async function findVanByPlate(orgId: string, by: { plate?: string; path?: string; chosen?: boolean }): Promise<PickVan> {
   const r = await ai.vanByPlate({ orgId, ...by });
   const van = { ...r, createdAt: 0, createdBy: '', scanId: null } as unknown as Vehicle;
   const p: PickVan = { van, plate: r.plate, taken: r.taken, mine: r.mine, expect: r.expect };

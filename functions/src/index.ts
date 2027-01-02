@@ -1799,6 +1799,7 @@ export const vanByPlate = onCall({ ...opts(60) }, async (req) => {
   let plate = cleanPlate(req.data?.plate);
   if (req.data?.path) {
     const path = checkPath(req.data.path, `orgs/${who.orgId}/dash/${who.uid}/`);
+    if (req.data.chosen === true) await needTestPhotos(who.orgId);
     const a = await ask<Record<string, unknown>>(ANTHROPIC_API_KEY.value(), 'quick', [{ image: await fit(await download(path), 1600, 1600) }], walkPlatePrompt(), plateSchema, 200);
     plate = a.obj.readable === false ? null : cleanPlate(a.obj.plate);
     if (!plate) throw fail('failed-precondition', 'The plate can\'t be read on this photo. Take it again closer, or type it.');
@@ -2913,6 +2914,8 @@ interface BuyDoc {
   decision: { allow: boolean; by: string; byName: string; at: number; note: string } | null;
   receipt: { path: string; at: number; ai: Receipt } | null;
   parts: string[]; note: string | null; createdAt: number;
+  /** The photo of the card, the receipt or the parts was chosen, not taken (test photos); the dashboard's has its own. */
+  chosen?: boolean;
 }
 const OPEN_BUY: BuyStatus[] = ['open', 'waiting', 'refused'];
 /** After this an open one counts as left behind (the app's STALE_BUY in components/buy.tsx). */
@@ -3067,6 +3070,8 @@ async function buyCard(who: Who, org: R, d: Record<string, unknown>) {
 async function buyCardRun(who: Who, org: R, d: Record<string, unknown>, ref: FirebaseFirestore.DocumentReference, p: BuyDoc): Promise<Record<string, unknown>> {
   if (p.status !== 'open' || !p.card.needed || p.card.result === 'match' || p.decision) throw fail('failed-precondition', 'The card was already checked.');
   const expected = p.card.expected!;
+  const chosen = d.chosen === true && d.missing !== true;
+  const mark = chosen ? { chosen: true } : {};
   // Writes a photo's outcome, unless that photo's outcome was written meanwhile (an overlapping repeat): then that one.
   const settle = (photo: string | null, patch: Record<string, unknown>) => db().runTransaction(async (tx) => {
     const cur = (await tx.get(ref)).data() as BuyDoc;
@@ -3077,7 +3082,7 @@ async function buyCardRun(who: Who, org: R, d: Record<string, unknown>, ref: Fir
   const stop = async (result: 'mismatch' | 'unclear' | 'missing', why: Said, read: CardRead | null, tries: number, photo: string | null = null) => {
     const now = Date.now();
     const keep = read ? { kind: read.kind, issuer: read.issuer, last4: read.last4, plate: read.plate, expiry: read.expiry } : null;
-    const was = await settle(photo, { status: 'waiting', card: { ...p.card, result, read: keep, tries, why: why.text, whyT: why.t, whyV: why.v, expired: read ? expired(read.expiry, now) : null, at: now, ...(photo ? { photo } : {}) }, updatedAt: now });
+    const was = await settle(photo, { status: 'waiting', card: { ...p.card, result, read: keep, tries, why: why.text, whyT: why.t, whyV: why.v, expired: read ? expired(read.expiry, now) : null, at: now, ...(photo ? { photo } : {}) }, ...mark, updatedAt: now });
     if (was) return cardRepeat(who, was);
     const bosses = await bossesOf(who.orgId, p.stationId, p.kind, who.uid);
     const van = vanName({ plate: p.plate, name: p.vehicleName });
@@ -3093,6 +3098,8 @@ async function buyCardRun(who: Who, org: R, d: Record<string, unknown>, ref: Fir
   if (d.missing === true) return stop('missing', said('{name} has no fuel card for the van.', { name: p.byName }), null, p.card.tries);
   const path = checkPath(d.path, buyPath(who));
   try {
+    // Inside the try: a refused photo of a card is deleted too.
+    if (chosen) await needTestPhotos(who.orgId);
     const img = await fit(await download(path), 1600, 1600);
     const t0 = Date.now();
     const prompt = cardPrompt({ name: p.vehicleName, plate: p.plate });
@@ -3114,14 +3121,14 @@ async function buyCardRun(who: Who, org: R, d: Record<string, unknown>, ref: Fir
     await logBuyRead(org, who, ref.id, 'card', models.join(' + '), usage, { result: v.result, ms });
     const tries = p.card.tries + 1;
     if (v.result === 'unclear' && tries < 3) {
-      const was = await settle(path, { 'card.tries': tries, 'card.why': v.why.text, 'card.whyT': v.why.t, 'card.whyV': v.why.v, 'card.photo': path, updatedAt: Date.now() });
+      const was = await settle(path, { 'card.tries': tries, 'card.why': v.why.text, 'card.whyT': v.why.t, 'card.whyV': v.why.v, 'card.photo': path, ...mark, updatedAt: Date.now() });
       if (was) return cardRepeat(who, was);
       return { result: 'retake', why: v.why.text, whyT: v.why.t, whyV: v.why.v, ...(who.creator ? { ms, usage } : {}) };
     }
     if (v.result === 'match') {
       const now = Date.now();
       const was = await settle(path, { card: { ...p.card, result: 'match', read: { kind: read.kind, issuer: read.issuer, last4: read.last4, plate: read.plate, expiry: read.expiry },
-        tries, why: v.why.text, whyT: v.why.t, whyV: v.why.v, expired: expired(read.expiry, now), at: now, photo: path }, updatedAt: now });
+        tries, why: v.why.text, whyT: v.why.t, whyV: v.why.v, expired: expired(read.expiry, now), at: now, photo: path }, ...mark, updatedAt: now });
       if (was) return cardRepeat(who, was);
       return { result: 'match', why: v.why.text, whyT: v.why.t, whyV: v.why.v, ...(who.creator ? { ms, usage } : {}) };
     }
@@ -3165,6 +3172,8 @@ async function buyReceipt(who: Who, org: R, d: Record<string, unknown>) {
   if (p.status !== 'open') throw fail('failed-precondition', p.status === 'waiting' ? 'Wait for your fleet manager first.' : 'This one is closed.');
   if (p.card.needed && p.card.result !== 'match' && !p.decision?.allow) throw fail('failed-precondition', 'Check the fuel card first.');
   const path = checkPath(d.path, buyPath(who));
+  const chosen = d.chosen === true;
+  if (chosen) await needTestPhotos(who.orgId);
   let parts: string[] = [], note: string | null = null;
   if (p.kind === 'parts') {
     const raw = Array.isArray(d.parts) ? d.parts : [];
@@ -3177,7 +3186,7 @@ async function buyReceipt(who: Who, org: R, d: Record<string, unknown>) {
   const a = await ask<Record<string, unknown>>(ANTHROPIC_API_KEY.value(), who.tier, [{ image: img }],
     receiptPrompt(p.kind, { name: p.vehicleName, plate: p.plate, fuel: p.vanFuel }), receiptSchema, 2000);
   const r = cleanReceipt(a.obj);
-  await ref.update({ receipt: { path, at: Date.now(), ai: r }, parts, note, updatedAt: Date.now() });
+  await ref.update({ receipt: { path, at: Date.now(), ai: r }, parts, note, ...(chosen ? { chosen: true } : {}), updatedAt: Date.now() });
   await logBuyRead(org, who, ref.id, 'receipt', a.model, a.usage);
   return { receipt: r, litres: p.kind === 'fuel' ? fuelLitres(r, p.vanFuel) : null, ...(who.creator ? { usage: a.usage } : {}) };
 }
@@ -3349,6 +3358,8 @@ export const routineDone = onCallOnce('routineDone', { timeoutSeconds: 60, secre
   const note = clean(d.note, 500);
   if (!ok && note.length < 3) throw fail('invalid-argument', 'Say what\'s wrong.');
   const path = d.path == null || d.path === '' ? null : checkPath(d.path, `orgs/${who.orgId}/routines/${who.uid}/`);
+  const chosen = !!path && d.chosen === true;
+  if (chosen) await needTestPhotos(who.orgId);
   if (path && !(await bucket().file(path).exists())[0]) throw fail('not-found', 'The photo didn\'t upload. Take it again.');
   const rules = await loadRoutines(org);
   const r = rules.find((x) => x.id === routineId);
@@ -3373,13 +3384,13 @@ export const routineDone = onCallOnce('routineDone', { timeoutSeconds: 60, secre
       return { id: ref.id, todo: van.todo || [], van: { name: vanName(van), plate: van.plate || null, stationId: van.stationId || null }, again: true };
     }
     if (!applies(r, vehicleId, van)) throw fail('failed-precondition', 'This check isn\'t for this van.');
-    const last: Last = { at: now, by: who.uid, ok, note: note || null };
+    const last: Last = { at: now, by: who.uid, ok, note: note || null, ...(chosen ? { chosen: true } : {}) };
     const routines = { ...(van.routines || {}), [routineId]: last };
     const todo = vanTodo(rules, vehicleId, { ...van, routines }, now);
     tx.set(ref, {
       routineId, key: r.key, name: r.name, vehicleId, vehicleName: vanName(van), plate: van.plate || '', stationId: van.stationId || null,
       by: who.uid, byName: who.name, driverId: van.assignedTo?.driverId || null, assignmentId: van.assignedTo?.assignmentId || null,
-      ok, note: note || null, path, at: now, createdAt: now,
+      ok, note: note || null, path, ...(chosen ? { chosen: true } : {}), at: now, createdAt: now,
     });
     tx.update(vref, { [`routines.${routineId}`]: last, todo });
     return { id: ref.id, todo, van: { name: vanName(van), plate: van.plate || null, stationId: van.stationId || null }, again: false };
