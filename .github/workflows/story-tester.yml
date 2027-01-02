@@ -1,0 +1,223 @@
+# The story tester: an AI plays whole stories (qa's blind tester checks one change; this one plays a day at a company)
+# in the real Android app, on a simulated phone, signed in to the app creator's demo company on the live project. It
+# gets a person and what that person wants, never the rules, the code or what should happen; another AI compares its
+# notes with stories/stories.json afterwards. See stories/README.md.
+#
+# By hand only, from main: Actions > Story tester > Run workflow.
+name: Story tester
+
+on:
+  workflow_dispatch:
+    inputs:
+      stories:
+        description: 'Which stories, in order: "1-5", "14", "1-5,11,14"'
+        default: '1'
+      files:
+        description: The branch with the encrypted photos and papers (empty - stories without photos only)
+        default: ''
+      rounds:
+        description: How many runs of up to 5 hours, one after the other (each goes on where the last stopped)
+        default: '1'
+      again:
+        description: Start over (forget which stories were played)
+        type: boolean
+        default: false
+
+concurrency:
+  group: story-tester-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FIREBASE_TOOLS: firebase-tools@15.33.0
+  TZ: Europe/Berlin
+
+jobs:
+  app:
+    name: The Android app, from this code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      # The app takes every Deploy's update when it starts, like the one from Google Play, so it's only built again when
+      # its native packages or settings change.
+      - uses: actions/cache@v5
+        id: apk
+        with:
+          path: fratius.apk
+          key: story-apk-v1-${{ hashFiles('store/native.json', 'app.json', 'app.config.js', 'package-lock.json') }}
+      - uses: actions/setup-java@v6
+        if: steps.apk.outputs.cache-hit != 'true'
+        with: { distribution: temurin, java-version: 17 }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: npm ci
+      - uses: google-github-actions/auth@v3
+        if: steps.apk.outputs.cache-hit != 'true'
+        id: auth
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Its settings for notifications (google-services.json, as the Store build)
+        if: steps.apk.outputs.cache-hit != 'true'
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+        run: |
+          set -euo pipefail
+          PKG=$(jq -r .expo.android.package app.json)
+          fb() { npx -y "$FIREBASE_TOOLS" "$@" --project "$PROJECT" --json; }
+          for a in $(fb apps:list ANDROID | jq -r '.result[]?.appId'); do
+            C=$(fb apps:sdkconfig ANDROID "$a" | jq -r '.result.fileContents')
+            if printf '%s' "$C" | jq -e --arg p "$PKG" 'any(.client[]?; .client_info.android_client_info.package_name == $p)' > /dev/null; then printf '%s' "$C" > google-services.json; break; fi
+          done
+          jq -e '.project_info.project_id' google-services.json > /dev/null
+      - name: Build it (signed with a throwaway key, for the simulator only)
+        if: steps.apk.outputs.cache-hit != 'true'
+        env:
+          STORE_BUILD: '1'
+          NODE_ENV: production
+        run: |
+          set -euo pipefail
+          # The store app's update channel (EAS adds it to its own builds).
+          node -e 'const f="app.json",j=JSON.parse(require("fs").readFileSync(f));j.expo.updates={...j.expo.updates,requestHeaders:{"expo-channel-name":"production"}};require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
+          npx expo prebuild -p android --no-install
+          cd android
+          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g"
+          cp app/build/outputs/apk/release/app-release.apk ../fratius.apk
+          ls -la ../fratius.apk
+      - uses: actions/upload-artifact@v5
+        with: { name: story-app, path: fratius.apk, retention-days: 5 }
+
+  plan:
+    name: Which stories
+    runs-on: ubuntu-24.04
+    outputs:
+      stories: ${{ steps.p.outputs.stories }}
+      files: ${{ steps.p.outputs.files }}
+      rounds: ${{ steps.p.outputs.rounds }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        env:
+          S: ${{ inputs.stories }}
+          F: ${{ inputs.files }}
+          R: ${{ inputs.rounds || '1' }}
+        run: |
+          set -euo pipefail
+          [[ "$S" =~ ^[0-9,\ -]+$ ]] || { echo "::error::Which stories?"; exit 1; }
+          [[ "$F" =~ ^[A-Za-z0-9._/-]*$ ]] || { echo "::error::Which branch?"; exit 1; }
+          [[ "$R" =~ ^[1-9]$ ]] || R=1
+          { echo "stories=$S"; echo "files=$F"; echo "rounds=$(seq 1 "$R" | jq -cs .)"; } >> "$GITHUB_OUTPUT"
+
+  play:
+    name: Play them on the simulated phone
+    needs: [app, plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      max-parallel: 1
+      fail-fast: true
+      matrix:
+        round: ${{ fromJSON(needs.plan.outputs.rounds) }}
+    env:
+      STORIES: ${{ needs.plan.outputs.stories }}
+      FILES: ${{ needs.plan.outputs.files }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v6
+        with: { name: story-app }
+      - name: Tools
+        run: |
+          set -euo pipefail
+          npm install -g @anthropic-ai/claude-code > /dev/null
+          claude --version
+          npm ci --prefix functions --omit=dev --ignore-scripts > /dev/null
+          pip install --break-system-packages -q -r stories/requirements.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          W="$RUNNER_TEMP/story"; mkdir -p "$W/photos" "$W/state"
+          { echo "STORY_WORK=$W"; echo "STORY_PHOTOS=$W/photos"; echo "STORY_PEOPLE=$W/people.json"; } >> "$GITHUB_ENV"
+      # What earlier runs played and found (closed, like everything that isn't meant for the public).
+      - uses: actions/cache/restore@v5
+        if: inputs.again != true || matrix.round != 1
+        with: { path: state.sealed, key: story-state-v1-none, restore-keys: story-state-v1- }
+      - name: Open the photos and what was played before
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077; printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
+          # The public half of the key, for closing the photos before they come here.
+          python3 stories/seal.py public "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/ci.pub.pem" -
+          echo "### The key the photos are closed with" >> "$GITHUB_STEP_SUMMARY"; { echo '```'; cat "$RUNNER_TEMP/ci.pub.pem"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/ci.pub.pem"
+          if [ -f state.sealed ]; then python3 stories/seal.py open "$RUNNER_TEMP/sa.json" state.sealed "$STORY_WORK/state" || echo "::warning::What was played before couldn't be opened."; fi
+          if [ -n "$FILES" ]; then
+            git fetch --depth=1 origin "$FILES"
+            for f in $(git ls-tree -r --name-only FETCH_HEAD | grep '\.sealed$' || true); do
+              git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/part.sealed"
+              python3 stories/seal.py open "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/part.sealed" "$RUNNER_TEMP/real"
+            done
+          fi
+      - name: The photos and papers of the stories
+        run: |
+          set -euo pipefail
+          KM=41250
+          if [ -d "$RUNNER_TEMP/real" ]; then
+            python3 stories/photos.py "$RUNNER_TEMP/real" "$STORY_PHOTOS"
+            KM=$(jq -r '.km // 41250' "$RUNNER_TEMP/real/recipe.json")
+            rm -rf "$RUNNER_TEMP/real"
+          fi
+          python3 stories/papers.py "$STORY_PHOTOS" "$((KM + 120))"
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: The people of the stories, in the demo company
+        run: STORY_NEEDS_PHOTOS=$([ -n "$FILES" ] && echo 1 || echo 0) node stories/setup.mjs "$STORY_PEOPLE"
+      - name: Take the deploy key away
+        run: |
+          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
+          { echo "GOOGLE_APPLICATION_CREDENTIALS="; echo "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE="; echo "GOOGLE_GHA_CREDS_PATH="; } >> "$GITHUB_ENV"
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          STORY_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          STORY_MINUTES: '290'
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 6144M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -timezone Europe/Berlin -no-boot-anim -no-snapshot -camera-back virtualscene
+          script: bash stories/emulator.sh
+      - name: Compare with what should have happened
+        if: always() && env.STORY_WORK != ''
+        env:
+          STORY_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python3 stories/run.py check
+      # Only text leaves the run, and it names nobody: no pictures, notes or transcripts as they are.
+      - name: The report
+        if: always() && env.STORY_WORK != ''
+        run: |
+          set -euo pipefail
+          python3 stories/run.py tell
+          [ -f "$RUNNER_TEMP/ci.pub.pem" ] && python3 stories/seal.py close "$RUNNER_TEMP/ci.pub.pem" "$STORY_WORK/state" state.sealed
+          rm -rf "$STORY_WORK/home" "$STORY_WORK/photos" "$STORY_WORK"/story-* "$STORY_WORK/check"; rm -f "$STORY_PEOPLE"
+          if [ -f "$STORY_WORK/public.md" ]; then cp "$STORY_WORK/public.md" story-report.md; cat story-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/cache/save@v5
+        if: always()
+        with: { path: state.sealed, key: 'story-state-v1-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.round }}' }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: story-report-${{ matrix.round }}
+          path: story-report.md
+          retention-days: 30

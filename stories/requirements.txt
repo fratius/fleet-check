@@ -1,0 +1,6 @@
+mcp==1.30.0
+uiautomator2==3.17.0
+pillow==13.0.0
+cryptography==50.0.1
+numpy
+openpyxl==3.1.5
