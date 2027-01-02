@@ -133,13 +133,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 24 }
+        with: { node-version: 22 }
       - uses: actions/download-artifact@v6
         with: { name: story-app }
       - name: Tools
         run: |
           set -euo pipefail
           npm install -g @anthropic-ai/claude-code > /dev/null
+          claude --version
           npm ci --prefix functions --omit=dev --ignore-scripts > /dev/null
           pip install --break-system-packages -q -r stories/requirements.txt
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
@@ -204,12 +205,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back virtualscene
           script: bash stories/emulator.sh
       - name: Compare with what should have happened
-        if: always()
+        if: always() && env.STORY_WORK != ''
         env:
           STORY_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: python3 stories/run.py check
       - name: Close the full report (the public one names nobody and has no pictures)
-        if: always()
+        if: always() && env.STORY_WORK != ''
         run: |
           set -euo pipefail
           rm -rf "$STORY_WORK/home" "$STORY_WORK/photos"; rm -f "$STORY_PEOPLE"
