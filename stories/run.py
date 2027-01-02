@@ -5,7 +5,7 @@ run goes on where this one stopped. When the plan's usage limit is reached, it w
 
 Needs (the workflow sets them): STORY_TOKEN (the product owner's Claude subscription token), STORY_PEOPLE (people.json of
 stories/setup.mjs), STORY_PHOTOS (the opened photos, may be empty), STORY_WORK (an empty folder outside the repo).
-Run: python3 stories/run.py play "1-5,14"   |   python3 stories/run.py check
+Run: python3 stories/run.py play "1-5,14"   |   python3 stories/run.py check   |   python3 stories/run.py tell
 """
 import json, os, re, subprocess, sys, time
 from pathlib import Path
@@ -189,6 +189,7 @@ def redact(text):
     for a, b in sorted(json.loads(PEOPLE.read_text())['redact'], key=lambda x: -len(x[0])):
         text = text.replace(a, b)
     text = re.sub(r'https://(app\.)?fratius\.com/join/\S+', '[a join link]', text)
+    text = re.sub(r'\bsk-ant-\S+', '[key]', text)
     return re.sub(r'[\w.+-]+@(?!example\.com)[\w-]+\.[\w.]+', '[email]', text)
 
 
@@ -225,5 +226,15 @@ def check():
     print(f'Compared in {a["minutes"]} minutes.')
 
 
+def tell():
+    """The tester's own words, in the run's log: text only, without names, emails or links."""
+    for f in sorted(WORK.glob('story-*')):
+        for name in ('not-ready.txt', 'report.md', 'notes.md'):
+            if (f / name).exists():
+                print(f'::group::{f.name}, {name}')
+                print(re.sub(r'^::', ': :', redact((f / name).read_text()), flags=re.M))
+                print('::endgroup::')
+
+
 if __name__ == '__main__':
-    play(sys.argv[2]) if sys.argv[1] == 'play' else check()
+    {'play': lambda: play(sys.argv[2]), 'check': check, 'tell': tell}[sys.argv[1]]()

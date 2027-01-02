@@ -74,9 +74,9 @@ for (const [key, first, last, role] of [['newdriver', 'Nina', 'Neu', 'driver'], 
 for (const d of (await org.ref.collection('members').get()).docs) {
   const m = d.data();
   if (m.demo || Object.values(people).some((p) => p.email === m.email)) continue;
-  for (const x of [m.email, m.name, m.phone]) if (x && String(x).trim().length > 2) redact.push([String(x), `[a real ${m.role}]`]);
+  for (const x of [m.email, m.name, m.phone, ...String(m.name || '').split(/\s+/).filter((p) => p.length > 3)]) if (x && String(x).trim().length > 2) redact.push([String(x), `[a real ${m.role}]`]);
 }
-if (boss?.email) redact.push([boss.email, '[the app creator]'], [boss.displayName || '', '[the app creator]']);
+if (boss?.email) redact.push([boss.email, '[the app creator]'], ...[boss.displayName || '', ...String(boss.displayName || '').split(/\s+/).filter((p) => p.length > 3)].map((x) => [x, '[the app creator]']));
 const link = (await org.ref.collection('links').doc('drivers').get()).data();
 const url = link?.token ? `https://app.fratius.com/join/${link.token}` : null;
 writeFileSync(out, JSON.stringify({ people, links: { 'driver link': url, 'old driver link': url }, redact: redact.filter(([a]) => a) }), { mode: 0o600 });

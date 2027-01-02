@@ -34,9 +34,9 @@ reading is paid as for any company. At the plan's usage limit it waits and goes 
 ## This repository is public
 
 - Real photos arrive closed, on a branch of their own, and only a run can open them (its deploy key's private half;
-  the run prints the public half). They're deleted with the run. Nobody's plate or face belongs in them.
-- The public report is text only, without names, emails or links. Pictures, notes and transcripts are in
-  `story-report.sealed`, which only the holder of `reports.pub`'s private half can open ([seal.py](seal.py)).
+  the run prints the public half, [seal.py](seal.py)). They're deleted with the run. Nobody's plate or face belongs in them.
+- What leaves a run is text only, without real names, emails or links: the report, and the tester's own words in the
+  log. Screenshots, transcripts and taps are deleted with the run.
 - Before the tester starts, the deploy key is taken off the machine; it never sees a password either.
 
 ## Limits
