@@ -202,7 +202,7 @@ jobs:
           cores: 4
           ram-size: 6144M
           disk-size: 8G
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back virtualscene
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -timezone Europe/Berlin -no-boot-anim -no-snapshot -camera-back virtualscene
           script: bash stories/emulator.sh
       - name: Compare with what should have happened
         if: always() && env.STORY_WORK != ''
