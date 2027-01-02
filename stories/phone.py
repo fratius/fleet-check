@@ -16,6 +16,23 @@ SECRETS = [p['password'] for p in PEOPLE['people'].values() if p.get('password')
 GALLERY = '/sdcard/Pictures/Photos'
 
 
+WORDS = [json.loads(p.read_text()) for p in sorted((Path(__file__).resolve().parent.parent / 'public/i18n').glob('*.json'))]
+
+
+def said(*texts):
+    """A text of the app in every language it has (people keep their own; one story changes it)."""
+    return list(dict.fromkeys([*texts, *(w[t] for t in texts for w in WORDS if w.get(t))]))
+
+
+def patterns(text, **names):
+    """The same as patterns: {n} becomes a group called n."""
+    out = []
+    for t in said(text):
+        t = re.escape(t).replace('\\{', '{').replace('\\}', '}')
+        out.append(re.sub(r'\{(\w+)\}', lambda m: f'(?P<{m[1]}>{names.get(m[1], ".+?")})', t))
+    return out
+
+
 def adb(*a, timeout=60, check=False):
     r = subprocess.run(['adb', *a], capture_output=True, text=True, timeout=timeout)
     if check and r.returncode:
@@ -82,7 +99,7 @@ def read_tree(xml, size):
                 if n.get('selected') == 'true':
                     state.append('selected')
                 i = len(items) + 1
-                items.append({'n': i, 'label': label, 'b': b, 'field': field, 'off': n.get('enabled') == 'false', 'pkg': n.get('package')})
+                items.append({'n': i, 'label': label, 'b': b, 'field': field, 'secret': field and n.get('password') == 'true', 'off': n.get('enabled') == 'false', 'pkg': n.get('package')})
                 big = (b[2] - b[0]) * (b[3] - b[1]) > W * H * .12
                 lines.append((b[1], b[0], f"[{i}] {label or ('(no words, a large area: a picture?)' if big else '(no words)')}" + (f"  <{', '.join(state)}>" if state else '')))
                 if not inner:
@@ -214,30 +231,52 @@ class Phone:
             time.sleep(0.6)
         return None
 
+    def outside(self):
+        """Is this the sign-in page? It has a password field."""
+        self.tree()
+        return any(i['field'] and i['secret'] for i in self.items)
+
+    def thumb(self, direction):
+        W, H = self.size
+        # Where a thumb scrolls: on the right, in the lower half.
+        a, b = {'down': ((.86, .8), (.86, .34)), 'up': ((.86, .4), (.86, .84)), 'left': ((.85, .6), (.2, .6)), 'right': ((.15, .6), (.85, .6))}[direction]
+        self.d.swipe(a[0] * W, a[1] * H, b[0] * W, b[1] * H, 0.35)
+        time.sleep(.5)
+
     def sign_out(self):
         self.open()
-        if self.find('Sign in') and not self.find('Account'):
+        if self.outside():
+            self.who = None
             return
-        if not self.press('Account', wait=25):
+        if not self.press(*said('Account'), wait=25):
             raise RuntimeError('No Account tab to sign out from.')
-        for _ in range(12):
-            if self.find('Sign out'):
-                break
-            self.d.swipe_ext('up', scale=0.7)
-        self.press('Sign out', wait=5)
-        time.sleep(1)
-        self.press('Sign out', wait=8)
-        if not self.reads(r'Forgot your password|Create account', wait=40):
-            raise RuntimeError('Signing out didn\'t lead to the sign-in page.')
+        out = said('Sign out')
+        for k in range(14):
+            # The first button asks; the question's own button, which may lie further down, signs out.
+            if self.find(*out):
+                self.press(*out, wait=3)
+                time.sleep(1.5)
+                if self.outside():
+                    break
+                self.thumb('down')
+            else:
+                self.thumb('down')
+        end = time.time() + 40
+        while not self.outside():
+            if time.time() > end:
+                raise RuntimeError('Signing out didn\'t lead to the sign-in page.')
+            time.sleep(1)
         self.who = None
 
     def sign_in(self, key):
         p = PEOPLE['people'][key]
         self.open()
-        if self.who or self.find('Account'):
+        for _ in range(30):
+            if self.outside() or self.find(*said('Account')):
+                break
+            time.sleep(1)
+        if not self.outside():
             self.sign_out()
-        self.reads(r'Forgot your password|Email', wait=60)
-        self.press('Sign in', wait=2)
         fields = [i for i in (self.tree(), self.items)[1] if i['field']]
         if len(fields) < 2:
             raise RuntimeError('The sign-in page has no email and password fields.')
@@ -246,12 +285,15 @@ class Phone:
             time.sleep(0.4)
             self.write(v)
         self.keyboard_away()
-        buttons = [i for i in (self.tree(), self.items)[1] if i['label'] == 'Sign in']
+        buttons = [i for i in (self.tree(), self.items)[1] if i['label'] in said('Sign in')]
         if not buttons:
             raise RuntimeError('No "Sign in" button.')
         self.click(buttons[-1])
-        if not self.reads(r'\bAccount\b', wait=60):
-            raise RuntimeError('Signed in, but the app didn\'t open.')
+        end = time.time() + 60
+        while self.outside() or not self.find(*said('Account')):
+            if time.time() > end:
+                raise RuntimeError('Signed in, but the app didn\'t open.')
+            time.sleep(1)
         self.who = p['name']
         self.settle()
 
@@ -307,6 +349,10 @@ def photo_path(name):
         p = PHOTOS / f'{name}{ext}'
         if p.is_file():
             return p
+    # One of a set, by its number: "car-a/round1/07".
+    of_set = sorted((PHOTOS / name).parent.glob(f'{Path(name).name}-*')) if re.search(r'/\d\d$', name) else []
+    if of_set:
+        return of_set[0]
     raise ValueError(f'You don\'t have a photo called "{name}".')
 
 
@@ -378,10 +424,7 @@ def main():
     def scroll(direction: str = 'down') -> str:
         """Scroll the page: 'down' (to see what's below), 'up', or swipe 'left' / 'right'."""
         def go():
-            W, H = phone.size
-            # Where a thumb scrolls: on the right, in the lower half.
-            a, b = {'down': ((.86, .8), (.86, .34)), 'up': ((.86, .4), (.86, .84)), 'left': ((.85, .6), (.2, .6)), 'right': ((.15, .6), (.85, .6))}[direction]
-            phone.d.swipe(a[0] * W, a[1] * H, b[0] * W, b[1] * H, 0.35)
+            phone.thumb(direction)
             return after('scroll', direction)
         return guard(go)
 
@@ -427,7 +470,12 @@ def main():
         """Lose the phone's connection (on=false, as in an underground garage) or get it back (on=true)."""
         def go():
             shell(f'cmd connectivity airplane-mode {"disable" if on else "enable"}')
-            time.sleep(4 if on else 1)
+            for _ in range(15):
+                time.sleep(1)
+                if ('Active default network: none' not in shell('dumpsys connectivity | grep "Active default network"')) == on:
+                    break
+            else:
+                return f'The phone is still {"without" if on else "connected to"} the internet: this is the simulator\'s fault, not the app\'s.'
             return after('signal', 'on' if on else 'off')
         return guard(go)
 
@@ -473,29 +521,31 @@ def main():
         """A shortcut for a walk-around you've already learned to do by hand: with the camera page open at the first photo, goes through all the photos of one set with "Choose photo" and stops at the summary, without sending it. `photos`: the set's name."""
         def go():
             done, odd = 0, []
+            where = patterns('{van}, frame {n} of {total}', n=r'\d+', total=r'\d+')
+            use, anyway, busy = said('Use photo'), said('Use anyway'), said('Checking the photo…')
             for _ in range(20):
                 page = '\n'.join(phone.tree())
-                m = re.search(r'frame (\d+) of (\d+)', page)
+                m = next((m for m in (re.search(p, page) for p in where) if m), None)
                 if not m:
                     break
-                n, of = int(m[1]), int(m[2])
+                n, of = int(m['n']), int(m['total'])
                 files = sorted((PHOTOS / photos).glob(f'{n:02d}-*'))
                 if not files:
                     return f'The set "{photos}" has no photo {n}. Stopped at photo {n} of {of}.\n\n{phone.screen()}'
                 phone.gallery([str(files[0].relative_to(PHOTOS))])
-                if not phone.press('Choose photo', wait=15):
+                if not phone.press(*said('Choose photo'), wait=15):
                     return f'There is no "Choose photo" here. Stopped at photo {n} of {of}.\n\n{phone.screen()}'
                 if not phone.pick():
                     return f'The phone\'s photo picker didn\'t show the photo. Stopped at photo {n} of {of}.\n\n{phone.screen()}'
                 end = time.time() + 30
                 while time.time() < end:
                     page = '\n'.join(phone.tree())
-                    if 'Checking the photo' in page:
+                    if any(b in page for b in busy):
                         time.sleep(0.7)
                         continue
-                    i = phone.find('Use photo') or phone.find('Use anyway')
+                    i = phone.find(*use) or phone.find(*anyway)
                     if i:
-                        if i['label'] == 'Use anyway':
+                        if i['label'] in anyway:
                             odd.append(n)
                         phone.click(i)
                         time.sleep(1)

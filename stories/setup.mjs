@@ -3,7 +3,7 @@
 // during the stories. Writes people.json for stories/phone.py: passwords are in it, so it never goes into a log, an
 // artifact or the tester's folder.
 //
-// Changes only accounts it made itself: never a real person's or the demo's own sign-in. Stops when there's no demo
+// Changes only accounts it made itself, and the language of the demo's own two: never a real person's sign-in. Stops when there's no demo
 // company or its "Test photos" are off (only the app creator switches them on, ROLES.md).
 //
 // Run: node stories/setup.mjs <people.json>
@@ -38,6 +38,9 @@ const redact = [];
 for (const role of ['driver', 'manager']) {
   const l = o.demoLogins.find((x) => x.role === role);
   people[role] = { key: role, role, name: l.name, email: l.email, password: l.password };
+  // They start in English, whatever was tried with them before (the language belongs to the person).
+  const u = await auth.getUserByEmail(l.email).catch(() => null);
+  if (u) await db.doc(`users/${u.uid}`).set({ lang: 'en' }, { merge: true });
 }
 // An owner to play, with a new password each run. Not in the company's list of demo sign-ins: drivers can read that.
 {
